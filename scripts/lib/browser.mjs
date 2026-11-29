@@ -192,3 +192,32 @@ export function parseCliArgs(argv, booleanFlags = new Set()) {
   }
   return { positional, flags };
 }
+
+/**
+ * Injected into page before scripts run to scale timers, Date.now(), rAF, and performance.now() by `slow`.
+ * @param {number} slow
+ */
+export function virtualClockInitScript(slow) {
+  if (Math.abs(slow - 1) < 1e-6) return;
+  const origSetTimeout = window.setTimeout.bind(window);
+  const origSetInterval = window.setInterval.bind(window);
+  const origPerfNow = performance.now.bind(performance);
+  const origDateNow = Date.now.bind(Date);
+  const origRAF = window.requestAnimationFrame.bind(window);
+  const t0 = origPerfNow();
+  const d0 = origDateNow();
+
+  window.setTimeout = (fn, delay = 0, ...args) => {
+    const ms = Number(delay) || 0;
+    return origSetTimeout(fn, ms * slow, ...args);
+  };
+
+  window.setInterval = (fn, delay = 0, ...args) => {
+    const ms = Number(delay) || 0;
+    return origSetInterval(fn, ms * slow, ...args);
+  };
+
+  performance.now = () => t0 + (origPerfNow() - t0) / slow;
+  Date.now = () => Math.round(d0 + (origDateNow() - d0) / slow);
+  window.requestAnimationFrame = (cb) => origRAF((ts) => cb(t0 + (ts - t0) / slow));
+}

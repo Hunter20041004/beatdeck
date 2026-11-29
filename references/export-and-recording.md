@@ -31,6 +31,41 @@ Exits `0` when every beat passes; exits `1` with per-beat diagnostics on any fai
 
 ---
 
+## 1b. Transition Filmstrip (`scripts/filmstrip.mjs`)
+
+```bash
+node <skill-dir>/scripts/filmstrip.mjs <deck.html> [--beats 2,5,9 | --all] [--times 0,200,450,800,1300,2200] [--slow 3] [--settle 2600] [--out filmstrip.png]
+```
+
+Shows what the audience sees right after each click. For each target beat `N` (1-based, so the smallest valid value is `2`), the tool:
+
+1. Settles beat `N-1`.
+2. Calls `goTo(N-1)`.
+3. Captures frames at the listed deck-time offsets, under the same virtual clock as `record-video.mjs`, so the timings are accurate.
+4. Lays the rows out on one PNG contact sheet.
+
+Each row is labeled with the target beat's `id`, and chapter `cut` beats are marked, so a whole-picture change there is expected. Without `--beats` it samples up to 6 transitions spread across the deck. `--all` captures every transition, taking roughly 15 seconds each at the default settings. Default `--out` is `./<name>-filmstrip.png`.
+
+How to read the sheet:
+
+- **Passing row**: you can point to the same object moving, resizing, recoloring, or changing shape between `+0ms` and `+2200ms`.
+- **Failing row**: everything after the click is a new picture, unless the beat is a deliberate chapter `cut`.
+- **Too fast**: the `+200ms` frame already looks like the `+2200ms` frame. The move finished in under about 0.5s. A correct 1.4s ease-out move is about 98% done by `+800ms`, so identical late frames are normal.
+
+---
+
+## 1c. Beat Contact Sheet (`scripts/stills.mjs`)
+
+```bash
+node <skill-dir>/scripts/stills.mjs <deck.html> [--cols 4] [--width 480] [--out stills.png]
+```
+
+Renders every beat at `?still&bare` and lays them out as one PNG, labeled with the beat number, its `id`, and `cut` / `pdfSkip` flags. Use it during the cast craft pass and as the audience lens. Default `--out` is `./<name>-stills.png`.
+
+Note: `lint.mjs` treats text as visible whenever its own opacity is above zero. It cannot tell that a dark overlay or another actor covers the text, so check covered text by eye on the contact sheet.
+
+---
+
 ## 2. Speaker Script Exporter (`scripts/script-export.mjs`)
 
 ```bash
@@ -50,7 +85,7 @@ For each beat:
 2. Otherwise, duration is estimated from `beat.say`:
    - CJK characters (`\u3400-\u4dbf`, `\u4e00-\u9fff`, `\u3040-\u30ff`) divided by `--rate` (falls back to `meta.speechRate`, then `3.6` chars/s).
    - Latin words divided by `2.5` words/s.
-   - Minimum `1.5s` when `say` is empty.
+   - Every beat gets at least `1.5s`, including beats with an empty `say`.
 
 ---
 

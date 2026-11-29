@@ -1,29 +1,33 @@
 # Beatdeck
 
-**Presentations that direct themselves.**  
-An open-source Agent Skill and headless Chromium toolkit for crafting film-like, beat-driven HTML presentations—with card-free visual worlds, bespoke hero craft, and a single source of truth from live talk to 60fps MP4.
+**Stop switching slides. Move the stage.**
+Beatdeck is an open-source Agent Skill, stage runtime and headless Chromium toolkit for HTML presentations that feel like motion-graphics films the speaker advances by hand. One HTML file is the single source of truth for the live talk, the notes, the script, the PDF, a share file and a 60fps MP4.
 
 ---
 
-## Why Beatdeck Is Different
+## The Idea
 
-| | Traditional Slides (PPT / Deck Builders) | Video Frameworks (Remotion) | Beatdeck |
+Slides throw the picture away on every click. A Beatdeck talk keeps **one stage and one cast of actors** on it for the whole talk. Every click only says where each actor stands next, and the actors travel there. Your audience watches *what changed*:
+
+- 43 sign-ups drain to 37, then 14, then one pair that actually met.
+- Twelve products narrow to three.
+- A water line rises.
+- A gray dot grows into the logo.
+
+| | Slide tools | Video frameworks (Remotion) | Beatdeck |
 | :--- | :--- | :--- | :--- |
-| **Visual Model** | Disconnected card rectangles & bullet templates | React timeline components & build steps | One continuous `1920×1080` visual world with card-free compositions |
-| **Authoring Unit** | Static pages | Frame-accurate JSX animations | Narrative **beats** (`BEATS` array) with `at()` intra-beat choreography |
-| **Direction & Craft** | Fixed themes & canned transitions | Manual component wiring | **2–3 bespoke world proposals** + **Hero Asset Craft Pass** + 3 Motion Tiers |
-| **Single Source of Truth** | Separate speaker doc & slides drift quickly | Video-only output; no live talk mode | One HTML drives Live Talk, Notes, Script, PDF, Share HTML & MP4 |
-| **Dependencies** | Office / browser SaaS | Node + bundler + React ecosystem | Plain HTML/CSS/JS + Playwright Chromium (`ffmpeg` optional for MP4) |
+| **What a click does** | Replaces the whole picture | (no clicks: playback only) | Moves the same actors to new positions |
+| **Authoring unit** | Pages | Frame-accurate components | `BEATS`: one click, one change, written as actor states |
+| **Data** | Numbers in text boxes | Hand-animated | Real counts become actors (43 users = 43 dots) |
+| **Outputs** | Separate speaker doc drifts | Video only | Live talk, notes, script, PDF, share HTML, MP4 from one file |
+| **Dependencies** | Office or SaaS | Node, a bundler and React | Plain HTML/CSS/JS, plus Playwright Chromium (and `ffmpeg` for MP4) |
 
-### What's New in v1.2
+### What's New in v2.0
 
-- **Card-Free Structural Archetypes**: Explicitly bans the repetitive "AI slide-card shell" (dot-kicker + header rule + corner crop marks + bordered grid boxes) in favor of **5 card-free composition archetypes**—clean hero canvases, full-bleed cross-sections, real product windows with hairline callouts, raw print spreads, and asymmetric typographic stages.
-- **Mandatory Hero Asset Craft Pass (Before Assembly)**: Separates asset craft from deck coding so visuals never degrade into crude boxes. Includes two explicit paths:
-  - **Route A (Real Products, Games & Hardware)**: Gather genuine high-res captures/renders first and stage them at `65–85%` of `#stage` with hairline leader lines.
-  - **Route B (Zero-Screenshot Proposals & Concept Talks)**: Choose from 4 high-craft visual routes (architectural cross-sections, multi-gradient characters, tactile printed artifacts, or stage-wide editorial data visuals) verified against a **3-Layer Fidelity Bar** at `1920×1080` before assembling `BEATS`.
-- **Includes v1.1 Choreography & Alignment**: Pre-build **2–3 distinct visual world proposals**, **3 Motion Intensity Tiers** (`Measured` / `Choreographed` / `Kinetic`), and deterministic `at(ms, fn, { liveOnly })` timelines that settle cleanly for `?still` snapshots and scale smoothly under `record-video.mjs`.
-
----
+- **A persistent-cast stage runtime** (`runtime/beatdeck-stage.js`). Mark actors with `data-cast` or `data-group`, and write each beat as actor states (`{ x, y, s, o, cls, w, h }`). The engine tweens them and keeps captions on a separate keyed layer, where unchanged lines stay put and numbers roll on. Each beat's state is calculated from the first beat, so going back, jumping, `?still` and PDFs always match. It implements the full `window.__beatdeck` v1.0 contract.
+- **A transition filmstrip** (`scripts/filmstrip.mjs`). It shows frames 0–2.2s after each click, so you can check by eye that something carries over and moves.
+- **Method rewritten around the cast.** The 1.x decks rebuilt a whole scene per beat, so every deck *switched* the same way. v2 makes the cast the first decision, and changes the whole picture only at chapter breaks. Composition archetypes are picked per deck rather than per beat, and craft effort goes into the actors that persist.
+- **A new 22-beat demo**, built on the runtime.
 
 ## Quick Install
 
@@ -67,13 +71,13 @@ npx playwright install chromium
   ln -s /path/to/beatdeck .cursor/skills/beatdeck
   ```
 
-> Once installed, ask your agent to build a presentation, pitch deck, talk, or walkthrough—it will follow `SKILL.md` to align on a card-free visual world, craft and inspect hero assets first, author `BEATS`, verify layout in headless Chromium, and export your deliverables.
+> Once installed, ask your agent to build a presentation, pitch deck, talk, or walkthrough. It will follow `SKILL.md`: agree on a cast and visual direction with you, build the actors first, write `BEATS` as actor states, check layout and transitions in headless Chromium, and export your deliverables.
 
 ---
 
 ## Preview the Demo
 
-Open the included 12-beat showcase directly in any modern browser, or run the CLI pipeline against it:
+Open the included 22-beat showcase directly in any modern browser, or run the CLI pipeline against it:
 
 ```bash
 # Open in your default browser (macOS)
@@ -92,6 +96,7 @@ npx serve .
 - `N`: Toggle speaker-notes drawer (`chapter`, `say`, estimated duration)
 - `C`: Toggle `400×300` bottom-right presenter webcam PiP safe-zone guide
 - `F`: Toggle fullscreen
+- `B`: Blank the screen (press again to return)
 
 ### URL Modes
 
@@ -110,16 +115,22 @@ Invoke tools from any workspace using `<skill-dir>` (the directory containing `S
 # 1. Verify runtime contract, console errors, broken images, overflow, and line wraps
 node <skill-dir>/scripts/lint.mjs <path/to/deck.html>
 
-# 2. Export timestamped speaker script Markdown from BEATS (prints to stdout if --out omitted)
+# 2a. Contact sheet of every beat's final frame
+node <skill-dir>/scripts/stills.mjs <path/to/deck.html> [--cols 4] [--out stills.png]
+
+# 2b. Watch what happens after each click (contact sheet of frames 0–2.2s after selected clicks)
+node <skill-dir>/scripts/filmstrip.mjs <path/to/deck.html> [--beats 3,7,12 | --all] [--out strip.png]
+
+# 3. Export timestamped speaker script Markdown from BEATS (prints to stdout if --out omitted)
 node <skill-dir>/scripts/script-export.mjs <path/to/deck.html> [--out script.md] [--rate 3.6]
 
-# 3. Export 1920x1080 slides or multi-column storyboard PDF (defaults: ./deck.pdf or ./storyboard.pdf)
+# 4. Export 1920x1080 slides or multi-column storyboard PDF (defaults: ./deck.pdf or ./storyboard.pdf)
 node <skill-dir>/scripts/pdf-export.mjs <path/to/deck.html> [--mode slides|storyboard] [--out deck.pdf] [--cols 2]
 
-# 4. Bundle CSS, JS, fonts, and images into one offline-ready HTML file (default: <deckDir>/<name>-share.html)
+# 5. Bundle CSS, JS, fonts, and images into one offline-ready HTML file (default: <deckDir>/<name>-share.html)
 node <skill-dir>/scripts/bundle-share.mjs <path/to/deck.html> [--out deck-share.html]
 
-# 5. Record deterministic 60fps MP4 via virtual-clock slow-motion capture (requires ffmpeg unless --frames-only)
+# 6. Record deterministic 60fps MP4 via virtual-clock slow-motion capture (requires ffmpeg unless --frames-only)
 node <skill-dir>/scripts/record-video.mjs <path/to/deck.html> [--out deck.mp4] [--plan plan.json] [--fps 60] [--slow 3] [--audio track.wav] [--frames-only]
 ```
 
@@ -127,6 +138,7 @@ Try them from the cloned `beatdeck` directory on the demo deck:
 
 ```bash
 node ./scripts/lint.mjs examples/beatdeck-intro/deck.html
+node ./scripts/filmstrip.mjs examples/beatdeck-intro/deck.html --out /tmp/beatdeck-filmstrip.png
 node ./scripts/script-export.mjs examples/beatdeck-intro/deck.html --out /tmp/beatdeck-script.md
 node ./scripts/pdf-export.mjs examples/beatdeck-intro/deck.html --mode storyboard --cols 2 --out /tmp/beatdeck-storyboard.pdf
 node ./scripts/bundle-share.mjs examples/beatdeck-intro/deck.html --out /tmp/beatdeck-share.html
@@ -136,13 +148,14 @@ node ./scripts/bundle-share.mjs examples/beatdeck-intro/deck.html --out /tmp/bea
 
 ## Repository Layout
 
-- `SKILL.md` — Core Agent Skill instructions and ordered workflow
-- `references/craft-and-direction.md` — Card-free composition archetypes, hero asset craft pass, beat storytelling, typography & review gate
-- `references/stage-contract.md` — Exact `window.__beatdeck` v1.0 runtime specification
-- `references/export-and-recording.md` — CLI documentation and custom `--plan` schema
-- `scripts/` — Headless Chromium linter, script exporter, PDF exporter, share bundler, and 60fps recorder
-- `examples/beatdeck-intro/deck.html` — Showcase presentation implementing `window.__beatdeck` v1.0
-- `tests/e2e.test.mjs` — End-to-end verification suite (`npm test`)
+- `SKILL.md`: the core Agent Skill instructions and workflow
+- `runtime/beatdeck-stage.js`: the persistent-cast stage runtime, implementing the `window.__beatdeck` v1.0 contract
+- `references/craft-and-direction.md`: choosing a cast, direction proposals, motion tiers, beat grammar, the cast craft pass and the review gate
+- `references/stage-contract.md`: the `window.__beatdeck` v1.0 specification and the runtime's beat schema
+- `references/export-and-recording.md`: CLI documentation and the custom `--plan` schema
+- `scripts/`: headless Chromium linter, beat contact sheet, transition filmstrip, script exporter, PDF exporter, share bundler and 60fps recorder
+- `examples/beatdeck-intro/`: the 22-beat showcase built on the runtime (`deck.html` plus a copy of `beatdeck-stage.js`)
+- `tests/e2e.test.mjs`: end-to-end verification suite (`npm test`)
 
 ---
 

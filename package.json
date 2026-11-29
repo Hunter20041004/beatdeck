@@ -1,6 +1,6 @@
 {
   "name": "beatdeck",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "CLI tooling for beat-driven HTML presentations using the window.__beatdeck v1.0 contract.",
   "type": "module",
   "scripts": {

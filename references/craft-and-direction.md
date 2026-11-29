@@ -1,207 +1,188 @@
 # Craft and Direction
 
-Beatdeck treats a presentation as a short directed film on a fixed `1920x1080` canvas rather than a stack of formatted text boxes. Design decisions flow from the subject and the speaker's story—never from a reusable slide shell or theme.
+Beatdeck treats a presentation as a short motion-graphics film the speaker advances by hand. One stage and one cast of actors persist for the whole talk; every beat is a new arrangement of that cast. Picture design decisions flow from the subject. They never come from a reusable slide shell.
 
 ---
 
-## 1. Visual Direction Proposals & Alignment
+## 1. Why the cast comes first
 
-Never jump straight into writing `BEATS` or CSS with a single default aesthetic. Before crafting assets or scripting beats, synthesize the user's subject, audience, and tone, then propose **2–3 genuinely distinct visual world directions** plus a recommended **Motion Intensity Tier**.
+The decks this method was extracted from shared one mechanism, not one look:
 
-### How to Craft Non-Generic Proposals
-Each proposal must inhabit a different physical or conceptual world—never three color swaps of the same boxed layout. Specify five concrete elements for every option:
-1. **Spatial Metaphor**: What physical or mental space does the `1920x1080` stage represent? (e.g., an editorial light-table, a dispatch console, a folded architectural blueprint, an archival streetscape elevation, a sunlit studio wall, a broadcast control deck).
-2. **Surface & Palette**: Exact paper/ground tone, primary ink contrast, and 1–2 purposeful accents derived from the topic's real artifacts.
-3. **Typography Voice**: Display/serif/sans/mono pairing tuned to the subject (with realistic CJK/Latin system fallbacks for offline headless rendering).
-4. **Visual Signature**: One recurring structural motif or camera move that belongs uniquely to this topic (e.g., a vertical day/night split line, a continuous ledger spine, a zooming microscope reticle).
-5. **Primary Card-Free Archetype**: Which structural composition archetype(s) from Section 3 anchor the deck without falling back on boxed cards.
-
-### Alignment Protocol
-- Present the 2–3 directions side by side, highlight which one you recommend (and which Motion Intensity Tier fits best), and ask the user **once** to pick, combine, or tweak before you start crafting hero assets.
-- Skip asking only if the user explicitly tells you to decide for them or when running in a non-interactive headless pipeline—in that case, state the chosen direction, archetype, and tier upfront in your plan/summary before writing HTML.
-
----
-
-## 2. Motion Intensity Tiers
-
-Match motion density to the subject and venue rather than animating everything at maximum speed. Pick one tier intentionally:
-
-| Tier | Motion Grammar | Best Suited For |
+| Deck | Cast | What a click does |
 | :--- | :--- | :--- |
-| **`Measured`** | Calm architectural reveals, slow purposeful camera glides, crisp rule extensions and editorial type wipes. Few or zero decorative loops. | Luxury editorial talks, archival dossiers, minimalist essays, board briefings. |
-| **`Choreographed`** | 2–3 sequenced intra-beat actions via `at(ms, fn)`, SVG path drawing (`stroke-dashoffset`), live numeric roll-ups (`countUp`), and persistent motif morphing across beats. | Product demos, conference keynotes, research findings, technical walkthroughs. |
-| **`Kinetic`** | Dense multi-stage beat timelines, simulated cursor/UI interactions, mechanical flips/stamps, optical flicker or particle drift, and `liveOnly` ambient motion. | Game showcases, consumer launches, interactive trailers, high-energy pitch reels. |
+| Social app pitch | 43 dots (one per real sign-up), a hero dot, event posters, a phone | Dots go gray as the funnel drains (43 → 37 → 32 → 16 → 14). The hero dot grows into the logo. The phone wipes to the next real screen. |
+| Shopping assistant | 47 product tiles, 36 survey dots, one browser window | Tiles scatter, then line up, then 30 → 28 → 3 converge and enlarge. The window zooms to the part of the screenshot being discussed. |
+| AI explainer for beginners | One character, a memory card, a chip | The character stays on stage. Each new concept becomes a prop that attaches to it, so its capabilities accumulate visibly. |
+| Flood-risk pitch | A café cross-section on a real metric scale, a street, a water level | The water rises and falls between beats. The camera pushes from the street to the counter. |
+
+Layouts that swap a whole scene per beat lose this even when each scene is beautiful, and even with a camera pan between scenes. Before choosing palettes or fonts, decide who is on stage.
+
+### Choosing the cast
+
+- **Protagonist**: the one thing the audience follows (a person-dot, a phone, a character, a water line). It should be on stage in most beats.
+- **Ensemble**: countable real things (users, products, respondents, stores, years). Use real counts. Show attrition by graying or dropping members, ranking by reordering them, and selection by converging and enlarging them.
+- **Props**: objects that attach to, enter, or transform the protagonist (a card on a character, a screenshot inside a phone, a gate in front of a shop).
+- **Topic-native over generic**: dots are right when the topic is people. Products should look like tiles or real product photos. Risk can be a level, and time can be a spine. A non-countable talk (an essay or concept) still needs a protagonist that changes state: a figure that moves through a cross-section, or a single artifact that gets annotated, folded, or stamped.
 
 ---
 
-## 3. Card-Free Stage Architecture & Anti-Patterns
+## 2. Direction Proposals & Alignment (required)
 
-- **Use a `#world` camera inside `#stage`**:
-  - Keep `#stage` at `1920x1080` as the viewport frame, and optionally translate/scale an inner `#world` canvas across beats so the camera glides from wide context to fine detail and pulls back out for synthesis.
-  - When `?still` is active, disable transitions so the camera snaps directly to each beat's settled transform for crisp screenshots and PDFs.
-- **Pick palette and typography with intent**:
-  - Choose one dominant ground (warm paper, slate, deep charcoal, linen, newsprint), one crisp ink with high contrast, and at most one or two purposeful accents.
-  - Pair a display or editorial serif/sans for headlines with a clean body sans and monospace only where technical tokens genuinely belong.
-  - Include system font fallbacks (`'Noto Serif TC'`, `'Noto Sans TC'`, `system-ui`, `sans-serif`, `serif`) so offline or sandboxed renders retain balanced proportions.
+Before crafting assets or writing beats, propose **2–3 genuinely different directions**. Each one specifies:
+
+1. **Cast**: the protagonist, the ensemble and the props, and what their key state changes mean.
+2. **Spatial Metaphor**: what the `1920×1080` stage is, for example a light-table, a street elevation, a phone on a desk, or a ledger.
+3. **Surface & Palette**: one ground, one high-contrast ink, and at most one or two accents taken from the topic's real artifacts.
+4. **Typography Voice**: a display face plus a body face, with offline CJK and Latin fallbacks.
+5. **Motion Tier**: `Measured`, `Choreographed`, or `Kinetic` (section 3).
+
+Recommend one direction and ask the user **once** to pick, combine, or adjust. Skip asking only when told to decide or in a non-interactive run; in that case state the chosen direction first.
+
+---
+
+## 3. Motion Tiers
+
+Tiers set tempo and density. All three keep the cast on stage.
+
+| Tier | Motion grammar | Suits |
+| :--- | :--- | :--- |
+| **`Measured`** | Few, large actor moves. Glides of 1.4–1.8s. Rare camera moves. Text swaps quietly. | Essays, board briefings, archival or editorial talks |
+| **`Choreographed`** | Group staggers, with the whole spread kept within about 600ms (per-member gap about `min(60, 600 / n)` ms). Shape morphs through `cls`. Rolling numbers. Camera push-ins on detail. | Product demos, research, pitches, keynotes |
+| **`Kinetic`** | Denser staggers and short `enter()` accents (cursor, typing, stamp) on top of cast moves. Ambient loops only with `liveOnly`. | Launches, game reels, trailers |
+
+Timing defaults: actor moves `1.4s`, fades `0.9s`, and camera `1.6s`, all with `cubic-bezier(.16,1,.3,1)` (expo-out). Under about `0.5s`, motion reads as a cut.
+
+---
+
+## 4. Beat Grammar
+
+A **beat** is one click: one idea and one visible change to the cast.
+
+- **One change per beat.** "43 signed up", "37 finished a profile" and "14 got a match" are three clicks, not one beat with three timed steps.
+- **Staggers are fine and timelines are rare.** Members of a group may start a few tens of milliseconds apart, with the whole group spread over 600ms or less. Text may enter 200–900ms after the move. Use `enter({ at })` only for moments that genuinely happen inside a beat, such as typing a query or a cursor clicking. A beat that needs four or more `at()` steps is probably several beats.
+- **Whole-picture changes only at chapter breaks** (`cut: true`: a quick fade to the paper color, the cast is rearranged out of sight, then the fade lifts). Inside a chapter, nothing should disappear and reappear as a whole picture.
+- **Text layer rules.**
+  - Captions live outside `#world`, so they don't move with the camera.
+  - Keep a running label, such as the chapter or a stat, on the same key `k` so it stays put while the cast moves.
+  - Numbers roll on from their previous value.
+  - Spoken-length subtitles belong in `say` and the `#subtitle` track, not on the canvas.
+- **Bookend.** Open on a concrete person, moment, or friction. Close by returning to that same scene, changed by what the talk showed.
+- **Audience vocabulary.** Leave out internal repository names, file paths and implementation jargon unless the audience cares about them.
+
+---
+
+## 5. Card-Free Composition & Anti-Patterns
 
 ### Ban the Default AI Slide-Card Shell
-Even with distinct color palettes, writing a deck in one pass tends to collapse into the exact same **default AI slide-card shell**:
-> **Forbidden Default Shell**: `top dot-kicker bar + full-width horizontal header rule + 4 corner crop marks + bordered card boxes arranged in grids or 2-column splits`.
 
-Reject this shell outright. Let content breathe directly on the canvas and vary structural skeletons across beats using the **5 Card-Free Composition Archetypes**:
+> **Forbidden Default Shell**: a top dot-kicker bar, a full-width horizontal header rule, four corner crop marks, and bordered card boxes arranged in grids or two-column splits.
 
-1. **Clean Canvas + Single Character/Hero**
-   - Open, uncluttered ground with oversized display typography on one side and a single layered character, mascot, or focal physical artifact on the other—zero enclosing borders, zero header chrome, zero corner brackets.
-2. **Full-Bleed Scene / Architectural Cross-Section**
-   - Edge-to-edge cutaway, streetscape, or environmental panorama occupying `65–85%` of `#stage` (or panning across `#world`), anchored by one minimal headline or marginal callout.
-3. **Real Product Window + Hairline Callouts**
-   - An actual high-res application, website, or game frame occupying most of the stage, annotated directly via thin SVG hairline leader lines (`stroke-dashoffset`) pointing to exact UI details.
-4. **Raw Physical Artifact / Print Spread**
-   - A tactile broadsheet newspaper spread, 35mm film contact sheet, archival dossier page, or printed ledger rendered with real print rules and paper grain—never web-app rounded-corner cards with drop shadows.
-5. **Asymmetric Typographic Stage**
-   - Oversized kinetic numbers, bold editorial statements, or typographic redactions set directly onto open canvas space with zero enclosing boxes.
+Let the cast and the type sit directly on the ground.
 
-### Visual Anti-Patterns to Reject
+### Composition archetypes: one per deck or chapter, never per beat
 
-- Recycling the `dot-kicker + header rule + corner marks + bordered cards` shell across topics.
-- Replacing a real product, website, or game screen with crude CSS/SVG geometric wireframe boxes.
+Pick the archetype that frames the cast, and keep it while the cast moves. Changing archetype every beat breaks persistence.
+
+1. **Clean canvas + protagonist**: open ground, oversized type on one side, the protagonist and its ensemble on the other. This is one option among five, not the default. Text-left, cast-right in every deck is its own sameness.
+2. **Full-bleed scene or cross-section**: a cutaway or streetscape the camera pans through. The cast lives inside the scene (water, people, shops).
+3. **Real product window + hairline callouts**: one window or phone stays put. Its screenshot zooms or wipes to the next real screen, and thin leader lines point at details.
+4. **Physical artifact**: one ledger, ticket, or broadsheet that gets annotated, stamped, or folded beat by beat.
+5. **Typographic stage**: oversized numbers or statements, with the counted ensemble beside them.
+
+### Anti-Patterns to Reject
+
+- Rebuilding the whole picture every beat. A camera pan between separate panels counts as rebuilding.
+- Stuffing several timed reveals into one click.
+- Replacing a real product, website, or game screen with a crude CSS or SVG wireframe.
 - Purple-blue "AI glow" gradients, neon glassmorphism, or dark SaaS boilerplate.
-- Card-inside-card nesting (borders around blocks that already sit inside bordered panels).
-- Three-column icon grids with generic bullet summaries.
-- Emoji characters used as UI icons or badges—draw crisp inline SVGs or typographic markers instead.
-- Repeating the same split layout on consecutive beats.
+- Card-inside-card nesting, three-column icon grids, and emoji used as UI icons.
+- "Dots in a grid" for a topic that isn't about counting people.
 
 ---
 
-## 4. Mandatory Step 3: Hero Asset Craft & Fidelity Pass
+## 6. Cast Craft Pass (required before deck assembly)
 
-Insert a dedicated **Hero Asset Craft & Fidelity Pass** *between* Visual Direction Alignment (Step 2) and Full Deck Assembly (Step 4). **Never** draw hero visuals hastily inline while writing 2,500 lines of deck code—otherwise focal illustrations degrade into 10-line rectangles and circles.
+Build the actors and their key states on a bare `1920×1080` stage before writing the full `BEATS` array. Check each state by eye.
 
-### Choose Your Asset Route
+### Route A: real products, games, or hardware
 
-#### Route A — Real Product, Game, or Physical Assets
-*(Use for software products, websites, games, developer tools, or hardware.)*
-- Gather or capture genuine high-resolution screenshots, renders, or photographs **before** writing HTML/CSS.
-- Stage real captures large (`65–85%` of `#stage`) with crisp framing and hairline SVG callouts pointing to concrete UI or hardware details.
-- **Never** substitute a crude CSS/SVG wireframe mockup when a real product screen or photograph can be captured or provided.
+- Capture real high-resolution screenshots, renders, or photos first. Put them inside a persistent frame (a phone or window actor) and swap or zoom the screenshot between beats instead of swapping the frame.
+- **Full-screen products**, such as first-person games or kiosk UIs, have no natural frame. Keep a different persistent actor instead (a flashlight beam, a HUD element, a crosshair, the player's hand) and let the real image change underneath it. That is persistence; a bare full-screen swap with nothing carried over is not.
+- Recipe: make each screenshot a nested actor inside the frame actor, and give the frame `overflow: hidden`. Nested actors use the frame's own coordinates. Zoom a screenshot with `s` and `x`/`y`. Wipe from one screen to the next with a `cls` that changes `clip-path`, for example `inset(0 0 0 100%)` to `inset(0)`. The runtime tweens `clip-path`.
+- Never substitute a wireframe when a real screen exists.
 
-#### Route B — Zero-Screenshot Proposals, Coursework & Concept Talks
-*(Use when no finished product exists yet, e.g., concept pitches, cultural proposals, coursework, or systems essays.)*
-Pick one of **4 zero-screenshot high-craft visual routes**:
-1. **Architectural / Physical Cross-Section Illustration**: Rich multi-bay cutaway or elevation built with reusable SVG `<pattern>` halftone dots or diagonal section hatching, layered architectural depths, and contextual micro-props.
-2. **Expressive Multi-Gradient Animated Character / Mascot**: A custom layered SVG figure or emblem with multi-stop gradients, subtle expressive posing or secondary motion, staged on a pure uncluttered canvas.
-3. **Tactile Conceptual Artifact**: A realistic printed dossier, ledger, boarding ticket, broadsheet, or physical instrument featuring paper grain, hairline print rules, stamps, and crisp micro-typography.
-4. **Editorial Full-Stage Data Visualization**: Bespoke charts, timelines, or spatial maps that drive the entire `1920x1080` stage directly—never shrunk or trapped inside dashboard cards.
+### Route B: proposals, coursework, and concept talks with nothing to screenshot
 
-### The 3-Layer Fidelity Bar
-Every bespoke SVG or crafted visual asset must satisfy **all three layers** before full deck assembly:
-1. **Accurate Silhouette & Structure**: Domain-authentic proportions and recognizable contours (e.g., curved arcade arches, roof-tile profiles, realistic window mullions, anatomical or mechanical joints—never generic rectangles + circles).
-2. **Materiality & Shading Layer**: Depth and tactile surface via reusable SVG `<pattern>` halftone dots or hatching, multi-stop linear/radial gradients, fine paper grain, warm atmospheric glow, or cast shadows.
-3. **Secondary Micro-Details**: Environmental context props, architectural dimension ticks, scale markers, rivets/annotations, browser favicons/tabs, or foreground/background depth cues.
+Craft one protagonist with care, using one of these:
 
-### Standalone Visual Gate
-Render and visually inspect the hero asset(s) on a `1920x1080` canvas **before** scripting `BEATS` and writing deck choreography. Confirm silhouette accuracy, shading materiality, secondary micro-details, and open breathing room first; only then assemble the full deck around those assets.
+1. **Cross-section or elevation** of the real setting, with domain-accurate proportions, a section fill, and a few context props. Moving parts such as water, people, or vehicles are separate actors.
+2. **Character or mascot** with a small set of expression states and props that attach to it.
+3. **Tactile artifact** (ledger, ticket, dossier) with real print rules, which beats annotate or stamp.
+4. **Full-stage data visualization**, where the marks themselves are the actors and move between encodings.
 
----
+### Fidelity bar for the protagonist
 
-## 5. Intra-Beat Choreographic Vocabulary & Rules
+1. **Silhouette**: recognizable, domain-accurate proportions, not generic rectangles and circles.
+2. **Material**: shading, texture, or depth wherever it helps the actor read at a distance.
+3. **Context details**: a few props or scale cues that anchor it in the real world.
 
-Instead of treating a beat as one instantaneous state swap, direct what happens **inside** the beat using a scheduled timeline (`at(ms, fn, { liveOnly })`) and persistent visual elements.
+Polish goes into the actors that persist. Ensemble members can be simple; their meaning comes from movement and count.
 
-### Core Rules
-1. **Always cancel pending timers on `goTo()`**: Stepping backward or clicking quickly must clear every scheduled `at()` timer from the previous beat before starting the new beat's timeline.
-2. **Deterministic `?still` convergence**: When `?still` is active, every non-`liveOnly` `at()` callback must execute **synchronously** during `goTo()` (with final CSS values applied and transitions disabled), so `lint.mjs`, `pdf-export.mjs`, and `?still&p=N` snapshots capture the exact completed state of the beat.
-3. **Never block `?still` with infinite loops**: Any continuous breathing, cursor blink, shimmer, or ambient loop **must** pass `{ liveOnly: true }` so `?still` skips it cleanly.
-4. **Virtual-clock compatibility**: Use standard `setTimeout`, `requestAnimationFrame`, `performance.now()`, and CSS transitions/animations (never unscaled external wall clocks) so `scripts/record-video.mjs` (`--slow`) scales every choreographed beat accurately without dropped frames.
-5. **Persistent protagonists across beats**: Whenever possible, carry a central artifact (a continuous streetscape, timeline spine, browser frame, map path, or focal figure) across adjacent beats and pan, zoom, or morph its state instead of fading out an entire layout and fading in a brand-new box.
+### Recipes from real decks
 
-### Motion Vocabulary
-
-| Primitive | Mechanism & Role | `?still` Settlement |
-| :--- | :--- | :--- |
-| **`at(ms, fn, { liveOnly })`** | Sequences beat actions at explicit millisecond offsets (e.g., `0ms` camera settle, `280ms` path draw, `620ms` stamp). | Non-`liveOnly` runs immediately in order; `liveOnly` skipped. |
-| **Persistent protagonist** | Shared DOM/SVG element anchored in `#world` or `#stage` whose class/transform evolves across consecutive beats. | Snaps directly to target transform/state. |
-| **`draw` (`stroke-dashoffset`)** | Animates SVG strokes from `offset = totalLength` to `0` to trace connectors, signatures, routes, or chart curves. | Sets `stroke-dashoffset: 0` immediately. |
-| **`countUp`** | Rolls key numbers from `0` (or prior value) to the verified target figure using `requestAnimationFrame` easing. | Writes the final formatted target number immediately. |
-| **`typewriter`** | Reveals command lines, queries, or dialogue character-by-character or token-by-token. | Renders full final string immediately. |
-| **`cursor`** | Moves a crisp SVG pointer along waypoints and triggers hover/click ripples on UI targets before a state flip. | Lands at final target waypoint with clicked state applied. |
-| **`stamp` / `strike` / `wipe`** | Tactile editorial gestures: ink-stamp impact (`scale(1.25)->1`), horizontal redaction/strikethrough rule, or `clip-path` mask reveal. | Applies settled `scale(1)`, full strike width, and open `clip-path`. |
-| **`ambient` (`liveOnly: true`)** | Subtle idle pulse, film-grain drift, blinking caret, or floating telemetry once the beat has settled. | Omitted (`liveOnly: true`) so static exports stay razor-sharp. |
-
----
-
-## 6. Beat-Driven Storytelling (`BEATS`)
-
-A **beat** is the smallest atomic unit of meaning: **one idea and one visual change**.
-
-- **Start with a human scene**: Open Beat 1 with a recognizable person, moment, friction, or physical stake before showing KPIs, benchmarks, or architecture diagrams.
-- **One change per beat**: Do not introduce a new chart, a headline shift, and three callouts simultaneously. Let each beat advance either the argument or the camera focus cleanly.
-- **Audience-first vocabulary**: Omit internal repository names, implementation scaffolding, or engineering jargon unless the audience actually cares about those internals.
-- **Speakable `say` lines**: Write `say` as natural spoken prose—never copy-pasted slide bullets. Aim for ~15–30 English words or ~30–60 CJK characters per beat so narration paces smoothly.
-- **Use `pdfSkip: true` thoughtfully**: If two rapid beats exist purely for live-talk pacing or progressive reveal (e.g., step 1 highlight -> step 2 highlight on the same diagram), mark the intermediate state `pdfSkip: true` so static slide and storyboard PDFs stay uncluttered.
+- **A character that collects props**:
+  - Give the character and every prop `data-stay`, so a prop, once received, stays put until a beat moves it.
+  - Keep props as world-level siblings, not nested inside the character, so they can fly from where they're found to the character's hand. Compute their positions from the character's position, e.g. `{ x: hero.x + 120, y: hero.y - 40 }`.
+  - Repeat the character's expression class (`cls`) in each beat where you set its state, because `cls` resets when written.
+- **A light or lens that reveals**:
+  - One beam actor is a hole in a dark layer, for example `box-shadow: 0 0 0 3200px rgba(0,0,0,.94)` on a round element.
+  - Its `w`/`h` set the radius (0 means off) and `x`/`y` aim it.
+  - The real image sits underneath as a separate actor that can change between beats.
+- **Sizes**: the protagonist should fill about a third to half of the stage height. Props that carry a beat's change should be at least about 150px. Check the filmstrip from a distance: if a row's change is only visible zoomed in, scale it up.
 
 ---
 
 ## 7. Single Source of Truth
 
-Keep narrative, timing, and metadata in a single `BEATS` array inside the deck:
+Keep narration and actor states together in one `BEATS` array. Every tool reads it:
 
 ```js
-const BEATS = [
-  {
-    id: "opening",
-    chapter: "01 · Friction",
-    speaker: "Host",
-    say: "At 11:40 PM, nobody needs forty more bullet slides—they need to see why the system broke.",
-    note: "Pause 1s after the clock visual settles.",
-    duration: 5.5,
-    pdfSkip: false,
-    // Deck-specific visual cues: camera coordinates, active layer, highlighted node, etc.
-  }
-];
+{
+  id: 'profiles', chapter: '02 · Data becomes actors', speaker: 'Host',
+  say: 'Thirty-seven finished a profile. Six of them quietly drop out of the picture.',
+  note: 'Pause until the six dots settle.',
+  duration: 5.5,     // optional seconds override
+  pdfSkip: true,     // in-between state; skipped in PDFs
+  groups: { people: (i) => ({ ...grid(i), cls: i < 37 ? '' : 'gray' }) },
+  text: [{ k: 'stat', at: 'left:140px;top:230px', html: `<div class="num">${Beatdeck.count(37)}</div>` }],
+}
 ```
 
-One `BEATS` array automatically powers:
-1. **Live Talk**: Current chapter HUD and `N` speaker-notes drawer.
-2. **Speaker Script (`講稿` / `script.md`)**: Timestamped Markdown table with per-speaker totals via `scripts/script-export.mjs`.
-3. **PDF Handouts**: Clean `1920x1080` slides or `2`/`3`-column storyboard sheets with captions via `scripts/pdf-export.mjs`.
-4. **Timed Video**: Auto-computed beat transitions and `#subtitle` updates via `scripts/record-video.mjs`.
-
-Never maintain a separate script document that can drift from the deck. Edit `BEATS` and re-export.
+It feeds the live talk and the `N` notes drawer, the timestamped `script.md`, the slides and storyboard PDFs, and the timed MP4 with subtitles. Never keep a separate script document that can drift from the deck.
 
 ---
 
-## 8. Multi-Mode Delivery Design
+## 8. Multi-Mode Delivery
 
-Design the stage once so all five delivery modes work without forks:
-
-- **Live Presentation**: Keyboard (`ArrowRight`/`Space`, `ArrowLeft`), click zones (left 25% / right 75%), `F` fullscreen, and `N` speaker-notes drawer.
-- **Presenter PiP Recording (`C` Safe Zone)**: Pressing `C` displays a `400x300` safe-zone frame in the bottom-right corner of `#stage` (`x: 1520..1920, y: 780..1080` minus padding). If the talk will be recorded with a webcam overlay, keep essential headlines, labels, and focal graphics outside that corner.
-- **Static Slides & Storyboard PDF**: `?still` disables all animations/transitions, settles non-`liveOnly` `at()` choreography, and hides interactive chrome; `?still&bare` also hides `#subtitle` for clean storyboard thumbnails.
-- **Self-Contained Share HTML**: `scripts/bundle-share.mjs` inlines local stylesheets, scripts, fonts, and images into one portable HTML file.
-- **Deterministic 60fps MP4**: `?video` hides interactive chrome while preserving `#stage` and optional `#subtitle`, allowing virtual-clock screencast capture at slow playback rate for zero dropped frames.
+- **Live**: arrow keys, `Space`, and click zones (left 25% back, right 75% forward); `F` fullscreen; `N` notes; `B` blank screen. Held keys don't repeat-advance, and the first click after switching back to the window is ignored.
+- **Presenter picture-in-picture**: `C` shows the `400×300` bottom-right camera box. Keep essential content outside it when recording with a webcam.
+- **Still and PDF**: `?still` settles every beat to its final state. Because actor states are calculated from the first beat, any beat renders the same regardless of navigation. `?still&bare` hides the subtitle.
+- **Share HTML**: `bundle-share.mjs` inlines the runtime, styles, fonts, and images.
+- **MP4**: `?video` keeps the stage and subtitle. CSS transitions and timers run under the recorder's virtual clock, so tweens never drop frames.
 
 ---
 
-## 9. Typography Discipline & CJK / Latin Line Locking
+## 9. Typography Discipline
 
-Uncontrolled line wrapping destroys visual balance—especially when mixing CJK headlines with Latin words or large inline numbers, or when font metrics shift slightly across machines.
-
-- **Lock intended line breaks explicitly**:
-  - Put `<br>` where lines should break cleanly by meaning, not arbitrary box width.
-  - Add `data-expected-lines="K"` on critical headlines, callouts, and subtitles so `scripts/lint.mjs` fails immediately if any text wraps onto `K + 1` lines.
-  - Any element containing `<br>` inside `#stage` is also automatically checked by `lint.mjs` (defaulting expected visual lines to `brCount + 1` unless overridden by `data-expected-lines`).
-- **Keep inactive beats truly hidden**:
-  - Elements belonging to inactive beats must use `display: none`, `visibility: hidden`, or `opacity: 0` so the linter inspects only the active beat's visible geometry and text bounds.
-- **Never block indefinitely on web fonts**:
-  - Race `document.fonts.ready` against a short timeout (e.g., `1500ms`) before setting `document.body.dataset.ready = "1"`, and declare realistic system fallbacks so headless renders stay crisp even offline.
+- Break lines by meaning with `<br>` or `Beatdeck.lines([...])`. Add `data-expected-lines="K"` to headlines so `lint.mjs` fails on unexpected wraps.
+- Leave room for the cast: text and actors should not collide in any beat, including mid-move. Check the filmstrip.
+- Race `document.fonts.ready` against a short timeout (the runtime does this), and declare system fallbacks for offline renders.
 
 ---
 
-## 10. Three-Lens Verification Gate Before Delivery
+## 10. Review Gate Before Delivery
 
-Before marking a deck finished:
-
-1. **Automated Chromium Lint**: Run `node scripts/lint.mjs <deck.html>`. Confirm zero runtime errors, zero broken `<img>` tags, zero text overflowing `1920x1080`, and zero unexpected line wraps across every beat.
-2. **Audience Lens**: Step through `?still&p=1..N` (or export a storyboard PDF) without reading speaker notes. Verify each visual change clearly communicates its beat, hero visuals satisfy the 3-layer craft bar, beats avoid repetitive bordered-card shells, and no jargon leaks onto the canvas.
-3. **Speaker & Fact Lens**: Read `script-export.mjs` output aloud at natural pace (`~3.6` CJK chars/s or `~2.5` Latin words/s), verify every claim and number against source material, and toggle `C` if the deck will be recorded with presenter PiP.
+1. **Lint**: `node scripts/lint.mjs deck.html` must report zero runtime errors, broken images, overflow, or unexpected wraps.
+2. **Transition check**: `node scripts/filmstrip.mjs deck.html` (or `--all`). In each row, point to the same object moving or changing. Fix any row where everything after the click is new, unless it is a deliberate chapter `cut`.
+3. **Audience lens**: step through `?still&p=1..N` cold. Each beat should say one thing, and no jargon or default card shell should appear.
+4. **Speaker and fact lens**: read the exported script aloud (about 3.6 CJK characters or 2.5 Latin words per second), check every number against the sources, and press `C` if the talk will be recorded with a webcam.
