@@ -806,6 +806,9 @@ async function runTests() {
     // [missing: …] is the skill's own gap marker; on stage it must not pass --strict.
     assert.ok(checkText('網址：[missing: 正式網址]').some((w) => w.type === 'placeholder'), '[missing: …] must be a placeholder');
     assert.ok(checkText('Ship date: [ Missing: date ]').some((w) => w.type === 'placeholder'), '[missing: …] match must be case/space tolerant');
+    assert.ok(!checkText('時間由演算法和模型計算', { lang: 'zh-Hant' }).some((w) => w.type === 'zh-term'), '演算法 is the Taiwan term and must not be flagged as 算法');
+    assert.ok(checkText('用算法排行程', { lang: 'zh-Hant' }).some((w) => w.type === 'zh-term'), 'a bare 算法 must still be flagged');
+    assert.ok(!checkText('每個點是一趟的抵達時間', { lang: 'zh-Hant' }).some((w) => w.type === 'metaphor-frame'), 'a literal count (是一趟) is not a metaphor');
 
     // carry({ size: true }) eases width instead of stretching with scale.
     const sizePath = path.join(tmpDir, 'carry-size', 'deck.html');
@@ -1068,6 +1071,7 @@ async function runTests() {
         assert.equal(await page.evaluate(() => window.__beatdeck.current()), i);
       }
       assert.deepEqual(errors, [], 'kit bridges must run without page errors, forward and back');
+      assert.deepEqual(await page.evaluate(() => window.__beatdeck.kits), { ink: 'brush', deal: 'card', open: 'dive' });
     } finally {
       await kitBrowser.close();
     }
