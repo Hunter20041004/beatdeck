@@ -288,6 +288,76 @@ The audience reads the stage as a real space. When an object passes *through* a 
 
 ---
 
+### 2.9 The cast runtime: one stage, actors that stay
+
+The scene skeleton changes pages; the cast runtime (`runtime/beatdeck-stage.js`, `new-deck.mjs --engine cast`) never does. It is the default, because a click that moves the same objects reads as one continuous film, while a click that swaps a picture reads as a slide, however well the change is designed. Use scenes when chapters are genuinely different places; inside a chapter, keep the cast.
+
+The decks this method was extracted from shared one mechanism, not one look:
+
+| Deck | Cast | What a click does |
+| :--- | :--- | :--- |
+| Social app pitch | 43 dots (one per real sign-up), a hero dot, event posters, a phone | Dots go gray as the funnel drains (43 → 37 → 32 → 16 → 14). The hero dot grows into the logo. The phone wipes to the next real screen. |
+| Shopping assistant | 47 product tiles, 36 survey dots, one browser window | Tiles scatter, then line up, then 30 → 28 → 3 converge and enlarge. The window zooms to the part of the screenshot being discussed. |
+| AI explainer for beginners | One character, a memory card, a chip | The character stays on stage. Each new concept becomes a prop that attaches to it, so its capabilities accumulate visibly. |
+| Flood-risk pitch | A café cross-section on a real metric scale, a street, a water level | The water rises and falls between beats. The camera pushes from the street to the counter. |
+
+Layouts that swap a whole scene per beat lose this even when each scene is beautiful, and even with a camera pan between scenes. Before choosing palettes or fonts, decide who is on stage.
+
+#### Choosing the cast
+
+- **Protagonist**: the one thing the audience follows (a person-dot, a phone, a character, a water line). It should be on stage in most beats.
+- **Ensemble**: countable real things (users, products, respondents, stores, years). Use real counts. Show attrition by graying or dropping members, ranking by reordering them, and selection by converging and enlarging them.
+- **Props**: objects that attach to, enter, or transform the protagonist (a card on a character, a screenshot inside a phone, a gate in front of a shop).
+- **Topic-native over generic**: dots are right when the topic is people. Products should look like tiles or real product photos. Risk can be a level, and time can be a spine. A non-countable talk (an essay or concept) still needs a protagonist that changes state: a figure that moves through a cross-section, or a single artifact that gets annotated, folded, or stamped.
+
+---
+
+#### Beat grammar on the cast runtime
+
+A **beat** is one click: one idea and one visible change to the cast.
+
+- **One change per beat.** "43 signed up", "37 finished a profile" and "14 got a match" are three clicks, not one beat with three timed steps.
+- **Staggers are fine and timelines are rare.** Members of a group may start a few tens of milliseconds apart, with the whole group spread over 600ms or less. Text may enter 200–900ms after the move. Use `enter({ at })` only for moments that genuinely happen inside a beat, such as typing a query or a cursor clicking. A beat that needs four or more `at()` steps is probably several beats.
+- **Whole-picture changes only at chapter breaks** (`cut: true`: a quick fade to the paper color, the cast is rearranged out of sight, then the fade lifts). Inside a chapter, nothing should disappear and reappear as a whole picture.
+- **Text layer rules.**
+  - Captions live outside `#world`, so they don't move with the camera.
+  - Keep a running label, such as the chapter or a stat, on the same key `k` so it stays put while the cast moves.
+  - Numbers roll on from their previous value.
+  - Spoken-length subtitles belong in `say` and the `#subtitle` track, not on the canvas.
+- **Bookend.** Open on a concrete person, moment, or friction. Close by returning to that same scene, changed by what the talk showed.
+- **Audience vocabulary.** Leave out internal repository names, file paths and implementation jargon unless the audience cares about them.
+
+---
+
+#### Real products on the cast runtime (Route A)
+
+- Capture real high-resolution screenshots, renders, or photos first. Put them inside a persistent frame (a phone or window actor) and swap or zoom the screenshot between beats instead of swapping the frame.
+- **Full-screen products**, such as first-person games or kiosk UIs, have no natural frame. Keep a different persistent actor instead (a flashlight beam, a HUD element, a crosshair, the player's hand) and let the real image change underneath it. That is persistence; a bare full-screen swap with nothing carried over is not.
+- Recipe: make each screenshot a nested actor inside the frame actor, and give the frame `overflow: hidden`. Nested actors use the frame's own coordinates. Zoom a screenshot with `s` and `x`/`y`. Wipe from one screen to the next with a `cls` that changes `clip-path`, for example `inset(0 0 0 100%)` to `inset(0)`. The runtime tweens `clip-path`.
+- Never substitute a wireframe when a real screen exists.
+
+#### Recipes from real decks
+
+- **A character that collects props**:
+  - Give the character and every prop `data-stay`, so a prop, once received, stays put until a beat moves it.
+  - Keep props as world-level siblings, not nested inside the character, so they can fly from where they're found to the character's hand. Compute their positions from the character's position, e.g. `{ x: hero.x + 120, y: hero.y - 40 }`.
+  - Repeat the character's expression class (`cls`) in each beat where you set its state, because `cls` resets when written.
+- **A light or lens that reveals**:
+  - One beam actor is a hole in a dark layer, for example `box-shadow: 0 0 0 3200px rgba(0,0,0,.94)` on a round element.
+  - Its `w`/`h` set the radius (0 means off) and `x`/`y` aim it.
+  - The real image sits underneath as a separate actor that can change between beats.
+- **Sizes**: the protagonist should fill about a third to half of the stage height. Props that carry a beat's change should be at least about 150px. Check the `realtime.mjs` sheets from a distance: if a change is only visible zoomed in, scale it up.
+
+---
+
+#### Lint and review on the cast runtime
+
+- `META.spine`, `lintAllow` and the other `META` fields go in `Beatdeck.stage({ meta })`; lint reads them from `window.__beatdeck.meta` like any deck. Mark the protagonist actor `data-protagonist`.
+- The `transition-*` checks read the scene skeleton's `MOTION` and stay quiet on cast decks, and `anchor-jump` skips cast actors, whose moves are tweens by construction.
+- Check continuity by eye with `realtime.mjs --back`: in every sheet you can point at the same actors moving. A sheet where everything after the click is new is the bug to fix, unless the beat is a chapter `cut`.
+
+---
+
 ## 3. Card-Free Stage Architecture & Anti-Patterns
 
 ### An existing brand: translate it, do not paste it

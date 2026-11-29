@@ -453,6 +453,8 @@ async function inspectActiveBeat(page) {
     const anchors = [];
     stage.querySelectorAll('[data-protagonist], [data-match]').forEach((el) => {
       if (!isVisibleInStage(el) || allows(el, 'anchor-jump')) return;
+      // Cast-runtime actors (data-cast / group members) travel between beats as tweens by construction.
+      if (el.hasAttribute('data-cast') || el.hasAttribute('data-member')) return;
       if (el.closest('.scene') && !el.closest('.scene.is-active')) return;
       const r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) return;

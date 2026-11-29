@@ -48,7 +48,7 @@ async function main() {
     page.on('pageerror', (e) => errors.push(String(e.message || e)));
     await page.goto(resolveDeckUrl(input, { bare: true, p: 1 }), { waitUntil: 'domcontentloaded' });
     await waitForDeckReady(page);
-    const beats = await page.evaluate(() => window.__beatdeck.list().map((b) => ({ id: b.id, transition: b.transition })));
+    const beats = await page.evaluate(() => window.__beatdeck.list().map((b) => ({ id: b.id, transition: b.transition, cut: Boolean(b.cut) })));
     const total = beats.length;
     const targets = (flags.beats ? parseBeatSelection(String(flags.beats), total) : beats.map((_, i) => i)).filter((i) => i >= 1);
     const plan = targets.map((i) => ({ from: i - 1, to: i }));
@@ -130,7 +130,9 @@ async function main() {
       // One blurred frame mid-flight is motion blur; two in a row (200 ms or more) is a visible gap.
       const run2 = (xs) => xs.filter((m, i) => xs.some((n) => n !== m && Math.abs(n.ms - m.ms) <= step + 1));
       const empty = run2(during.filter((m) => ref > 8 && m.sd < ref * 0.35));
-      if (empty.length) issues.push({ type: 'empty-frame', message: `the stage is nearly empty at ${empty.map((m) => `${m.ms}ms`).slice(0, 4).join(', ')}; the new page should be arriving while the old one leaves` });
+      // A cast-runtime chapter cut dips to the paper colour on purpose (it hides the cast rearranging).
+      const intoCut = dir === 'fwd' && beats[to] && beats[to].cut;
+      if (empty.length && !intoCut) issues.push({ type: 'empty-frame', message: `the stage is nearly empty at ${empty.map((m) => `${m.ms}ms`).slice(0, 4).join(', ')}; the new page should be arriving while the old one leaves` });
       // A colour that belongs to neither page taking over the stage: usually a zoom that blew one shape up.
       const m0 = metrics[0].mean, m1 = metrics[metrics.length - 1].mean;
       const flat = run2(during.filter((m) => Math.abs(m.mean - m0) > 50 && Math.abs(m.mean - m1) > 50));

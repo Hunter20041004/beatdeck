@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+/* DESIGN: replace these tokens with the chosen world (one ground, one ink, one accent). */
+:root{
+  --paper:#F4F1EA; --ink:#16181B; --muted:#6F695E; --accent:#E2482E;
+  --display:Georgia,"Noto Serif TC","Songti TC",serif;
+  --text:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
+  --bd-paper:var(--paper); --bd-ink:var(--ink); --bd-accent:var(--accent); --bd-viewport:#0F1012;
+}
+body{font-family:var(--text)}
+
+/* CAST: every actor the talk follows. Size the protagonist to a third to half of the stage height. */
+#hero{width:220px;height:220px;border-radius:50%;background:var(--accent)}
+.member{width:28px;height:28px;border-radius:50%;background:var(--ink)}
+.member.gray{background:#CFC8BA}
+
+/* TYPE */
+.chap{font:600 22px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.head{font:400 84px/1.1 var(--display);color:var(--ink)}
+.num{font:400 200px/1 var(--display);color:var(--ink)}
+.unit{font:500 32px/1.3 var(--text);color:var(--muted);margin-top:12px}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+  <div id="world">
+    <!-- Actors stay on stage for the whole talk. data-x / data-y = where they wait, hidden, before their first beat. -->
+    <div id="hero" data-cast="hero" data-protagonist data-stay data-x="1320" data-y="560"></div>
+    <div data-group="crowd"></div>
+  </div>
+</div></div>
+
+<script src="beatdeck-stage.js"></script>
+<script>
+// Cast runtime: each beat declares where every actor stands; the runtime tweens them there.
+// Schema: references/stage-contract.md §8 · Recipes: references/craft-and-direction.md
+const { spawn, lines, count } = Beatdeck;
+spawn('[data-group="crowd"]', 24, 'member');
+
+const grid = (i) => ({ x: 1320 + ((i % 6) - 2.5) * 64, y: 560 + (Math.floor(i / 6) - 1.5) * 64 });
+const chap = (label) => ({ k: 'chap', at: 'left:140px;top:96px', html: `<div class="chap">${label}</div>` });
+const head = (text, n) => ({ k: 'head', at: 'left:140px;top:150px;width:780px', html: `<div class="head" data-expected-lines="${n}">${lines(text)}</div>` });
+const stat = (n, unit) => ({ k: 'stat', at: 'left:140px;top:420px;width:760px', html: `<div class="num">${count(n)}</div><div class="unit">${unit}</div>` });
+
+const beats = [
+/*BEATDECK:BEATS*/
+];
+
+Beatdeck.stage({
+  meta: {
+    title: "{{TITLE}}", lang: "{{LANG}}", speechRate: 3.6,
+    // The structure the deck maker confirmed (SKILL.md workflow step 2).
+    spine: { promise: "TODO", protagonist: "TODO", shape: "TODO", from: "TODO", to: "TODO", sections: [] },
+  },
+  beats,
+});
+</script>
+</body>
+</html>

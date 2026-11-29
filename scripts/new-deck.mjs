@@ -5,10 +5,12 @@ import { parseCliArgs } from './lib/browser.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = path.resolve(__dirname, '..', 'templates', 'skeleton.html');
+const CAST_TEMPLATE = path.resolve(__dirname, '..', 'templates', 'cast.html');
+const CAST_RUNTIME = path.resolve(__dirname, '..', 'runtime', 'beatdeck-stage.js');
 
 function printUsage() {
   console.error(
-    'Usage: node scripts/new-deck.mjs <out/deck.html> [--title "Deck Title"] [--lang en] [--beats 6 | --ids opening,shift,proof] [--force]'
+    'Usage: node scripts/new-deck.mjs <out/deck.html> [--engine cast|scenes] [--title "Deck Title"] [--lang en] [--beats 6 | --ids opening,shift,proof] [--force]'
   );
 }
 
@@ -55,6 +57,44 @@ function main() {
   }
 
   const pad = (i) => String(i + 1).padStart(2, '0');
+  // One pass over the template, so a title that itself contains "{{LANG}}" or "{{TITLE}}" is inserted literally.
+  const PLACEHOLDERS = /"\{\{(TITLE|LANG)\}\}"|\{\{(TITLE|LANG)\}\}/g;
+  const fill = (m, quoted, bare) => {
+    const value = (quoted || bare) === 'TITLE' ? title : lang;
+    return quoted ? jsString(value) : escapeHtml(value);
+  };
+
+  const engine = String(flags.engine || 'cast');
+  if (!['cast', 'scenes'].includes(engine)) throw new Error(`Invalid --engine "${engine}" (cast or scenes).`);
+  if (engine === 'cast') {
+    // Persistent-cast deck: one stage, actors declared per beat (runtime/beatdeck-stage.js).
+    const castBeats = ids
+      .map(
+        (id, i) =>
+          `  { id: ${jsString(id)}, chapter: "${pad(i)} · TODO chapter", say: "TODO: one speakable line for this beat.",
+` +
+          `    cast: { hero: { x: 1320, y: 560 } },
+` +
+          `    groups: { crowd: (i) => ({ ...grid(i), cls: i < ${Math.max(1, 24 - i * 3)} ? '' : 'gray', d: i * 20 }) },
+` +
+          `    text: [chap(${jsString(`${pad(i)} · TODO chapter`)}), head(["TODO headline"], 1)] },`
+      )
+      .join('\n');
+    const html = fs
+      .readFileSync(CAST_TEMPLATE, 'utf8')
+      .replace(PLACEHOLDERS, fill)
+      .replace('/*BEATDECK:BEATS*/', () => castBeats);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, html, 'utf8');
+    const runtimeOut = path.join(path.dirname(outPath), 'beatdeck-stage.js');
+    if (!fs.existsSync(runtimeOut) || flags.force) fs.copyFileSync(CAST_RUNTIME, runtimeOut);
+    else if (fs.readFileSync(runtimeOut, 'utf8') !== fs.readFileSync(CAST_RUNTIME, 'utf8')) {
+      console.warn(`WARN: kept the existing ${runtimeOut}, which differs from the skill's runtime; copy runtime/beatdeck-stage.js over it to upgrade (or pass --force).`);
+    }
+    console.log(`NEW DECK (${ids.length} beat(s), cast runtime) -> ${outPath}`);
+    console.log('Next: design the cast (actors in #world), fill META.spine, write each beat as actor states, then run lint.mjs and realtime.mjs.');
+    return;
+  }
   const beatsJs = ids
     .map(
       (id, i) =>
@@ -83,10 +123,7 @@ function main() {
   const template = fs.readFileSync(TEMPLATE, 'utf8');
   const html = template
     // Function replacers so `$&`, `$$` etc. in user text are inserted literally.
-    .replace('"{{TITLE}}"', () => jsString(title))
-    .replace('"{{LANG}}"', () => jsString(lang))
-    .replace(/\{\{TITLE\}\}/g, () => escapeHtml(title))
-    .replace(/\{\{LANG\}\}/g, () => escapeHtml(lang))
+    .replace(PLACEHOLDERS, fill)
     .replace('/*BEATDECK:BEATS*/', () => beatsJs)
     .replace('/*BEATDECK:CHOREO*/', () => choreoJs)
     .replace('<!--BEATDECK:SCENES-->', () => scenesHtml);

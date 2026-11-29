@@ -11,6 +11,19 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DEMO_DECK = path.join(ROOT, 'examples', 'beatdeck-intro', 'deck.html');
 const MOTION_DECK = path.join(ROOT, 'examples', 'motion-gallery', 'deck.html');
+const CAST_DECK = path.join(ROOT, 'examples', 'cast-intro', 'deck.html');
+const RUNTIME = path.join(ROOT, 'runtime', 'beatdeck-stage.js');
+
+// Same clock as record-video.mjs: timers and performance.now() slowed by `slow`, rAF on the clock.
+function recorderClock(slow) {
+  const origSetTimeout = window.setTimeout.bind(window);
+  const origPerfNow = performance.now.bind(performance);
+  const origRAF = window.requestAnimationFrame.bind(window);
+  const t0 = origPerfNow();
+  window.setTimeout = (fn, delay = 0, ...args) => origSetTimeout(fn, (Number(delay) || 0) * slow, ...args);
+  performance.now = () => t0 + (origPerfNow() - t0) / slow;
+  window.requestAnimationFrame = (cb) => origRAF(() => cb(t0 + (origPerfNow() - t0) / slow));
+}
 
 // 1x1 valid PNG (68 bytes)
 const TINY_PNG = Buffer.from(
@@ -552,11 +565,11 @@ async function runTests() {
 
     // 9a) new-deck.mjs scaffolds a contract-valid skeleton that lint passes but --strict rejects
     const skelPath = path.join(tmpDir, 'skeleton', 'deck.html');
-    const scaffold = runNode('scripts/new-deck.mjs', [
+    const scaffold = runNode('scripts/new-deck.mjs', ['--engine', 'scenes', 
       skelPath, '--title', 'Skeleton </script> "Check"', '--lang', 'zh-Hant', '--ids', 'opening,shift,proof',
     ]);
     assert.equal(scaffold.status, 0, scaffold.stderr);
-    const refuse = runNode('scripts/new-deck.mjs', [skelPath]);
+    const refuse = runNode('scripts/new-deck.mjs', ['--engine', 'scenes', skelPath]);
     assert.notEqual(refuse.status, 0, 'new-deck must refuse to overwrite without --force');
     const skelLint = runNode('scripts/lint.mjs', [skelPath, '--json']);
     assert.equal(skelLint.status, 0, skelLint.stdout + skelLint.stderr);
@@ -571,7 +584,7 @@ async function runTests() {
     assert.match(skelScript.stdout, /# Skeleton <\/script> "Check"/);
     // `$` sequences in --title must be inserted literally (no String.replace pattern expansion)
     const dollarPath = path.join(tmpDir, 'skeleton', 'dollar.html');
-    const dollar = runNode('scripts/new-deck.mjs', [dollarPath, '--title', 'Save $$ and $& now', '--beats', '1']);
+    const dollar = runNode('scripts/new-deck.mjs', ['--engine', 'scenes', dollarPath, '--title', 'Save $$ and $& now', '--beats', '1']);
     assert.equal(dollar.status, 0, dollar.stderr);
     const dollarHtml = fs.readFileSync(dollarPath, 'utf8');
     assert.ok(dollarHtml.includes('<title>Save $$ and $&amp; now</title>'), 'title tag must keep $ sequences');
@@ -747,7 +760,7 @@ async function runTests() {
     const ids6 = ['a', 'b', 'c', 'd', 'e', 'f'];
     const makeFixture = (name, choreo, changes) => {
       const file = path.join(tmpDir, name, 'deck.html');
-      assert.equal(runNode('scripts/new-deck.mjs', [file, '--ids', ids6.join(',')]).status, 0);
+      assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', file, '--ids', ids6.join(',')]).status, 0);
       let src = fs.readFileSync(file, 'utf8');
       const before = src;
       src = src.replace(/\/\/ "a": \(scene[\s\S]*?\/\/ \},/, ids6.map((id) => `"${id}": ${choreo},`).join('\n'));
@@ -771,7 +784,7 @@ async function runTests() {
     assert.deepEqual(quietTypes.sort(), ['motion-no-signature', 'transition-monotone'], `a quiet all-fade deck must only be asked for a signature moment and a bridge (got ${quietTypes.join(', ')})`);
     // carry(): an element shared with the previous beat starts where it was there.
     const carryPath = path.join(tmpDir, 'carry', 'deck.html');
-    assert.equal(runNode('scripts/new-deck.mjs', [carryPath, '--ids', 'a,b']).status, 0);
+    assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', carryPath, '--ids', 'a,b']).status, 0);
     let carrySrc = fs.readFileSync(carryPath, 'utf8');
     carrySrc = carrySrc
       .replace(/(<section class="scene" data-beat="a"[^>]*>)/, '$1<div class="bd-probe" data-match="m" style="position:absolute;left:100px;top:500px;width:40px;height:40px"></div>')
@@ -812,7 +825,7 @@ async function runTests() {
 
     // carry({ size: true }) eases width instead of stretching with scale.
     const sizePath = path.join(tmpDir, 'carry-size', 'deck.html');
-    assert.equal(runNode('scripts/new-deck.mjs', [sizePath, '--ids', 'a,b']).status, 0);
+    assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', sizePath, '--ids', 'a,b']).status, 0);
     let sizeSrc = fs.readFileSync(sizePath, 'utf8');
     sizeSrc = sizeSrc
       .replace(/(<section class="scene" data-beat="a"[^>]*>)/, '$1<div class="bd-probe" data-match="m" style="position:absolute;left:100px;top:500px;width:400px;height:40px;padding:0 10px">課</div>')
@@ -841,7 +854,7 @@ async function runTests() {
 
     // fonts.mjs subsets a face to the deck's characters and links it; lint notes text that falls back.
     const fontPath = path.join(tmpDir, 'fonts', 'deck.html');
-    assert.equal(runNode('scripts/new-deck.mjs', [fontPath, '--ids', 'a', '--lang', 'zh-Hant']).status, 0);
+    assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', fontPath, '--ids', 'a', '--lang', 'zh-Hant']).status, 0);
     let fontSrc = fs.readFileSync(fontPath, 'utf8');
     fontSrc = fontSrc.replace(/(<section class="scene" data-beat="a"[^>]*>)/, '$1<p class="ff" style="position:absolute;left:200px;top:800px;font:40px BeatdeckFixtureFace, BeatdeckNoSuchFace">選課測試</p>');
     fs.writeFileSync(fontPath, fontSrc, 'utf8');
@@ -873,7 +886,7 @@ async function runTests() {
     // 15) v1.8: bridges, transition-monotone, rotate hint
     console.log('15) Checking v1.8 bridges, transition-monotone and the rotate hint...');
     const fadePath = path.join(tmpDir, 'bridge', 'deck.html');
-    assert.equal(runNode('scripts/new-deck.mjs', [fadePath, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
+    assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', fadePath, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
     const fades = JSON.parse(runNode('scripts/lint.mjs', [fadePath, '--json']).stdout);
     assert.ok(fades.warnings.some((w) => w.type === 'transition-monotone'), 'an all-cut deck must get transition-monotone');
     let bridgeSrc = fs.readFileSync(fadePath, 'utf8');
@@ -935,7 +948,7 @@ async function runTests() {
     console.log('16) Checking v1.9 protagonist, transition-repeat and frame-crossing...');
     const v19 = (name, { scenes = {}, choreo = '', beats = {}, bridges = '' }) => {
       const file = path.join(tmpDir, 'v19', name, 'deck.html');
-      assert.equal(runNode('scripts/new-deck.mjs', [file, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
+      assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', file, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
       let src = fs.readFileSync(file, 'utf8');
       for (const [id, html] of Object.entries(scenes)) src = src.replace(new RegExp(`(<section class="scene" data-beat="${id}"[^>]*>)`), `$1${html}`);
       for (const [id, extra] of Object.entries(beats)) src = src.replace(`{ id: "${id}",`, `{ id: "${id}", ${extra}`);
@@ -972,7 +985,7 @@ async function runTests() {
     console.log('17) Checking v1.10 story spine (lint + script)...');
     const spineDeck = (name, spine, chapters) => {
       const file = path.join(tmpDir, 'v110', name, 'deck.html');
-      assert.equal(runNode('scripts/new-deck.mjs', [file, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
+      assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', file, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
       let src = fs.readFileSync(file, 'utf8');
       if (spine) src = src.replace('spine: { promise: "", protagonist: "", shape: "", from: "", to: "", sections: [] }', `spine: ${JSON.stringify(spine)}`);
       ['a', 'b', 'c', 'd', 'e', 'f'].forEach((id, k) => {
@@ -1017,7 +1030,7 @@ async function runTests() {
     console.log('18) Checking v1.12 headlines, edges, anchors, fades, relations, kit and realtime...');
     const v112 = (name, { edit = (x) => x, lint = true } = {}) => {
       const file = path.join(tmpDir, 'v112', name, 'deck.html');
-      assert.equal(runNode('scripts/new-deck.mjs', [file, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
+      assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', file, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
       const src = edit(fs.readFileSync(file, 'utf8'));
       fs.writeFileSync(file, src, 'utf8');
       return lint ? { file, warnings: JSON.parse(runNode('scripts/lint.mjs', [file, '--json']).stdout).warnings } : { file };
@@ -1087,6 +1100,287 @@ async function runTests() {
     assert.equal(lenScript.status, 0, lenScript.stderr);
     assert.match(lenScript.stderr, /WARN \(length\).*20 min slot/, 'a 20-minute slot filled with a few seconds of talk must be flagged');
     console.log('   v1.12 checks passed.');
+
+    // 19) Cast runtime (v2.0): shipped copy, deterministic folding, persistent cast, edge cases, scaffold, review tools
+    console.log('19) Checking the v2.0 cast runtime...');
+    assert.equal(
+      fs.readFileSync(path.join(path.dirname(CAST_DECK), 'beatdeck-stage.js'), 'utf8'),
+      fs.readFileSync(RUNTIME, 'utf8'),
+      'examples/cast-intro/beatdeck-stage.js must be an exact copy of runtime/beatdeck-stage.js'
+    );
+
+    const browser = await launchBrowser();
+    try {
+      const snapshot = (page) =>
+        page.evaluate(() =>
+          Array.from(document.querySelectorAll('.cast')).map((el) => [
+            el.dataset.cast || el.dataset.member,
+            ['--x', '--y', '--s', '--o'].map((v) => el.style.getPropertyValue(v)).join(','),
+            el.style.width,
+            el.className,
+          ].join('|'))
+        );
+      const stillPage = async (p) => {
+        const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+        await page.goto(`${pathToFileURL(CAST_DECK).href}?still&p=${p}`);
+        await page.waitForFunction(() => document.body.dataset.ready === '1');
+        return page;
+      };
+
+      // 19a) Any route to a beat yields the same actor state (fold from beat 1).
+      const direct = await stillPage(10);
+      const directState = await snapshot(direct);
+      await direct.evaluate(() => { window.__beatdeck.goTo(21); window.__beatdeck.goTo(15); window.__beatdeck.goTo(9); });
+      assert.deepEqual(await snapshot(direct), directState, 'beat 10 state must not depend on navigation path');
+      await direct.close();
+
+      // 19b) Live mode: the same DOM nodes carry over and change between beats 7 -> 8 (43 -> 37 sign-ups).
+      const live = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+      await live.goto(`${pathToFileURL(CAST_DECK).href}?bare&p=7`);
+      await live.waitForFunction(() => document.body.dataset.ready === '1');
+      await live.waitForTimeout(2000); // let beat 7's own 0 -> 43 roll finish first
+      await live.evaluate(() => {
+        window.__t = {
+          dot: document.querySelector('[data-member="people.40"]'),
+          stat: document.querySelector('#bd-text [data-k="stat"]'),
+        };
+        window.__beatdeck.goTo(7);
+      });
+      await live.waitForTimeout(450);
+      const midRoll = Number(await live.evaluate(() => document.querySelector('#bd-text [data-k="stat"] [data-count]').textContent));
+      assert.ok(midRoll >= 37 && midRoll <= 43, `counter must roll on from 43 toward 37, not restart from 0 (saw ${midRoll} mid-roll)`);
+      await live.waitForTimeout(1750);
+      const carried = await live.evaluate(() => ({
+        sameDot: window.__t.dot === document.querySelector('[data-member="people.40"]'),
+        dotGray: window.__t.dot.classList.contains('gray'),
+        dotVisible: getComputedStyle(window.__t.dot).opacity,
+        sameStat: window.__t.stat === document.querySelector('#bd-text [data-k="stat"]'),
+        statText: document.querySelector('#bd-text [data-k="stat"] [data-count]').textContent,
+      }));
+      assert.ok(carried.sameDot, 'group member must be the same element across beats');
+      assert.ok(carried.dotGray, 'people.40 must turn gray on beat 8');
+      assert.equal(carried.dotVisible, '1', 'people.40 must stay on stage');
+      assert.ok(carried.sameStat, 'keyed text must persist as the same element');
+      assert.equal(carried.statText, '37', 'counter must roll to 37');
+      await live.close();
+
+      // 19c) Counters must finish rolling under the recorder's clock (virtual clock + CDP playback rate).
+      const recCtx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      await recCtx.addInitScript(recorderClock, 3);
+      const rec = await recCtx.newPage();
+      const recCdp = await recCtx.newCDPSession(rec);
+      await recCdp.send('Animation.enable');
+      await recCdp.send('Animation.setPlaybackRate', { playbackRate: 1 / 3 });
+      await rec.goto(`${pathToFileURL(CAST_DECK).href}?video&p=6`);
+      await rec.waitForFunction(() => document.body.dataset.ready === '1');
+      await rec.evaluate(() => window.__beatdeck.goTo(6));
+      await rec.waitForTimeout(6000); // ~2s of deck time at slow=3
+      const recCount = await rec.evaluate(() => document.querySelector('#bd-text [data-count]').textContent);
+      assert.equal(recCount, '43', `counter must reach 43 under the recorder clock (got ${recCount})`);
+      await recCtx.close();
+
+      // 19d) Engine edge cases on a small fixture deck.
+      fs.copyFileSync(RUNTIME, path.join(tmpDir, 'beatdeck-stage.js'));
+      const edgeDeck = path.join(tmpDir, 'edge.html');
+      fs.writeFileSync(edgeDeck, `<!doctype html><html><head><meta charset="utf-8"><title>Edge</title>
+<style>.box{width:100px;height:100px;background:#000}.mine{outline:1px solid red}</style></head><body>
+<div id="viewport"><div id="stage"><div id="world">
+<div data-cast="a" class="box mine" data-x="300" data-y="300"></div><div data-group="g"><div class="box"></div><div class="box"></div></div>
+</div></div></div>
+<script src="beatdeck-stage.js"></script>
+<script>
+const N = (n) => ({ k: 'n', at: 'left:100px;top:100px', html: '<div>' + Beatdeck.count(n) + '</div>' });
+Beatdeck.stage({ beats: [
+  { say: '0', cast: { a: { x: 500, w: 300 } }, groups: { g: () => ({ x: 900 }) }, text: [N(1000)] },
+  { say: '1', cast: { a: { x: 600, cls: 'mine big' } }, keep: ['g'], text: [N(1000)] },
+  { say: '2', cast: { a: { x: 700, w: undefined } }, keep: ['g'], groups: { g: (i) => (i === 0 ? null : { x: 950 }) },
+    text: [{ k: 'dup', at: 'left:0;top:0', html: 'A' }, { k: 'dup', at: 'left:0;top:0', html: 'B' }] },
+  { say: '3', cut: true, cast: { a: { x: 800, w: null } } },
+  { say: '4', cast: { a: { x: 900 } } },
+] });
+</script></body></html>`, 'utf8');
+      const edge = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+      const edgeErrors = [];
+      edge.on('console', (m) => { if (m.type() === 'error') edgeErrors.push(m.text()); });
+      await edge.goto(`${pathToFileURL(edgeDeck).href}?bare`);
+      await edge.waitForFunction(() => document.body.dataset.ready === '1');
+      // Interrupt a counter roll with a beat whose text is identical: it must still land on 1,000.
+      await edge.waitForTimeout(500);
+      await edge.evaluate(() => window.__beatdeck.goTo(1));
+      await edge.waitForTimeout(1500);
+      const settled = await edge.evaluate(() => document.querySelector('[data-k="n"] [data-count]').textContent);
+      assert.equal(settled, '1,000', `interrupted counter must settle on its target (saw ${settled})`);
+      const afterKeep = await edge.evaluate(() => {
+        window.__beatdeck.goTo(2);
+        const a = document.querySelector('[data-cast="a"]');
+        return {
+          width: a.style.width,
+          ownClassKept: a.classList.contains('mine'),
+          g0: document.querySelector('[data-member="g.0"]').style.getPropertyValue('--o'),
+          g1: document.querySelector('[data-member="g.1"]').style.getPropertyValue('--o'),
+          dupNodes: document.querySelectorAll('#bd-text [data-k="dup"]').length,
+          dupText: document.querySelector('#bd-text [data-k="dup"]').textContent,
+        };
+      });
+      assert.equal(afterKeep.width, '300px', 'w: undefined must carry the previous width over');
+      assert.ok(afterKeep.ownClassKept, "the engine must not remove the author's own class");
+      assert.equal(afterKeep.g0, '0', 'a group member returned as null must exit even when the group is kept');
+      assert.equal(afterKeep.g1, '1', 'a kept group member must stay visible');
+      assert.equal(afterKeep.dupNodes, 1, 'a duplicate text key must not leave an extra node');
+      assert.equal(afterKeep.dupText, 'A', 'the first entry wins for a duplicate text key');
+      assert.ok(edgeErrors.some((t) => /duplicate text key "dup"/.test(t)), 'duplicate keys must be reported');
+      // Click through a chapter cut quickly: the veil must not stay up.
+      await edge.evaluate(() => { window.__beatdeck.goTo(3); });
+      await edge.waitForTimeout(50);
+      await edge.evaluate(() => { window.__beatdeck.goTo(4); });
+      await edge.waitForTimeout(800);
+      const veilAfter = await edge.evaluate(() => ({
+        on: document.getElementById('bd-veil').classList.contains('on'),
+        opacity: getComputedStyle(document.getElementById('bd-veil')).opacity,
+        width: document.querySelector('[data-cast="a"]').style.width,
+      }));
+      assert.equal(veilAfter.on, false, 'the cut veil must clear when the next beat interrupts it');
+      assert.equal(veilAfter.opacity, '0', 'the cut veil must be transparent after an interrupted cut');
+      assert.equal(veilAfter.width, '', 'w: null must return the actor to its CSS size');
+      await edge.close();
+
+      // 19e) The runtime must reach ready in an opaque-origin document (data: URL), where history.replaceState throws.
+      const inlined = fs.readFileSync(edgeDeck, 'utf8').replace(
+        '<script src="beatdeck-stage.js"></script>',
+        () => `<script>${fs.readFileSync(RUNTIME, 'utf8')}</script>`
+      );
+      const dataPage = await browser.newPage();
+      await dataPage.goto(`data:text/html;base64,${Buffer.from(inlined).toString('base64')}`);
+      await dataPage.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 5000 });
+      await dataPage.close();
+
+      // 19f) data-stay actors, carried-over vars, and number-only text changes.
+      const stayDeck = path.join(tmpDir, 'stay.html');
+      fs.writeFileSync(stayDeck, `<!doctype html><html><head><meta charset="utf-8"><title>Stay</title>
+<style>.box{width:80px;height:80px;background:#000}</style></head><body>
+<div id="viewport"><div id="stage"><div id="world">
+<div data-cast="hero" class="box" data-stay></div><div data-cast="prop" class="box"></div>
+<div data-group="kit" data-stay><div class="box"></div><div class="box"></div></div>
+</div></div></div>
+<script src="beatdeck-stage.js"></script>
+<script>
+const N = (n, label) => ({ k: 'n', at: 'left:100px;top:100px', html: '<div><b>' + label + '</b>' + Beatdeck.count(n) + '</div>' });
+Beatdeck.stage({ beats: [
+  { say: '0', cast: { hero: { x: 400, vars: { '--beam': '100px', '--o': '0.2' } }, prop: { x: 600 } }, groups: { kit: () => ({ x: 800 }) }, text: [N(10, 'A')] },
+  { say: '1', text: [N(20, 'A')] },
+  { say: '2', cast: { hero: { x: 500, vars: { '--beam': null } } }, groups: { kit: (i) => (i === 0 ? null : undefined) }, text: [N(20, 'B')] },
+] });
+</script></body></html>`, 'utf8');
+      const stay = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+      const stayErrors = [];
+      stay.on('console', (m) => { if (m.type() === 'error') stayErrors.push(m.text()); });
+      await stay.goto(`${pathToFileURL(stayDeck).href}?bare`);
+      await stay.waitForFunction(() => document.body.dataset.ready === '1');
+      await stay.waitForTimeout(1600);
+      await stay.evaluate(() => window.__beatdeck.goTo(1));
+      await stay.waitForTimeout(450);
+      const mid = await stay.evaluate(() => {
+        const el = document.querySelector('#bd-text [data-k="n"]');
+        const o = (sel) => document.querySelector(sel).style.getPropertyValue('--o');
+        return {
+          cls: el.className,
+          value: Number(el.querySelector('[data-count]').textContent),
+          heroO: o('[data-cast="hero"]'),
+          heroBeam: document.querySelector('[data-cast="hero"]').style.getPropertyValue('--beam'),
+          propO: o('[data-cast="prop"]'),
+          kitO: o('[data-member="kit.1"]'),
+        };
+      });
+      assert.ok(/bd-stay/.test(mid.cls) && !/bd-swap/.test(mid.cls), `number-only change must not swap/fade the block (class: ${mid.cls})`);
+      assert.ok(mid.value > 10 && mid.value < 20, `number must roll on from 10 toward 20 (saw ${mid.value} mid-roll)`);
+      assert.equal(mid.heroO, '1', 'a data-stay actor must hold its state when a beat does not mention it (and vars must not override --o)');
+      assert.ok(stayErrors.some((t) => /vars cannot set the engine's own "--o"/.test(t)), 'reserved vars must be reported');
+      assert.equal(mid.heroBeam, '100px', 'vars must carry over to the next beat');
+      assert.equal(mid.propO, '0', 'an actor without data-stay must exit when not mentioned');
+      assert.equal(mid.kitO, '1', 'members of a data-stay group must hold their state');
+      const end = await stay.evaluate(() => {
+        window.__beatdeck.goTo(2);
+        return {
+          beam: document.querySelector('[data-cast="hero"]').style.getPropertyValue('--beam'),
+          kit0: document.querySelector('[data-member="kit.0"]').style.getPropertyValue('--o'),
+          kit1: document.querySelector('[data-member="kit.1"]').style.getPropertyValue('--o'),
+          swapped: document.querySelector('#bd-text [data-k="n"]').className,
+        };
+      });
+      assert.equal(end.beam, '', 'vars: { --beam: null } must remove the property');
+      assert.equal(end.kit0, '0', 'returning null must make a data-stay member exit');
+      assert.equal(end.kit1, '1', 'returning undefined must leave a data-stay member as it was');
+      assert.ok(/bd-swap/.test(end.swapped), 'a text change beyond numbers must swap the block');
+      await stay.close();
+    } finally {
+      await browser.close();
+    }
+
+    // 19g) Unknown actor names are authoring bugs that lint.mjs must catch.
+    fs.copyFileSync(RUNTIME, path.join(tmpDir, 'beatdeck-stage.js'));
+    const unknownDeck = path.join(tmpDir, 'unknown-actor.html');
+    fs.writeFileSync(
+      unknownDeck,
+      `<!doctype html><html><head><meta charset="utf-8"><title>Unknown actor</title></head><body>
+<div id="viewport"><div id="stage"><div id="world"><div data-cast="hero" style="width:40px;height:40px;background:#000"></div></div></div></div>
+<script src="beatdeck-stage.js"></script>
+<script>Beatdeck.stage({ beats: [{ say: 'One.', cast: { hero: { x: 900 } } }, { say: 'Two.', cast: { heroo: { x: 1000 } } }] });</script>
+</body></html>`,
+      'utf8'
+    );
+    const unknownLint = runNode('scripts/lint.mjs', [unknownDeck]);
+    assert.notEqual(unknownLint.status, 0, 'lint.mjs must fail on an unknown actor name');
+    assert.match(unknownLint.stderr, /unknown actor "heroo"/);
+
+    // 19h) new-deck scaffolds a cast deck by default that lint accepts (errors only), with the runtime beside it.
+    const castNew = path.join(tmpDir, 'cast-new', 'deck.html');
+    const castScaffold = runNode('scripts/new-deck.mjs', [castNew, '--title', 'Cast $& test', '--lang', 'zh-Hant', '--beats', '3']);
+    assert.equal(castScaffold.status, 0, castScaffold.stderr);
+    assert.match(castScaffold.stdout, /cast runtime/);
+    const castHtml = fs.readFileSync(castNew, 'utf8');
+    assert.ok(castHtml.includes('<title>Cast $&amp; test</title>') && castHtml.includes('title: "Cast $& test"'), 'the title must be inserted literally');
+    const tricky = path.join(tmpDir, 'cast-tricky', 'deck.html');
+    assert.equal(runNode('scripts/new-deck.mjs', [tricky, '--title', 'A {{LANG}} b', '--lang', 'zh-Hant', '--beats', '1']).status, 0);
+    assert.ok(fs.readFileSync(tricky, 'utf8').includes('<title>A {{LANG}} b</title>'), 'placeholders inside the title must not be expanded');
+    assert.equal(
+      fs.readFileSync(path.join(path.dirname(castNew), 'beatdeck-stage.js'), 'utf8'),
+      fs.readFileSync(RUNTIME, 'utf8'),
+      'new-deck must copy the cast runtime next to the deck'
+    );
+    const castNewLint = runNode('scripts/lint.mjs', [castNew]);
+    assert.equal(castNewLint.status, 0, castNewLint.stdout + castNewLint.stderr);
+
+    // 19i) The cast example passes --strict lint, and the review tools run on a cast deck.
+    const castStrict = runNode('scripts/lint.mjs', [CAST_DECK, '--strict']);
+    assert.equal(castStrict.status, 0, `cast example must pass --strict:\n${castStrict.stderr}`);
+    // 16 -> 17 used to leave a near-empty frame; 20 -> 21 is a chapter cut whose paper veil is intended
+    // and whose old captions used to ghost back after the veil lifted.
+    const castRt = runNode('scripts/realtime.mjs', [CAST_DECK, '--beats', '8,16-17,20-21', '--out', path.join(tmpDir, 'cast-rt')]);
+    assert.equal(castRt.status, 0, castRt.stderr);
+    const castRtReport = JSON.parse(fs.readFileSync(path.join(tmpDir, 'cast-rt', 'realtime.json'), 'utf8'));
+    const castEmpty = castRtReport.filter((c) => c.issues.some((i) => i.type === 'empty-frame'));
+    assert.equal(castEmpty.length, 0, `cast example changes must not leave empty frames: ${castEmpty.map((c) => c.change).join(', ')}`);
+    // After a cut, nothing from the previous chapter may come back once the veil has lifted.
+    const cutBrowser = await launchBrowser();
+    try {
+      const cutPage = await cutBrowser.newPage({ viewport: { width: 1920, height: 1080 } });
+      await cutPage.goto(`${pathToFileURL(CAST_DECK).href}?bare&p=20`);
+      await cutPage.waitForFunction(() => document.body.dataset.ready === '1');
+      await cutPage.waitForTimeout(2500);
+      await cutPage.evaluate(() => window.__beatdeck.goTo(20));
+      await cutPage.waitForTimeout(450);
+      const ghost = await cutPage.evaluate(() => document.querySelectorAll('#bd-text-out > *').length);
+      assert.equal(ghost, 0, 'no exiting captions may remain after a cut veil lifts');
+      await cutPage.close();
+    } finally {
+      await cutBrowser.close();
+    }
+    // upgrade-runtime refuses cast decks with a clean message instead of a stack trace.
+    const castUpgrade = runNode('scripts/upgrade-runtime.mjs', [CAST_DECK]);
+    assert.notEqual(castUpgrade.status, 0);
+    assert.match(castUpgrade.stderr, /cast runtime/);
+    assert.doesNotMatch(castUpgrade.stderr, /at .*upgrade-runtime\.mjs/);
+    console.log('   v2.0 cast runtime checks passed.');
 
     console.log('ALL E2E TESTS PASSED');
   } finally {

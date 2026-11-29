@@ -15,6 +15,20 @@
 | **單一資料來源** | 投影片與講稿分開寫，改完就不同步 | 只能輸出影片，無法直接上台簡報 | 同一份 HTML 同時產出現場簡報、備忘錄、講稿、PDF、分享檔與 MP4 |
 | **執行環境** | 辦公軟體或雲端簡報服務 | Node + 打包器 + React 生態系 | 純原生 HTML/CSS/JS ＋ Playwright Chromium（輸出 MP4 時另需 `ffmpeg`） |
 
+### v2.0 新增亮點：一個舞台，演員不下台
+
+拿 Beatdeck 的簡報和它當初參考的那幾份手工簡報比對，發現 1.x 版一直缺一件事：那幾份簡報從頭到尾只有一個舞台、一組演員，每按一下只是讓同一批東西移動。43 個點隨著流失一個個變灰，47 張商品方塊收斂成 3 張，水位線往上漲。每按一下就換一張畫面的簡報，不管轉場設計得多好，看起來還是在換投影片。v2.0 把演員變成預設：
+
+- **演員引擎（cast runtime）**（`runtime/beatdeck-stage.js`、`new-deck.mjs --engine cast`，現在是預設）
+  - 演員整場都待在 `#world` 裡，每一拍只寫它們的狀態（`{ x, y, s, r, o, cls, w, h, d, vars }`），中間的移動由引擎補上，約 1.4 秒、慢慢停下。
+  - 文字放在獨立的分層，沒變的字留著，數字從上一拍的值接著滾。
+  - `data-stay` 讓主角和它收集到的道具一直留在台上。
+  - 每拍狀態都從第 1 拍推算過來，往回翻、跳頁、定格和 PDF 都一致。
+  - 內建完整的 `window.__beatdeck` v1.0 規格，所有工具、lint 和匯出照常可用。
+- **真實數量就是演員**：43 位報名者是 43 個點，流失就是點變灰。寫法與實例在 craft-and-direction §2.9（角色收集道具、手電筒光圈照出遊戲畫面、真實截圖在手機框裡擦換）。
+- **場景骨架保留**（`--engine scenes`），給章節之間真的是不同地方的簡報，搭配 v1.8–v1.12 的轉場設計。
+- **新示範**：`examples/cast-intro/deck.html`，22 拍，用演員引擎製作。
+
 ### v1.12 新增亮點：轉場不再是選單裡挑的
 
 用社團簡報實際播放檢查後，發現靜態截圖看不到的問題：頁與頁之間淡入淡出、緞帶和 logo 質感不合、內容晚到讓畫面半空、標題左緣差幾像素、標題寫成冗長的 AI 句子。v1.12 把每一項都變成規則和檢查：
@@ -200,7 +214,7 @@ npx serve .
 
 ```bash
 # 0. 產生已串好完整介面規範、不含視覺風格的簡報骨架
-node <skill-dir>/scripts/new-deck.mjs <path/to/deck.html> [--title "簡報標題"] [--lang zh-Hant] [--beats 6 | --ids a,b,c] [--force]
+node <skill-dir>/scripts/new-deck.mjs <path/to/deck.html> [--engine cast|scenes] [--title "簡報標題"] [--lang zh-Hant] [--beats 6 | --ids a,b,c] [--force]
 
 # 0b. 把字型子集化後嵌進簡報（改完文案要重跑）
 node <skill-dir>/scripts/fonts.mjs <path/to/deck.html> --font "字型名稱:字重=/path/font.ttf" [--font …] [--out dir]
@@ -256,8 +270,11 @@ node ./scripts/bundle-share.mjs examples/beatdeck-intro/deck.html --out /tmp/bea
 - `references/stage-contract.md` — `window.__beatdeck` v1.0 執行期介面規範
 - `references/export-and-recording.md` — CLI 參數細節與自訂 `--plan` 時間表格式
 - `scripts/` — 骨架產生器、Chromium 檢查器、快照與總覽圖、講稿匯出、PDF 匯出、單檔打包與 60fps 錄影工具
-- `templates/skeleton.html` — `new-deck.mjs` 使用的無風格執行期骨架
-- `examples/beatdeck-intro/deck.html` — 符合 `window.__beatdeck` v1.0 介面規範的 12 拍示範簡報
+- `runtime/beatdeck-stage.js` — 演員引擎（演員常駐台上），`new-deck.mjs` 的預設
+- `templates/cast.html` — `new-deck.mjs --engine cast` 使用的演員簡報骨架
+- `templates/skeleton.html` — `new-deck.mjs --engine scenes` 使用的無風格場景骨架
+- `examples/cast-intro/deck.html` — 用演員引擎做的 22 拍示範簡報
+- `examples/beatdeck-intro/deck.html` — 用場景骨架做的 12 拍示範簡報
 - `examples/motion-gallery/deck.html` — 動態目錄：每拍示範一種換頁和一個動作，以骨架製作
 - `tests/e2e.test.mjs` — 端對端測試套件（`npm test`）
 

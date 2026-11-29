@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beatdeck — Stop switching slides. Move the stage.</title>
+<style>
+/* Visual world: a quiet paper stage. One ink, one accent; the motion carries the story. */
+:root{
+  --paper:#F4F1EA; --ink:#16181B; --muted:#7A7468; --rule:#D9D3C7; --spent:#E6E1D6;
+  --accent:#E2482E; --water:#2D5BAF;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Arial,sans-serif;
+  --bd-paper:var(--paper); --bd-ink:var(--ink); --bd-accent:var(--accent); --bd-viewport:#0F1012;
+}
+body{font-family:var(--sans);-webkit-font-smoothing:antialiased}
+
+/* ---------- cast ---------- */
+.card{width:220px;height:124px;box-sizing:border-box;background:#FFFDF8;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.card::before,.card::after{content:"";position:absolute;left:18px;transition:opacity .5s ease}
+.card::before{top:18px;width:56%;height:10px;border-radius:2px;background:var(--ink)}
+.card::after{top:42px;width:78%;height:46px;background:repeating-linear-gradient(to bottom,var(--rule) 0 4px,transparent 4px 14px)}
+.card.spent{background:var(--spent);border-color:#C9C2B4}
+.card.spent::before{background:#B9B1A2}
+.card.dot{border-radius:50%;border-color:transparent;background:var(--ink)}
+.card.dot.soft{background:#BDB6A8}
+.card.dot.hot{background:var(--accent)}
+.card.tile{border-radius:22px;background:#FFFDF8;border-color:var(--ink)}
+.card.tile::before{left:50%;top:50%;width:46%;height:46%;border-radius:50%;transform:translate(-50%,-50%);background:var(--ink)}
+.card.tile.pick{border-color:var(--accent);border-width:3px}
+.card.tile.pick::before{background:var(--accent)}
+.card.tile.spent{background:var(--spent);border-color:#C9C2B4}
+.card.tile.spent::before{background:#C9C2B4}
+.card.dot::before,.card.dot::after,.card.tile::after{opacity:0}
+
+#hero{width:56px;height:56px;box-sizing:border-box;border-radius:50%;background:var(--accent);border:0 solid var(--ink);overflow:hidden}
+#hero::before,#hero::after{content:"";position:absolute;opacity:0;transition:opacity .6s ease .5s}
+#hero.phone{border-radius:46px;background:#FFFDF8;border-width:12px}
+#hero.phone::before{opacity:1;left:28px;right:28px;top:64px;height:150px;border-radius:14px;background:var(--accent)}
+#hero.phone::after{opacity:1;left:28px;right:28px;top:240px;height:220px;background:repeating-linear-gradient(to bottom,var(--rule) 0 10px,transparent 10px 30px)}
+#hero.water{border-radius:0;background:var(--water)}
+#hero.water::before{opacity:1;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 28px,transparent 28px 56px)}
+
+.p{width:30px;height:30px;border-radius:50%;background:var(--accent)}
+.p.gray{background:#D3CCBF}
+#spine{width:1460px;height:2px;background:var(--ink)}
+
+/* ---------- type ---------- */
+.chap{font:600 22px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.h1{font:400 96px/1.08 var(--serif);letter-spacing:-.01em;color:var(--ink)}
+.h2{font:400 68px/1.12 var(--serif);letter-spacing:-.005em;color:var(--ink)}
+.body{font:400 32px/1.5 var(--sans);color:var(--muted)}
+.num{font:400 230px/1 var(--serif);letter-spacing:-.02em;color:var(--ink)}
+.unit{font:500 34px/1.3 var(--sans);color:var(--ink);margin-top:44px}
+.label{font:600 32px/1.3 var(--sans);color:var(--ink);text-align:center}
+.label small{display:block;font-weight:400;font-size:24px;color:var(--muted);margin-top:6px}
+.code{font:500 30px/1.7 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink)}
+.code b{color:var(--accent);font-weight:500}
+.wordmark{font:400 168px/1 var(--serif);letter-spacing:-.03em;color:var(--ink)}
+.wordmark i{font-style:normal;color:var(--accent)}
+em.hl{font-style:normal;color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+  <div id="world">
+    <div id="spine" data-cast="spine" data-x="1075" data-y="640"></div>
+    <div data-group="slides"></div>
+    <div data-group="people"></div>
+    <div id="hero" data-cast="hero" data-x="980" data-y="600"></div>
+  </div>
+</div></div>
+
+<script src="beatdeck-stage.js"></script>
+<script>
+const { spawn, lines, count } = Beatdeck;
+spawn('[data-group="slides"]', 12, 'card').querySelectorAll('.card').forEach((el) => el.setAttribute('data-protagonist', ''));
+spawn('[data-group="people"]', 43, 'p');
+
+// ---------- layouts (stage coordinates, centers) ----------
+const rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+const sorter = (i) => ({ x: 1040 + (i % 4) * 236, y: 505 + Math.floor(i / 4) * 162 });
+const pile = (i) => ({ x: 1340 + i * 4, y: 560 - i * 4, s: 1.7, r: (rnd(i, 1) - 0.5) * 7 });
+const row = (i) => ({ x: 180 + i * 142, y: 790 });
+const dotRow = (i) => ({ x: 1060 + i * 62, y: 600 });
+const orbit = (i) => { const a = (i / 12) * Math.PI * 2 - Math.PI / 2; return { x: 1380 + Math.cos(a) * 270, y: 560 + Math.sin(a) * 270 }; };
+const tick = (i) => ({ x: 360 + i * 130, y: 640 });
+const people = (i) => ({ x: 1380 + ((i % 9) - 4) * 64, y: 560 + (Math.floor(i / 9) - 2) * 64 });
+const tile = (i) => ({ x: 1120 + (i % 4) * 195, y: 360 + Math.floor(i / 4) * 195 });
+const PICKS = [2, 5, 9];
+const OUTS = [
+  ['Live talk', 'click or clicker'],
+  ['Speaker notes', 'press N'],
+  ['PDF', 'slides or storyboard'],
+  ['Share HTML', 'one offline file'],
+  ['MP4', '60 fps, no drops'],
+];
+const outX = (k) => 330 + k * 315;
+const OUT_OF = [0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4];
+const cluster = (i) => {
+  const k = OUT_OF[i]; const mates = OUT_OF.filter((v) => v === k).length; const j = OUT_OF.slice(0, i).filter((v) => v === k).length;
+  return { x: outX(k) + (j - (mates - 1) / 2) * 58, y: 530 };
+};
+const stagger = (i, step = 40, base = 0) => base + i * step;
+
+// ---------- text helpers ----------
+const chap = (label) => ({ k: 'chap', at: 'left:140px;top:84px', html: `<div class="chap">${label}</div>` });
+const head = (k, html, n, top = 200, cls = 'h1', d = 0) => ({ k, at: `left:140px;top:${top}px;width:820px`, html: `<div class="${cls}" data-expected-lines="${n}">${lines(html, d)}</div>` });
+const body = (k, html, top, d = 700, width = 760) => ({ k, at: `left:140px;top:${top}px;width:${width}px`, html: `<div class="body">${html}</div>`, d });
+const stat = (k, n, unit, top = 470) => ({ k, at: `left:140px;top:${top}px;width:760px`, html: `<div class="num">${count(n)}</div><div class="unit">${unit}</div>` });
+
+const beats = [
+  // ---- Friction: a person, a deadline, twelve slides ----
+  { id: 'friday', chapter: 'Friction',
+    say: 'Friday, four fifty-eight in the afternoon. Maya has twelve slides and four minutes to make them land.',
+    groups: { slides: (i) => ({ ...sorter(i), d: stagger(i, 45, 200) }) },
+    text: [head('lead', ['Friday, 4:58 pm.', 'Twelve slides,', 'four minutes.'], 3)] },
+  { id: 'click', chapter: 'Friction', pdfSkip: true,
+    say: 'So she does what everyone does. Click. Next slide. Click. Next slide.',
+    groups: { slides: (i) => ({ ...pile(i), d: stagger(11 - i, 35) }) },
+    text: [head('lead', ['Click.', 'Next slide.'], 2)] },
+  { id: 'restart', chapter: 'Friction',
+    say: 'Every click throws the whole picture away, so her audience starts over twelve times.',
+    groups: { slides: (i) => ({ ...row(i), s: 0.62, cls: 'spent', d: stagger(i, 55) }) },
+    text: [stat('stat', 12, 'times the audience starts over', 210)] },
+  { id: 'what-if', chapter: 'Friction',
+    say: 'What if the picture stayed on stage, and only the part that changed actually moved?',
+    groups: { slides: (i) => ({ ...dotRow(i), w: 26, h: 26, cls: 'dot', d: stagger(i, 40) }) },
+    text: [head('lead', ['What if the picture', 'stayed, and only', '<em class="hl">what changed</em> moved?'], 3, 220, 'h2')] },
+
+  // ---- 01 One stage, one cast ----
+  { id: 'cast', chapter: 'One stage, one cast',
+    say: 'Beatdeck starts from that picture: one stage, and one cast of actors that never leaves it.',
+    groups: { slides: (i) => ({ ...dotRow(i), cls: 'dot soft' }) },
+    cast: { hero: { x: 980, y: 600, d: 300 } },
+    text: [chap('01 · One stage, one cast'), head('lead', ['One stage.', 'One cast.'], 2, 200), body('sub', 'The actors stay for the whole talk.', 470)] },
+  { id: 'positions', chapter: 'One stage, one cast',
+    say: 'Each click only says where everyone stands next. The browser walks them there.',
+    groups: { slides: (i) => ({ ...orbit(i), cls: 'dot soft', d: stagger(i, 30) }) },
+    cast: { hero: { x: 1380, y: 560, s: 1.8 } },
+    text: [chap('01 · One stage, one cast'), head('lead', ['One stage.', 'One cast.'], 2, 200), body('sub', 'A click only sets the next positions.', 470)] },
+  { id: 'signups', chapter: 'One stage, one cast',
+    say: 'Say forty-three students signed up for your pilot. Do not print forty-three. Show forty-three of them.',
+    groups: { people: (i) => ({ ...people(i), d: stagger(i, 14, 150) }) },
+    cast: { hero: { x: 1380, y: 560, s: 0.4, o: 0 } },
+    text: [chap('02 · Data becomes actors'), stat('stat', 43, 'students signed up', 230)] },
+  { id: 'profiles', chapter: 'One stage, one cast', pdfSkip: true,
+    say: 'Thirty-seven finished a profile. Six of them quietly drop out of the picture.',
+    groups: { people: (i) => (i < 37 ? people(i) : { ...people(i), y: people(i).y + 26, cls: 'gray', d: (i - 37) * 60 }) },
+    text: [chap('02 · Data becomes actors'), stat('stat', 37, 'finished a profile', 230)] },
+  { id: 'matched', chapter: 'One stage, one cast', pdfSkip: true,
+    say: 'Fourteen got a match.',
+    groups: { people: (i) => (i < 14 ? people(i) : { ...people(i), y: people(i).y + 26, cls: 'gray', d: (i % 9) * 25 }) },
+    text: [chap('02 · Data becomes actors'), stat('stat', 14, 'got a match', 230)] },
+  { id: 'met', chapter: 'One stage, one cast',
+    say: 'In the end, one pair actually met. People forget the figure; what stays with them is the picture of it draining away.',
+    groups: { people: (i) => (i < 1 ? { ...people(i), s: 1.6 } : { ...people(i), y: people(i).y + 26, cls: 'gray' }) },
+    text: [chap('02 · Data becomes actors'), stat('stat', 1, 'pair actually met', 230), body('sub', 'Nobody remembers the number.<br>They remember watching it shrink.', 820, 900)] },
+
+  // ---- 03 One click, one change ----
+  { id: 'one-change', chapter: 'One click, one change',
+    say: 'A beat is one click and one change. Not a slide with six animations stacked inside it.',
+    cast: { spine: { w: 1460, h: 2, d: 200 }, hero: { ...tick(0), w: 44, h: 44, d: 500 } },
+    groups: { slides: (i) => ({ ...tick(i), w: 18, h: 18, cls: 'dot', d: stagger(i, 40, 300) }) },
+    text: [chap('03 · One click, one change'), head('lead', ['One click,', 'one change.'], 2, 190)] },
+  { id: 'press-once', chapter: 'One click, one change', pdfSkip: true,
+    say: 'Press once, and the world moves once. The audience always knows what just changed.',
+    cast: { spine: { w: 1460, h: 2 }, hero: { ...tick(1), w: 44, h: 44 } },
+    groups: { slides: (i) => ({ ...tick(i), w: 18, h: 18, cls: i < 1 ? 'dot hot' : 'dot' }) },
+    text: [chap('03 · One click, one change'), head('lead', ['One click,', 'one change.'], 2, 190), body('sub', 'Press once. The world moves once.', 830)] },
+  { id: 'slow', chapter: 'One click, one change',
+    say: 'And give the move its time. About a second and a half, easing out, the way a camera settles.',
+    cam: [490, 640, 2.2],
+    cast: { spine: { w: 1460, h: 2 }, hero: { ...tick(1), w: 44, h: 44 } },
+    groups: { slides: (i) => ({ ...tick(i), w: 18, h: 18, cls: i < 1 ? 'dot hot' : 'dot' }) },
+    text: [chap('03 · One click, one change'), head('lead', ['Moves take', 'about 1.4 s.'], 2, 190), body('sub', 'Ease out, like a camera settling.', 830)] },
+
+  // ---- 04 The actor comes from your topic ----
+  { id: 'phone', chapter: 'Your topic picks the actor',
+    say: 'Who the actor is comes from your topic. In a product talk, the actor is the phone.',
+    cast: { hero: { x: 1320, y: 560, w: 330, h: 680, cls: 'phone' } },
+    text: [chap('04 · Your topic picks the actor'), head('lead', ['A product talk?', 'The actor is', 'the phone.'], 3, 200)] },
+  { id: 'tiles', chapter: 'Your topic picks the actor',
+    say: 'In a shopping guide, the actors are the products themselves. Twelve of them, on the table.',
+    cast: { hero: { x: 1320, y: 560, w: 330, h: 680, cls: 'phone', o: 0 } },
+    groups: { slides: (i) => ({ ...tile(i), w: 170, h: 170, cls: 'tile', d: stagger(i, 35, 200) }) },
+    text: [chap('04 · Your topic picks the actor'), head('lead', ['A shopping guide?', 'The products.'], 2, 200), stat('stat', 12, 'on the table', 560)] },
+  { id: 'narrow', chapter: 'Your topic picks the actor',
+    say: 'Then the advice is simply watching twelve become three.',
+    groups: { slides: (i) => {
+      const k = PICKS.indexOf(i);
+      return k >= 0 ? { x: 1190 + k * 250, y: 560, w: 170, h: 170, s: 1.25, cls: 'tile pick', d: 300 + k * 120 }
+        : { ...tile(i), w: 170, h: 170, s: 0.6, o: 0.25, cls: 'tile spent', d: (i % 4) * 30 };
+    } },
+    text: [chap('04 · Your topic picks the actor'), head('lead', ['A shopping guide?', 'The products.'], 2, 200), stat('stat', 3, 'worth trying', 560)] },
+  { id: 'water', chapter: 'Your topic picks the actor',
+    say: 'For a flood-risk pitch, cast the water itself, so the room can follow the level.',
+    cast: { hero: { x: 960, y: 960, w: 1920, h: 240, cls: 'water' } },
+    // The products sink into the rising water, so something carries across the change.
+    groups: { slides: (i) => ({ y: 1010, s: 0.55, o: 0, w: 170, h: 170, cls: 'tile', d: (i % 4) * 40 }) },
+    text: [chap('04 · Your topic picks the actor'), head('lead', ['A flood-risk pitch?', 'The water line.'], 2, 200)] },
+  { id: 'rise', chapter: 'Your topic picks the actor',
+    say: 'And risk becomes something the room can watch rise.',
+    cast: { hero: { x: 960, y: 800, w: 1920, h: 560, cls: 'water' } },
+    text: [chap('04 · Your topic picks the actor'), head('lead', ['A flood-risk pitch?', 'The water line.'], 2, 200), body('sub', 'Risk you can watch rise.', 420)] },
+
+  // ---- 05 One file, five ways out ----
+  { id: 'outputs', chapter: 'One file, five ways out',
+    say: 'Because the whole talk is one file, the same stage becomes five deliverables.',
+    cast: { hero: { x: 960, y: 1080, w: 1920, h: 0, cls: 'water', o: 0 } }, // the water drains away
+    groups: { slides: (i) => ({ ...cluster(i), w: 42, h: 42, cls: 'dot hot', d: stagger(i, 50, 250) }) },
+    text: [chap('05 · One file, five ways out'), head('lead', ['One file.', 'Five ways out.'], 2, 170, 'h2'),
+      ...OUTS.map(([a, b], k) => ({ k: `out${k}`, at: `left:${outX(k) - 140}px;top:600px;width:280px`, html: `<div class="label">${a}<small>${b}</small></div>`, d: 700 + k * 120 }))] },
+  { id: 'commands', chapter: 'One file, five ways out',
+    say: 'Each one is a single command, and every one of them reads the same beats.',
+    keep: ['slides'],
+    text: [chap('05 · One file, five ways out'), head('lead', ['One file.', 'Five ways out.'], 2, 170, 'h2'),
+      ...OUTS.map(([a, b], k) => ({ k: `out${k}`, at: `left:${outX(k) - 140}px;top:600px;width:280px`, html: `<div class="label">${a}<small>${b}</small></div>` })),
+      { k: 'cmd', at: 'left:140px;top:800px;width:1640px', html: '<div class="code" id="cmd" data-lint-allow="internal-process"></div>' }],
+    enter({ at, isStill }) {
+      const full = '<b>node</b> scripts/record-video.mjs deck.html --out talk.mp4';
+      const el = document.getElementById('cmd');
+      if (isStill) { el.innerHTML = full; return; }
+      const plain = full.replace(/<[^>]+>/g, '');
+      for (let i = 0; i <= plain.length; i += 1) {
+        at(600 + i * 28, () => { el.innerHTML = i === plain.length ? full : plain.slice(0, i); });
+      }
+    } },
+
+  // ---- Bookend: back to Friday ----
+  { id: 'again', chapter: 'Friday again', cut: true,
+    say: 'Friday, four fifty-eight again. Same twelve ideas.',
+    groups: { slides: (i) => ({ ...sorter(i), w: 220, h: 124, d: stagger(i, 35) }) },
+    cast: { hero: { x: 1380, y: 560, w: 56, h: 56, o: 0 } }, // parked out of sight behind the chapter veil
+    text: [head('lead', ['Friday, 4:58 pm.', 'Same twelve ideas.'], 2)] },
+  { id: 'close', chapter: 'Friday again',
+    say: 'This time they never leave the stage. Stop switching slides. Move the stage.',
+    groups: { slides: (i) => ({ ...orbit(i), w: 26, h: 26, cls: 'dot', d: stagger(i, 45) }) },
+    cast: { hero: { x: 1380, y: 560, w: 56, h: 56, s: 2.2, d: 500 } },
+    text: [{ k: 'wm', at: 'left:140px;top:300px', html: '<div class="wordmark" data-expected-lines="1">beat<i>deck</i></div>', d: 200 },
+      head('tag', ['Stop switching slides.', '<em class="hl">Move the stage.</em>'], 2, 520, 'h2', 600)] },
+];
+
+Beatdeck.stage({
+  meta: {
+    title: 'Beatdeck — Stop switching slides. Move the stage.', lang: 'en', speechRate: 3.6,
+    spine: {
+      promise: 'A talk keeps one stage and one cast, and every click moves them.',
+      protagonist: 'The twelve slides, recast as actors that never leave the stage',
+      shape: 'situation → complication → resolution',
+      from: 'A deck is a stack of slides you click through.',
+      to: 'Build the next talk as one stage whose cast moves, with Beatdeck.',
+      sections: [
+        { chapter: 'Friction', claim: 'Switching slides makes the audience start over on every click.', why: 'starts where they are' },
+        { chapter: 'One stage, one cast', claim: 'Keep the picture and move the actors, real counts included.', why: 'so' },
+        { chapter: 'One click, one change', claim: 'Each click changes one thing, slowly enough to follow.', why: 'then' },
+        { chapter: 'Your topic picks the actor', claim: 'The actor is whatever the subject is made of.', why: 'for example' },
+        { chapter: 'One file, five ways out', claim: 'The same file is the talk, the notes, the PDF, the share link and the video.', why: 'so' },
+        { chapter: 'Friday again', claim: 'The same twelve ideas, now on one stage.', why: 'then' },
+      ],
+    },
+  },
+  beats,
+});
+</script>
+</body>
+</html>

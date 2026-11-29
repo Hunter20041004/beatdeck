@@ -15,6 +15,20 @@ An open-source Agent Skill and headless Chromium toolkit for crafting film-like,
 | **Single Source of Truth** | Separate speaker doc & slides drift quickly | Video-only output; no live talk mode | One HTML drives Live Talk, Notes, Script, PDF, Share HTML & MP4 |
 | **Dependencies** | Office / browser SaaS | Node + bundler + React ecosystem | Plain HTML/CSS/JS + Playwright Chromium (`ffmpeg` optional for MP4) |
 
+### What's New in v2.0: One Stage, Actors That Stay
+
+A comparison with the hand-built decks this method came from showed what every 1.x deck lacked: the originals kept one stage and one cast of actors on it for the whole talk, and every click only moved them. Forty-three dots went gray as a funnel drained, forty-seven product tiles converged on three, a water line rose. A deck that swaps its picture on each click reads as slides, however well each change is designed. v2.0 makes the cast the default:
+
+- **Cast runtime** (`runtime/beatdeck-stage.js`, `new-deck.mjs --engine cast`, now the default):
+  - Actors live in `#world` for the whole talk. Each beat declares their states (`{ x, y, s, r, o, cls, w, h, d, vars }`) and the runtime tweens them there, about 1.4 s with an ease-out curve.
+  - Captions sit on a keyed text layer: unchanged lines stay put, numbers roll on from their previous value.
+  - `data-stay` keeps a protagonist and the props it collects.
+  - States are computed by folding every earlier beat, so going back, jumping, `?still` and PDFs always match.
+  - It implements the full `window.__beatdeck` v1.0 contract, so every tool, lint check and export works unchanged.
+- **Real counts become actors.** 43 sign-ups are 43 dots; drop-off is dots going gray. See craft-and-direction §2.9, with recipes from real decks (a character collecting props, a flashlight beam revealing a game, real screenshots wiping inside a persistent phone).
+- **The scene skeleton stays** (`--engine scenes`) for talks whose chapters are genuinely different places, with v1.8–v1.12's designed bridges.
+- **New example:** `examples/cast-intro/deck.html`, 22 beats on the cast runtime.
+
 ### What's New in v1.12: Beat Changes You Could Not Get From a Menu
 
 A club deck reviewed at real speed showed what stills hid: fades between pages, a ribbon that did not match the logo, pages that sat half-empty before their content arrived, headlines that drifted a few pixels, and long AI-style sentence headlines. v1.12 turns each into a rule and a check:
@@ -193,7 +207,7 @@ Invoke tools from any workspace using `<skill-dir>` (the directory containing `S
 
 ```bash
 # 0. Scaffold a style-free deck with the full runtime contract wired
-node <skill-dir>/scripts/new-deck.mjs <path/to/deck.html> [--title "Deck Title"] [--lang en] [--beats 6 | --ids a,b,c] [--force]
+node <skill-dir>/scripts/new-deck.mjs <path/to/deck.html> [--engine cast|scenes] [--title "Deck Title"] [--lang en] [--beats 6 | --ids a,b,c] [--force]
 
 # 0b. Embed subset web fonts (re-run after editing copy)
 node <skill-dir>/scripts/fonts.mjs <path/to/deck.html> --font "Family:weight=/path/font.ttf" [--font …] [--out dir]
@@ -249,8 +263,11 @@ node ./scripts/bundle-share.mjs examples/beatdeck-intro/deck.html --out /tmp/bea
 - `references/stage-contract.md` — Exact `window.__beatdeck` v1.0 runtime specification
 - `references/export-and-recording.md` — CLI documentation and custom `--plan` schema
 - `scripts/` — Skeleton scaffolder, headless Chromium linter, snapshot/contact-sheet renderer, motion filmstrip, script exporter, PDF exporter, share bundler, and 60fps recorder
-- `templates/skeleton.html` — Style-free runtime skeleton used by `new-deck.mjs`
-- `examples/beatdeck-intro/deck.html` — Showcase presentation implementing `window.__beatdeck` v1.0
+- `runtime/beatdeck-stage.js` — Cast runtime (persistent actors), the default for `new-deck.mjs`
+- `templates/cast.html` — Cast deck scaffold used by `new-deck.mjs --engine cast`
+- `templates/skeleton.html` — Style-free scene skeleton used by `new-deck.mjs --engine scenes`
+- `examples/cast-intro/deck.html` — 22-beat showcase on the cast runtime
+- `examples/beatdeck-intro/deck.html` — Showcase presentation on the scene skeleton
 - `examples/motion-gallery/deck.html` — Motion catalog: one beat change and one helper per beat, built on the skeleton
 - `tests/e2e.test.mjs` — End-to-end verification suite (`npm test`)
 

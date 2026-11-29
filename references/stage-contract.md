@@ -127,7 +127,7 @@ To let headless Chromium verify layout integrity on every beat:
 
 ## 7. Minimal Reference Skeleton (with `at()` Intra-Beat Choreography)
 
-> **Prefer the generated skeleton.** `node <skill-dir>/scripts/new-deck.mjs <deck.html> --title "…" --ids a,b,c` writes [`templates/skeleton.html`](../templates/skeleton.html) with the whole contract wired: scaling, query modes, ready signal, `#world` camera (`beat.cam`), notes drawer, PiP zone, HUD, keys/clicks, and `?still`-safe helpers `at`, `animate`, `draw`, `countUp`, `typewriter` passed to `CHOREO[beatId](sceneEl, helpers)` along with the motion helpers in §5b. It carries no visual style: replace every `DESIGN` block and `data-beatdeck-skeleton` scene. The fragments below explain the moving parts.
+> **Prefer the generated skeleton.** `node <skill-dir>/scripts/new-deck.mjs <deck.html> --engine scenes --title "…" --ids a,b,c` writes [`templates/skeleton.html`](../templates/skeleton.html) with the whole contract wired: scaling, query modes, ready signal, `#world` camera (`beat.cam`), notes drawer, PiP zone, HUD, keys/clicks, and `?still`-safe helpers `at`, `animate`, `draw`, `countUp`, `typewriter` passed to `CHOREO[beatId](sceneEl, helpers)` along with the motion helpers in §5b. It carries no visual style: replace every `DESIGN` block and `data-beatdeck-skeleton` scene. The fragments below explain the moving parts.
 
 ```html
 <style>
@@ -234,3 +234,60 @@ await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500)
 window.__beatdeck.goTo(initial);
 document.body.dataset.ready = "1";
 ```
+
+---
+
+## 8. Cast Runtime: Beat Schema (`runtime/beatdeck-stage.js`)
+
+```html
+<div id="stage"><div id="world">
+  <div data-cast="hero" data-x="980" data-y="600"></div>   <!-- actor id "hero", initial center -->
+  <div data-group="people"></div>                          <!-- members become "people.0", "people.1", … -->
+</div></div>
+<script src="beatdeck-stage.js"></script>
+<script>
+  Beatdeck.spawn('[data-group="people"]', 43, 'p');       // create members before stage()
+  Beatdeck.stage({ meta: { title, lang, speechRate }, beats: [ /* … */ ] });
+</script>
+```
+
+| Beat field | Meaning |
+| :--- | :--- |
+| `id`, `chapter`, `speaker`, `say`, `note`, `duration`, `pdfSkip` | Contract metadata returned by `list()`. |
+| `cast: { id: state }` | State for named actors. |
+| `groups: { name: (i, n) => state \| null \| undefined }` | State for each group member. Return `null` to make that member exit. Return `undefined` to leave it unmentioned this beat: it exits in place, or holds its state with `keep` or `data-stay`. |
+| `keep: true \| ['id' \| 'group']` | Hold unmentioned actors exactly as they were, instead of letting them exit in place. |
+| `cam: [x, y, zoom]` | Camera over `#world`. Defaults to `[960, 540, 1]`. |
+| `text: [{ k, at, html, cls, d }]` | Keyed caption layer. `at` is inline CSS for position and width. If the same `k` has the same `html`, the element stays untouched. If the same `k` has new `html`, it swaps in place and its numbers roll on. A new `k` enters; a missing `k` exits. |
+| `cut: true` | Chapter break: a quick veil, then the cast snaps to its new state. |
+| `enter({ at, animateValue, isStill, actor, index, beat, stage })` | A rare in-beat timeline. It is cleared on every beat change and settles synchronously in `?still`. |
+
+**Actor state** is `{ x, y, s, r, o, cls, w, h, d, vars }`. `x` and `y` are the center in stage pixels, `r` is in degrees, `d` is the transition delay in milliseconds, and `vars` is an object of CSS custom properties set on the actor (the engine's own `--x`, `--y`, `--s`, `--r`, `--o` and `--d` are reserved and rejected with a `console.error`). If you leave a field out:
+
+- `x`, `y`, `w`, `h` and `vars` carry over from the previous beat. Pass `w: null` or `h: null` to return to the size set in your CSS. Inside `vars`, a key set to `null` removes that property; keys you don't mention keep their value.
+- `s`, `r`, `o`, `cls` and `d` reset to `1`, `0`, `1`, `''` and `0`.
+
+An actor not mentioned in a beat fades out where it stands, unless the beat lists it in `keep` or the element (or its group container) has the `data-stay` attribute; then it holds its last state. Setting an actor to `null`, or returning `null` from a group function, always makes it exit, even with `keep` or `data-stay`. Group members may be written by hand as children of the `data-group` container instead of using `spawn()`. Actors start hidden at their `data-x`/`data-y` (default `960, 540`) and appear the first time a beat mentions them. Actors nested inside another actor use that actor's local coordinates; this is the way to put screenshots inside a phone or window frame. Classes in `cls` are added and removed by the engine without touching the element's own classes. CSS changes caused by a class are tweened for `width`, `height`, `border-radius`, colors, `box-shadow`, `filter` and `clip-path`. `background-image` and child content are not; stack two layers and fade them with `o`. Never override `transition` or `transition-property` on an actor; the engine's list pairs durations by position. To give one actor its own speed, set `vars: { '--bd-move': '.6s' }`. Custom properties tween only if registered with CSS `@property`. `?video` hides the progress bar along with the presenter chrome.
+
+**Text keys**: when a beat keeps a key and only the numbers inside `Beatdeck.count()` change, the block stays put and each number rolls on from its value. Any other change swaps the block in place with a short fade. Duplicate keys in one beat use the first entry and report a `console.error`.
+
+`list()` also returns `cut` for each beat, so tools can label chapter breaks.
+
+**Helpers**:
+
+- `Beatdeck.lines(['line 1', 'line 2'], delayMs, stepMs)`: masked line reveal.
+- `Beatdeck.count(n, { dec, from, plain })`: a number that rolls from its previous on-screen value.
+- `Beatdeck.spawn(container, n, className)`: creates group members.
+
+**Timing variables** (CSS):
+
+| Variable | Default | Controls |
+| :--- | :--- | :--- |
+| `--bd-move` | `1.4s` | Actor moves |
+| `--bd-fade` | `.9s` | Fades |
+| `--bd-cam` | `1.6s` | Camera |
+| `--bd-ease` | `cubic-bezier(.16,1,.3,1)` | Easing curve |
+
+**Theme variables** (CSS): `--bd-paper`, `--bd-ink`, `--bd-accent`, and `--bd-viewport` (the letterbox color).
+
+Unknown actor or group names in a beat are reported with `console.error`, so `lint.mjs` fails on them.

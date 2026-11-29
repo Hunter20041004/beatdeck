@@ -32,6 +32,10 @@ if (!input) {
 const out = outIdx >= 0 ? args[outIdx + 1] : input;
 const skel = fs.readFileSync(path.join(ROOT, 'templates', 'skeleton.html'), 'utf8');
 const deck = fs.readFileSync(input, 'utf8');
+if (!deck.includes(MARK) && /<script[^>]+src="[^"]*beatdeck-stage\.js"/.test(deck)) {
+  console.error(`UPGRADE: ${input} uses the cast runtime. Upgrade it by copying the skill's runtime next to the deck: cp <skill-dir>/runtime/beatdeck-stage.js ${path.dirname(input)}/`);
+  process.exit(1);
+}
 const a = runtimeOf(skel, 'skeleton');
 const b = runtimeOf(deck, input);
 const next = deck.slice(0, b.start) + skel.slice(a.start, a.end) + deck.slice(b.end);
