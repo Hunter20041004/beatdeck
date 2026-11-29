@@ -135,6 +135,15 @@ async function main() {
   }
   lines.push('');
 
+  // The slot the talk has to fit (META.targetMinutes): warn when the spoken estimate misses it by over 25%.
+  const target = Number(meta.targetMinutes);
+  if (target > 0) {
+    const off = totalSec / 60 - target;
+    if (Math.abs(off) > target * 0.25) {
+      console.warn(`WARN (length) estimated ${(totalSec / 60).toFixed(1)} min against a ${target} min slot: ${off > 0 ? 'cut beats or tighten say lines' : 'the talk will finish early; add the missing evidence or slow the pace'}.`);
+    }
+  }
+
   const markdown = lines.join('\n');
   if (flags.out) {
     const outPath = path.resolve(String(flags.out));

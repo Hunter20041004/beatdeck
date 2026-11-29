@@ -15,6 +15,16 @@
 | **單一資料來源** | 投影片與講稿分開寫，改完就不同步 | 只能輸出影片，無法直接上台簡報 | 同一份 HTML 同時產出現場簡報、備忘錄、講稿、PDF、分享檔與 MP4 |
 | **執行環境** | 辦公軟體或雲端簡報服務 | Node + 打包器 + React 生態系 | 純原生 HTML/CSS/JS ＋ Playwright Chromium（輸出 MP4 時另需 `ffmpeg`） |
 
+### v1.12 新增亮點：轉場不再是選單裡挑的
+
+用社團簡報實際播放檢查後，發現靜態截圖看不到的問題：頁與頁之間淡入淡出、緞帶和 logo 質感不合、內容晚到讓畫面半空、標題左緣差幾像素、標題寫成冗長的 AI 句子。v1.12 把每一項都變成規則和檢查：
+
+- **不用選單式轉場。** 淡入淡出、推移、擦除、縮放、模糊是 PowerPoint 和 Canva 一鍵就有的效果；骨架預設改為看不見的 `cut`。每種故事關係（新章節、下一頁、看細節）配一種從題材本身做出來的轉場，寫在 `MOTION.relations`。執行環境內建三種實際播放驗證過的機制（`{ kit: "brush" | "card" | "dive" }`），以及轉場時保持不動的 `data-persist` 介面。Lint 新增 `transition-fade`、`transition-monotone`、`transition-relation`。
+- **實速檢查。** `realtime.mjs` 以正常速度錄下每次換頁（往前與往回），每 100 ms 一格排成一張圖，並標出 `empty-frame`、`flat-frame`、`late-settle`。交付前以它取代慢動作膠捲。
+- **標題簡潔、邊緣對齊。** Lint 新增 `headline-length`（超過約 14 個中文字或 10 個英文字）、`edge-drift`（左緣差幾像素）、`anchor-jump`（主角在兩拍間跳動）。口號節奏檢查只抓句號結尾的對句，短名詞標題不再被誤判。
+- **品牌是轉譯，不是貼上。** 已有品牌時第一個方向就是它，從真實檔案取色取材質；`META.brand` 讓品牌自己的漸層或玻璃通過 lint。
+- **動態樣本關卡**：全面套用前先給樣本，被退兩輪就改問參考，不再瞎猜。`META.targetMinutes` 讓講稿匯出在時間超出或不足時提醒。
+
 ### v1.11 新增亮點：追問時直接附上選項
 
 skill 每次需要問簡報製作者，例如誰會在台下、簡報用在哪裡、缺的數字、骨架、視覺方向、逐頁大綱，或意思不明確的修改要求，都會先根據已經讀到的資料整理出 2 到 4 個具體選項，標出推薦的那一個並附上依據，最後留一句「或告訴我你的想法」。缺的資料只會列出在資料裡找到的候選值和出處，或是處理缺口的方式，不會把自己編的數字當成選項。所有問題合成一則編號訊息，製作者一行就能回覆（例如 `1A 2C`）。等待回覆時，Claude 會先照推薦選項往下做。詳見 [`SKILL.md`](SKILL.md) 的 *Asking the Deck Maker*。
@@ -202,7 +212,10 @@ node <skill-dir>/scripts/lint.mjs <path/to/deck.html> [--strict] [--json] [--mot
 node <skill-dir>/scripts/snapshot.mjs <path/to/deck.html> [--beats 1,3-5] [--cols 4] [--bare] [--out dir]
 node <skill-dir>/scripts/snapshot.mjs <path/to/hero.html> --raw [--out dir]
 
-# 1c. 動態膠捲：每一拍在 0～2.6 秒間的多個時間點各截一張，檢查動畫本身
+# 1c. 實速換頁檢查：每次換頁一張接觸表，往前與往回
+node <skill-dir>/scripts/realtime.mjs <path/to/deck.html> [--beats 2-5] [--back] [--width 844] [--hold 2600] [--strict] [--out dir]
+
+# 1c'. 慢動作膠捲：每一拍在 0～2.6 秒間的多個時間點各截一張
 node <skill-dir>/scripts/filmstrip.mjs <path/to/deck.html> [--beats 2-4] [--times 0,120,280,500,900,1500,2600] [--slow 4] [--frames] [--out dir]
 
 # 1d. 把舊簡報升級到新版執行環境（不動設計）

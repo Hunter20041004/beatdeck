@@ -15,6 +15,16 @@ An open-source Agent Skill and headless Chromium toolkit for crafting film-like,
 | **Single Source of Truth** | Separate speaker doc & slides drift quickly | Video-only output; no live talk mode | One HTML drives Live Talk, Notes, Script, PDF, Share HTML & MP4 |
 | **Dependencies** | Office / browser SaaS | Node + bundler + React ecosystem | Plain HTML/CSS/JS + Playwright Chromium (`ffmpeg` optional for MP4) |
 
+### What's New in v1.12: Beat Changes You Could Not Get From a Menu
+
+A club deck reviewed at real speed showed what stills hid: fades between pages, a ribbon that did not match the logo, pages that sat half-empty before their content arrived, headlines that drifted a few pixels, and long AI-style sentence headlines. v1.12 turns each into a rule and a check:
+
+- **No menu transitions.** A fade, dissolve, push, wipe, zoom or blur between pages is what PowerPoint and Canva give anyone; the skeleton's default is now an invisible `cut`. Each story relation (new chapter, next page, a closer look) gets one change built from the subject, declared in `MOTION.relations`. The runtime ships a **kit** of three mechanisms that held up at real speed (`{ kit: "brush" | "card" | "dive" }`), plus `data-persist` UI that stays still through every change. Lint: `transition-fade`, `transition-monotone` (under half the changes designed), `transition-relation` (a chapter change used inside a chapter).
+- **Real-speed review.** `realtime.mjs` records every beat change at normal speed (forward and back), writes one contact sheet per change with a frame every 100 ms, and flags `empty-frame`, `flat-frame` and `late-settle`. It replaces the slow-motion filmstrip as the gate before delivery.
+- **Short headlines, steady edges.** Lint `headline-length` (over ~14 CJK characters or 10 words), `edge-drift` (left edges a few pixels apart), `anchor-jump` (a protagonist that hops between beats). The slogan check now only fires on full-stop couplets, so short noun phrases pass.
+- **Brands are translated, not pasted.** An existing brand is the first direction offered, sampled from its real files; `META.brand` lets its own gradients or glass through lint.
+- **A motion sample gate** before rollout, and after two rejected rounds the skill asks for a reference instead of guessing again. `META.targetMinutes` makes the script export warn when the talk misses its slot.
+
 ### What's New in v1.11: Questions Come With Answers
 
 Every time the skill asks the deck maker something (who is in the room, what the deck is for, a missing number, the spine, the direction, the outline, a vague revision request), it now offers two to four concrete options worked out from what it has already read, marks one as recommended with the evidence, and leaves room for "or tell me yours". Missing facts are offered as candidates found in the material, with their source, or as ways to handle the gap; an invented value is never an option. Questions go out in one numbered message the deck maker can answer in one line (`1A 2C`), and under the async rule Claude starts on the recommended options right away. See *Asking the Deck Maker* in [`SKILL.md`](SKILL.md).
@@ -195,7 +205,10 @@ node <skill-dir>/scripts/lint.mjs <path/to/deck.html> [--strict] [--json] [--mot
 node <skill-dir>/scripts/snapshot.mjs <path/to/deck.html> [--beats 1,3-5] [--cols 4] [--bare] [--out dir]
 node <skill-dir>/scripts/snapshot.mjs <path/to/hero.html> --raw [--out dir]
 
-# 1c. Motion filmstrip: frames over time for each beat
+# 1c. Real-speed beat changes: one contact sheet per change, forward and back
+node <skill-dir>/scripts/realtime.mjs <path/to/deck.html> [--beats 2-5] [--back] [--width 844] [--hold 2600] [--strict] [--out dir]
+
+# 1c'. Slow-motion filmstrip: frames over time for each beat
 node <skill-dir>/scripts/filmstrip.mjs <path/to/deck.html> [--beats 2-4] [--times 0,120,280,500,900,1500,2600] [--slow 4] [--frames] [--out dir]
 
 # 1d. Upgrade an older deck to the current runtime (keeps its design)

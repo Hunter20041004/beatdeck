@@ -268,7 +268,7 @@
       </section>
       <section class="scene" data-beat="click">
         <p class="tag">08　換頁 <b>blur</b>　動作 <b>cursor</b></p>
-        <h1 class="h" data-expected-lines="2">示範操作用游標，<br>按下去畫面要有反應</h1>
+        <h1 class="h" data-expected-lines="2">游標示範，<br>一按就有反應</h1>
         <div class="s8-win">
           <h3>匯出</h3>
           <div class="s8-opt is-default" id="b8-o1"><span class="dot"></span>投影片 PDF</div>
@@ -292,7 +292,7 @@
       </section>
       <section class="scene" data-beat="type" style="left:1920px">
         <p class="tag">10　換頁 <b>reveal-right</b>　動作 <b>typewriter + ambient</b></p>
-        <h1 class="h" data-expected-lines="2">打字效果只留給<br>真的在打字的東西</h1>
+        <h1 class="h" data-expected-lines="2">打字效果，<br>只給真的在打字</h1>
         <div class="s10-box"><svg class="s10-glass" viewBox="0 0 40 40" aria-hidden="true"><circle cx="17" cy="17" r="11" fill="none" stroke="#1c1a17" stroke-width="4"/><path d="M 25 25 L 36 36" stroke="#1c1a17" stroke-width="4" stroke-linecap="round"/></svg><p class="s10-cmd" data-expected-lines="1"><span id="b10-typed">週末 台北 親子 展覽</span><span class="s10-caret" id="b10-caret"></span></p></div>
         <p class="s10-out" id="b10-o1" style="top:610px" data-expected-lines="1">兒童新樂園旁的科學展，週六上午人比較少</p>
         <p class="s10-out" id="b10-o2" style="top:668px" data-expected-lines="1">華山的繪本原畫展，有親子導覽場次</p>
@@ -309,7 +309,7 @@
       </section>
       <section class="scene" data-beat="pick" style="left:1920px">
         <p class="tag">12　換頁 <b>fade</b>　動作 <b>stagger + wipe</b></p>
-        <h1 class="h" data-expected-lines="2">每份簡報挑兩三種換頁，<br>再加一個招牌動作</h1>
+        <h1 class="h" data-expected-lines="2">每種關係，<br>一種換頁</h1>
         <div class="s12-table">
           <div class="s12-tr th"><span>視覺世界</span><span>換頁</span><span>招牌動作</span><i class="hair"></i></div>
           <div class="s12-tr"><b>紙本檔案</b><span>硬切、擦除</span><span>蓋章、劃線</span><i class="hair"></i></div>
@@ -346,7 +346,7 @@
   // lintAllow: narration-wide lint exemptions, e.g. ["contrast-frame"]; see references/ai-tells.md §7.
   // This is a catalogue that shows every effect once, so it deliberately breaks the motion budget.
   // A real deck should not copy its density: see references/craft-and-direction.md §2.
-  const META = { title: "Beatdeck 動態目錄", subtitle: "十二種換頁與動作，各自適合的時機", lang: "zh-Hant", width: 1920, height: 1080, speechRate: 3.6, lintAllow: ["motion-accent-overuse", "motion-busy", "motion-bounce", "motion-travel", "transition-variety", "protagonist", "spine"] };
+  const META = { title: "Beatdeck 動態目錄", subtitle: "十二種換頁與動作，各自適合的時機", lang: "zh-Hant", width: 1920, height: 1080, speechRate: 3.6, lintAllow: ["motion-accent-overuse", "motion-busy", "motion-bounce", "motion-travel", "transition-variety", "transition-fade", "transition-monotone", "protagonist", "spine"] };
 
   // One idea + one visual change per beat. `cam` positions the #world camera (logical px + zoom).
   const BEATS = [
@@ -538,6 +538,26 @@
   const $ = (id) => document.getElementById(id);
   const stage = $("stage");
   const world = $("world");
+  // Touch screens: hide the HUD (tap zones page) and hint to turn an upright phone sideways. The runtime
+  // owns both, so decks moved onto this runtime with upgrade-runtime.mjs get them without markup or CSS.
+  (() => {
+    const hud = $("hud");
+    if (hud && matchMedia("(hover: none) and (pointer: coarse)").matches) hud.style.display = "none";
+    let hint = $("rotate-hint");
+    if (!hint) {
+      hint = document.createElement("div");
+      hint.id = "rotate-hint";
+      hint.setAttribute("aria-hidden", "true");
+      document.body.appendChild(hint);
+    }
+    hint.textContent = /^zh/i.test(META.lang) ? "轉成橫向，看完整畫面" : /^ja/i.test(META.lang) ? "横向きで全画面表示" : "Turn your phone sideways for the full stage";
+    hint.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;padding:8px 14px;" +
+      "border-radius:999px;background:rgba(17,17,17,0.82);color:#f3f3f3;font:14px/1.3 system-ui,sans-serif;pointer-events:none;display:none";
+    const upright = matchMedia("(orientation: portrait) and (pointer: coarse)");
+    const sync = () => { hint.style.display = upright.matches && !isStill && !isVideo && !isBare ? "block" : "none"; };
+    upright.addEventListener("change", sync);
+    sync();
+  })();
   const subtitleEl = $("subtitle");
   const camZone = $("camera-safe-zone");
   const notes = $("notes-drawer");
@@ -741,6 +761,49 @@
     return keepEls;
   }
 
+  // carry(fromBeat, { select, ms: 1100, delay, each, ease: "inOut", scale: false, size: false }) — persistent objects:
+  // every element here whose data-match also exists in beat `fromBeat` (an id, or omit for the previous
+  // beat) starts where it was there and travels to its place here. Pair it with transition "cut" so the
+  // change is invisible and only the objects that changed move: a schedule re-planning itself, rows
+  // re-sorting, an earlier detail flying into a summary. `size: true` also eases width and height (text
+  // reflows, never stretches: use it when an object changes shape in the layout, e.g. a block that halves).
+  // `scale: true` eases a transform scale instead (text scales with it: use it to shrink into a summary).
+  function carry(fromBeat, opts = {}) {
+    const host = currentScene;
+    if (!host) return [];
+    const here = scenes.indexOf(host);
+    const idx = typeof fromBeat === "string" ? BEATS.findIndex((b) => b.id === fromBeat) : here - 1;
+    const src = scenes[idx];
+    if (!src || src === host) return [];
+    note("carry");
+    const k = stageScale();
+    const out = [];
+    const els = Array.from(host.querySelectorAll(opts.select || "[data-match]")).filter((el) => el.dataset.match);
+    els.forEach((el, i) => {
+      const from = src.querySelector(`[data-match="${CSS.escape(el.dataset.match)}"]`);
+      if (!from) return;
+      const a = from.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      const dx = (a.left - b.left) / k, dy = (a.top - b.top) / k;
+      const sx = opts.scale && b.width ? a.width / b.width : 1, sy = opts.scale && b.height ? a.height / b.height : 1;
+      const dw = opts.size ? Math.abs(a.width - b.width) / k : 0, dh = opts.size ? Math.abs(a.height - b.height) / k : 0;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01 && dw < 0.5 && dh < 0.5) return;
+      const kf = { translate: [`${dx}px ${dy}px`, "0 0"] };
+      if (opts.scale) { kf.scale = [`${sx} ${sy}`, "1 1"]; kf.transformOrigin = ["0 0", "0 0"]; }
+      if (opts.size) {
+        const st = getComputedStyle(el);
+        const px = (p) => parseFloat(st[p]) || 0;
+        const cb = st.boxSizing !== "border-box";
+        const padX = cb ? px("paddingLeft") + px("paddingRight") + px("borderLeftWidth") + px("borderRightWidth") : 0;
+        const padY = cb ? px("paddingTop") + px("paddingBottom") + px("borderTopWidth") + px("borderBottomWidth") : 0;
+        kf.width = [`${a.width / k - padX}px`, `${b.width / k - padX}px`];
+        kf.height = [`${a.height / k - padY}px`, `${b.height / k - padY}px`];
+      }
+      out.push(...tween(el, kf, { ms: opts.ms || 1100, delay: (opts.delay || 0) + i * (opts.each || 0), ease: opts.ease || "inOut", kind: "carry" }));
+    });
+    return out;
+  }
+
   // wipe(target, { from: "left"|"right"|"top"|"bottom"|"center", ms, delay, ease }) — hard-edged clip reveal.
   const WIPE_FROM = { left: "inset(0 100% 0 0)", right: "inset(0 0 0 100%)", top: "inset(0 0 100% 0)", bottom: "inset(100% 0 0 0)", center: "inset(0 50% 0 50%)", middle: "inset(50% 0 50% 0)" };
   function wipe(target, opts = {}) {
@@ -915,9 +978,117 @@
   }
 
   const helpers = {
-    at, animate, tween, spring, stagger, splitText, rise, unveil, focus, wipe, iris, stamp, shake, strike,
+    at, animate, tween, spring, stagger, splitText, rise, unveil, focus, carry, wipe, iris, stamp, shake, strike,
     draw, followPath, morph, cursor, ambient, countUp, typewriter, isStill, isVideo,
   };
+
+  // ---- bridge kit: three proven beat-change mechanisms a deck skins with its own world ----
+  // Use one as a bridge: MOTION.bridges = { chapter: { kit: "brush", strokes: [...] }, next: { kit: "card" },
+  // detail: { kit: "dive" } } and say what each one means in MOTION.relations. They are mechanisms, not
+  // looks: give the brush the subject's own stroke (a logo's ribbon, ink, a highlighter), the card the
+  // subject's own surface, the dive a real point to enter (data-dive). Each one already avoids the flaws
+  // that real-speed recordings showed: hard mask edges slicing text in half, a flat full-screen colour mid
+  // zoom, an empty page while the next one is still arriving, and UI that stays on stage across pages
+  // ([data-persist]) hanging in mid-air while the pages move under it.
+  function stageBackground() {
+    const before = getComputedStyle(stage, "::before").backgroundImage;
+    const own = getComputedStyle(stage);
+    const body = getComputedStyle(document.body);
+    const colour = own.backgroundColor !== "rgba(0, 0, 0, 0)" ? own.backgroundColor : body.backgroundColor;
+    const images = [before, own.backgroundImage].filter((v) => v && v !== "none");
+    return images.concat(colour || "#fff").join(", ");
+  }
+  function persistents() {
+    return Array.from(stage.querySelectorAll("[data-persist]")).filter((el) => !el.closest(".scene") && getComputedStyle(el).opacity > 0.5);
+  }
+  function solidify(els, bg, extra = "") {
+    const saved = els.map((el) => [el, el.style.background, el.style.outline]);
+    els.forEach((el) => { el.style.background = bg; if (extra) el.style.outline = extra; });
+    return () => saved.forEach(([el, b, o]) => { el.style.background = b; el.style.outline = o; });
+  }
+  const BRIDGE_KIT = {
+    // A new chapter is painted over the old one with broad strokes. The mask edge is feathered and the old
+    // page recedes (blur, slight scale) under it, so the edge never cuts crisp letters in half.
+    brush: (cfg) => ({ from, to, run, W, H }) => {
+      const ms = cfg.ms || 1300;
+      const strokes = cfg.strokes || [
+        ["M -300 420 C 300 120, 900 40, 1500 -260", 720, 0, 0.5],
+        ["M -200 1180 C 500 760, 1300 420, 2200 -60", 760, 0.14, 0.52],
+        ["M 500 1400 C 1100 1080, 1700 820, 2300 560", 760, 0.28, 0.52],
+      ];
+      const soft = cfg.soft === undefined ? 36 : cfg.soft;
+      const paths = strokes.map(([d, w, b, dur]) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" from="1" to="0" begin="${(b * ms) / 1000}s" dur="${(dur * ms) / 1000}s" fill="freeze" calcMode="spline" keySplines="0.5 0 0.25 1" keyTimes="0;1"/></path>`).join("");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><!--${Date.now()}--><defs><filter id="s" filterUnits="userSpaceOnUse" x="-600" y="-600" width="${W + 1200}" height="${H + 1200}"><feGaussianBlur stdDeviation="${soft}"/></filter></defs><g filter="url(#s)">${paths}</g></svg>`;
+      const url = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+      const restore = solidify([to], cfg.background || stageBackground());
+      to.style.webkitMaskImage = to.style.maskImage = url;
+      to.style.webkitMaskSize = to.style.maskSize = "100% 100%";
+      const clean = () => { restore(); ["webkitMaskImage", "maskImage", "webkitMaskSize", "maskSize"].forEach((k) => { to.style[k] = ""; }); };
+      if (cfg.recede !== false) run(from, [{ filter: "blur(0px)", transform: "none", opacity: 1 }, { filter: "blur(14px)", transform: "scale(0.96)", opacity: 0.4 }], { duration: ms * 0.45, easing: "cubic-bezier(0.3,0,0.2,1)", fill: "both" });
+      const a = run(to, { transform: ["none", "none"] }, { duration: ms, fill: "both" });
+      a.addEventListener("finish", clean); a.addEventListener("cancel", clean);
+      return a;
+    },
+    // The next page in the same chapter: this page shrinks into a card and slides away while the next card
+    // slides in and opens to full stage. Going back slides the other way. Persistent UI shrinks with it.
+    card: (cfg) => ({ from, to, run, reverse }) => {
+      const ms = cfg.ms || 1400, D = reverse ? -1 : 1, k = cfg.scale || 0.82;
+      const look = { borderRadius: `${cfg.radius || 48}px`, boxShadow: cfg.shadow || "0 40px 90px rgba(11,31,58,.18), inset 0 1px 0 rgba(255,255,255,.9)" };
+      const restore = solidify([from, to], cfg.background || stageBackground(), cfg.edge || "1px solid rgba(255,255,255,.7)");
+      const o = { duration: ms, easing: "cubic-bezier(0.65,0,0.35,1)", fill: "both" };
+      from.classList.add("on-top");
+      run(from, [{ transform: "none", borderRadius: "0px", boxShadow: "none" }, { transform: `scale(${k})`, ...look, offset: 0.35 }, { transform: `translateX(${-118 * D}%) scale(${k})`, ...look }], o);
+      const a = run(to, [{ transform: `translateX(${118 * D}%) scale(${k})`, ...look }, { transform: `translateX(0) scale(${k})`, ...look, offset: 0.68 }, { transform: "none", borderRadius: "0px", boxShadow: "none" }], o);
+      persistents().forEach((el) => { el.style.transformOrigin = "960px 540px"; run(el, [{ transform: "none", opacity: 1 }, { transform: `scale(${k})`, opacity: 0, offset: 0.25 }, { transform: `scale(${k})`, opacity: 0, offset: 0.8 }, { transform: "none", opacity: 1 }], o); });
+      a.addEventListener("finish", restore); a.addEventListener("cancel", restore);
+      return a;
+    },
+    // A closer look: the camera flies into a real point of this page ([data-dive], a gap between words, one
+    // cell) and comes out on the next page. The two cross over mid-flight, so the screen never fills with
+    // one enlarged flat colour; going back flies out again.
+    dive: (cfg) => ({ from, to, run, reverse }) => {
+      const ms = cfg.ms || 1200, depth = cfg.depth || 9;
+      const outer = reverse ? to : from;
+      const x = outer.querySelector(cfg.target || "[data-dive]");
+      const o = x ? stagePoint(x) : { x: 960, y: 540 };
+      const at = `${o.x}px ${o.y}px`;
+      const outerKF = [
+        { transform: "scale(1)", filter: "blur(0px)", transformOrigin: at, opacity: 1, offset: 0 },
+        { transform: `scale(${depth * 0.35})`, filter: "blur(4px)", transformOrigin: at, opacity: 1, offset: 0.25 },
+        { transform: `scale(${depth})`, filter: "blur(14px)", transformOrigin: at, opacity: 0, offset: 0.45 },
+        { transform: `scale(${depth})`, filter: "blur(14px)", transformOrigin: at, opacity: 0, offset: 1 },
+      ];
+      const innerKF = [
+        { transform: "scale(0.35)", filter: "blur(12px)", opacity: 0, offset: 0 },
+        { transform: "scale(0.42)", filter: "blur(10px)", opacity: 0, offset: 0.25 },
+        { transform: "scale(0.7)", filter: "blur(5px)", opacity: 1, offset: 0.45 },
+        { transform: "scale(1)", filter: "blur(0px)", opacity: 1, offset: 1 },
+      ];
+      // Going back is not the same film reversed: the page you return to comes back from a moderate zoom,
+      // already recognisable, while the detail page shrinks away under it.
+      const backOuter = [
+        { transform: "scale(1.8)", filter: "blur(6px)", transformOrigin: at, opacity: 0, offset: 0 },
+        { transform: "scale(1.35)", filter: "blur(3px)", transformOrigin: at, opacity: 1, offset: 0.3 },
+        { transform: "scale(1)", filter: "blur(0px)", transformOrigin: at, opacity: 1, offset: 1 },
+      ];
+      const backInner = [
+        { transform: "scale(1)", filter: "blur(0px)", opacity: 1, offset: 0 },
+        { transform: "scale(0.6)", filter: "blur(6px)", opacity: 0, offset: 0.3 },
+        { transform: "scale(0.5)", filter: "blur(8px)", opacity: 0, offset: 1 },
+      ];
+      const opt = { duration: ms, easing: "cubic-bezier(0.6,0,0.4,1)", fill: "both" };
+      persistents().forEach((el) => run(el, [{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], { duration: ms, fill: "both" }));
+      if (!reverse) { from.classList.add("on-top"); run(from, outerKF, opt); return run(to, innerKF, opt); }
+      run(from, backInner, opt);
+      return run(to, backOuter, opt);
+    },
+  };
+  function bridgeFn(type) {
+    const b = (MOTION.bridges || {})[type];
+    if (typeof b === "function") return b;
+    if (b && typeof b === "object" && BRIDGE_KIT[b.kit]) return (b.__fn = b.__fn || BRIDGE_KIT[b.kit](b));
+    return null;
+  }
 
   // ---- beat changes: MOTION.transition, overridden per beat by beat.transition ----
   const OPPOSITE = { left: "right", right: "left", up: "down", down: "up" };
@@ -942,9 +1113,11 @@
   let running = [];
   let leaving = null;
   let hiddenForMatch = [];
+  let bridgeLayer = null;
   function finishTransition() {
     running.forEach((a) => a.cancel());
     running = [];
+    if (bridgeLayer) { bridgeLayer.remove(); bridgeLayer = null; }
     hiddenForMatch.forEach((el) => { el.style.visibility = ""; });
     hiddenForMatch = [];
     if (leaving) leaving.classList.remove("is-leaving", "on-top");
@@ -991,6 +1164,16 @@
       main = run(toEl, { opacity: [0, 1], filter: ["blur(22px)", "blur(0px)"] });
       run(fromEl, { filter: ["blur(0px)", "blur(22px)"] });
     } else if (type === "match") main = playMatch(fromEl, toEl, o, run);
+    else if (bridgeFn(type)) {
+      bridgeLayer = document.createElement("div");
+      bridgeLayer.className = "bd-bridge";
+      bridgeLayer.setAttribute("aria-hidden", "true");
+      bridgeLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden";
+      stage.insertBefore(bridgeLayer, world.nextSibling);
+      main = bridgeFn(type)({ from: fromEl, to: toEl, layer: bridgeLayer, ms, ease: MOTION.ease, reverse: spec.reverse, dir: spec.dir, origin, run, W, H }) || null;
+      if (!main) { const ends = running.map((a) => a.effect.getComputedTiming().endTime || 0); main = running[ends.indexOf(Math.max(0, ...ends))] || null; }
+      if (!main) { finishTransition(); return; }
+    }
     else if (type === "camera") main = run(toEl, { opacity: [1, 1] });
     else main = run(toEl, { opacity: [0, 1] });
     if (main) main.onfinish = () => { if (leaving === fromEl) finishTransition(); };
@@ -1125,9 +1308,12 @@
   window.__beatdeck = {
     version: "1.0",
     meta: { ...META },
+    bridges: Object.keys(MOTION.bridges || {}),
+    relations: { ...(MOTION.relations || {}) },
     list: () => BEATS.map((b, index) => ({
       index, id: b.id, chapter: b.chapter, speaker: b.speaker, say: b.say || "",
       duration: b.duration, note: b.note, pdfSkip: Boolean(b.pdfSkip),
+      transition: typeof b.transition === "object" && b.transition ? b.transition.type : b.transition,
     })),
     current: () => active,
     goTo: (i) => { renderBeat(i); return active; },

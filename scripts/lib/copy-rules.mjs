@@ -286,6 +286,9 @@ export function isSloganHeadline(headline) {
   if (!h) return false;
   const cjk = (h.match(/[㐀-鿿]/g) || []).length;
   if (cjk >= h.replace(/\s/g, '').length * 0.5) {
+    // Only the advertising cadence counts: two or three clipped clauses closed with a full stop
+    // (「快一點，準一點。」). A short noun phrase or a two-part headline without the stop is simply concise.
+    if (!/[。！!]$/.test(h)) return false;
     const parts = h.replace(/[。！!？?]+$/, '').split(/[，,、；;：:。！？]/).map((p) => p.trim()).filter(Boolean);
     return parts.length >= 2 && parts.length <= 3 && parts.every((p) => Array.from(p).length <= 8);
   }

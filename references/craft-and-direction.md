@@ -99,6 +99,14 @@ Then ask what only the deck maker can answer, each question with options worked 
 
 Fold the answer in, then record the spine in `META.spine` (§6) so it travels with the deck: `script-export.mjs` prints it above the script with each section's time, and lint `spine` checks that the beats follow it.
 
+### 0.4 A frame inside each section
+
+The spine orders the sections; it does not say what goes inside them. Without a frame, a section fills up with whatever the material happens to contain (every partner logo, every event), and the deck turns back into "here is everything we have".
+
+- **Pick a frame the subject itself uses**, for the whole deck and for each section: the stages of a training programme, the faces of an ability, the steps of a process, the dimensions of a comparison. Look for it in the subject's own words (a README heading, a course outline, the organisation's own diagram) and confirm it with the deck maker as options, like the spine.
+- **Every beat fills one cell of the frame.** Note it in the outline ("section 2 · ability 1: industry insight"). Material that fits no cell is cut, however good it is.
+- **Never invent order or causality.** A list in the source (a code comment, a menu, a sitemap) is not a process. Do not add "first … then … finally" or "so" to material that does not say it; ask, or present it as a set.
+
 **The spine drives what comes after.** The relations at section boundaries pick the designed beat changes (the table above, §2.7). The turn (*but*) and the proof (*for example*) are where the signature moments go (§2.5). The visual directions (§1) are different places for the same spine, never a different argument.
 
 ---
@@ -137,12 +145,12 @@ The register sets the deck's whole motion budget. Name it in the direction propo
 
 | Presentation | Register | Default beat change | Default entrance | Signature moments (§2.5) | Avoid |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Investor / business pitch** | Confident, calm | `dip`, `cut` at the turn | `rise`, `unveil` on the headline | 2: the problem landing, the key number | stamps, shakes, typed text, bounce |
-| **Research / thesis / academic** | Precise, explanatory | `dip`, `match` between chart states | `rise`; data `draw`n in order | 2: the method at work, the finding (a `morph` or `draw`) | anything that moves without meaning |
-| **Product / software demo** | Clear, functional | `match` between UI states, `dip` | panels `rise`; real UI state changes | 2–3: each moment the product does the thing (`cursor` once) | fake typing everywhere, zooms |
-| **Story / documentary / brand** | Cinematic, paced | `dip` (fade through black), `camera` pans, one hard `cut` | `unveil`, slow `rise` with long holds | 2–3: the reveal, the turn | fast tempo, bounce |
-| **Teaching / class / training** | Patient, stepwise | `dip`, `camera` along one diagram | `rise` one point at a time; `focus` the current step | 2: the setup, the "aha" step | anything fast or decorative |
-| **Game / consumer launch / event** | Lively, playful | `push-*`, `zoom`, `cut` | springs with a little overshoot allowed | 2–3 | still no effect on every beat |
+| **Investor / business pitch** | Confident, calm | one designed change per relation (§2.7); `cut` + `carry` where an object is handed on | `rise`, `unveil` on the headline | 2: the problem landing, the key number | stamps, shakes, typed text, bounce |
+| **Research / thesis / academic** | Precise, explanatory | `match` between chart states; a dive into the figure for a closer look | `rise`; data `draw`n in order | 2: the method at work, the finding (a `morph` or `draw`) | anything that moves without meaning |
+| **Product / software demo** | Clear, functional | `match` between UI states; the product's own surface (a window, a card) for the next page | panels `rise`; real UI state changes | 2–3: each moment the product does the thing (`cursor` once) | fake typing everywhere, zooms |
+| **Story / documentary / brand** | Cinematic, paced | the world's material (a torch, ink, a page), one hard `cut` | `unveil`, slow `rise` with long holds | 2–3: the reveal, the turn | fast tempo, bounce |
+| **Teaching / class / training** | Patient, stepwise | the diagram itself carries on (`cut` + `carry`), a dive into each part | `rise` one point at a time; `focus` the current step | 2: the setup, the "aha" step | anything fast or decorative |
+| **Game / consumer launch / event** | Lively, playful | the game's own mechanics (a level door, a card flip) | springs with a little overshoot allowed | 2–3 | still no effect on every beat |
 
 If the deck's world has a material (a dossier, a map, a factory floor), let it flavour the *signature* only: a paper world may stamp once at the verdict, a map world draws its route, a machine world lets one gauge snap. The material never licenses an effect on every beat.
 
@@ -157,19 +165,20 @@ Choose each beat's motion from its job, not from the helper list. The quiet colu
 | compares before / after, A vs B | `match` the shared element; `focus` the winner | `wipe` the old state away, `strike` the replaced claim |
 | lands a key number | `countUp` (1.2–1.8 s, `ease: "out"`), then hold | a single `draw` underline or ring |
 | shows change over time / data | `draw` axes then series; `morph` between states | `followPath` a marker along the trend |
-| goes deeper into a detail | `camera` move into it, or `zoom` with `origin` | `iris` from the detail |
+| goes deeper into a detail | dive into a real point of the page (`{ kit: "dive" }`, `data-dive`) | none |
 | turns the story, delivers a verdict | a hard `cut`, then stillness | `stamp` (only if something is literally approved or stamped) |
 | demonstrates a product | real state change with `match` | `cursor` with one meaningful click |
-| breathes, recaps, closes | `dip`, long hold, almost nothing moves | none |
+| breathes, recaps, closes | a hard `cut` to stillness, long hold, almost nothing moves | none |
 
 ### 2.3 Budget and rhythm
 
-- **Most beats are quiet.** About three quarters of the beats use only `rise`, `unveil`, `focus`, `draw`, `countUp` or `morph`, and change with `fade`, `dip`, `cut`, `match` or `camera`.
+- **Most beats are quiet inside.** About three quarters of the beats use only `rise`, `unveil`, `focus`, `draw`, `countUp` or `morph`. Quiet inside does not mean a fade between pages: the change into each beat is designed (§2.7).
 - **The protagonist moves most.** When something on stage has a character, the signature moments are it acting, not effects around it.
 - **Accents are rare** (about one beat in six): stamp, shake, iris, cursor, typewriter, split type. Lint: `motion-accent-overuse`. This is a different thing from the two or three signature moments in §2.5, which make the content itself move.
 - **One gesture per beat.** If a beat needs three effects to be interesting, the composition is the problem. Lint: `motion-busy`.
 - **At most two showy stock beat-change types per deck** (push, wipe, iris, zoom, blur…), each tied to a story turn. Lint: `transition-variety`. The deck's own designed changes (§2.7) do not count against this.
-- **Not a fade at every click.** `dip` is the quiet default inside a chapter, not the whole deck's vocabulary. Lint: `transition-monotone`.
+- **No fades between pages.** A fade, dip or blur is what any slide tool does when nobody designed the change; more than one is flagged (`transition-fade`), and fewer than half designed changes is flagged too (`transition-monotone`).
+- **Content arrives with the change.** When a change lands, the new page is already there or arrives within ~300 ms; a page that keeps assembling for a second after the change reads as empty. Keep entrance delays short on beats entered by a designed change (realtime.mjs: `late-settle`, `empty-frame`).
 - **Bounce is a register choice, not a default.** The default spring is critically damped and `ease.out` does not overshoot. Lint: `motion-bounce`.
 - **Small travel.** Entrances move 8–40 px; large travel belongs to the camera. Lint: `motion-travel`.
 - **Still is a move.** After the signature moment, hold. A beat where nothing moves for two seconds after one reveal reads as confidence.
@@ -180,11 +189,11 @@ Choose each beat's motion from its job, not from the helper list. The quiet colu
 | Property | Premium range | Cheap tell |
 | :--- | :--- | :--- |
 | Entrance duration | 700–1100 ms | 200–400 ms pops |
-| Beat change | 640–900 ms `dip` (out, then in, through the background; the default); `fade` only when the two layouts share most of their content; or a true `cut`; a designed change (§2.7) where the story relation calls for one | 300 ms slides on every click |
+| Beat change | 1000–1400 ms for a designed change (§2.7), with the new page's content landing as it ends; a true `cut` only where an object is carried across | fades and dips; 300 ms slides on every click; a page that is still empty when the change ends |
 | Easing | `MOTION.ease.out` = `cubic-bezier(0.16, 1, 0.3, 1)`; `inOut` for camera | overshoot (`snap`, loose springs) everywhere |
 | Distance | 8–40 px lift; masks instead of travel | elements flying in from off-stage |
 | Stagger | 70–120 ms, from the reading start, ≤ 6 items | 30 ms machine-gun letters, random order |
-| Blur | ≤ 6 px, on entrances only | blur used as a transition style |
+| Blur | ≤ 6 px on entrances; heavier only under a moving mask or a dive, where it hides the seam | blur used as a crossfade |
 | Scale | 0.98–1.02 on entrance | zoom pops, scale 1.5 → 1 |
 | Rotation | none (a stamp may tilt 2–3°) | spinning anything |
 | Simultaneity | one thing moves at a time, the rest is still | everything animates at once |
@@ -210,29 +219,62 @@ Rules for them: give each deck **two or three** such moments, each tied to the b
 
 ### 2.6 Watch it, don't imagine it
 
-`snapshot.mjs` only sees the final frame. Run `filmstrip.mjs` (add `--frames --times …` to save full-size PNGs of single moments) and read each row: does the motion help the audience read the beat in the right order? Would the beat be worse with no motion at all? If not, remove it. Does the signature moment land, and is it the only one that shouts?
+`snapshot.mjs` only sees the final frame, and `filmstrip.mjs` samples a beat in slow motion. Neither shows what the audience sees. Every flaw that reached a real deck maker in testing (a brush edge slicing letters in half, a blank 300 ms between pages, a zoom that filled the screen with one blue cell, a nav bar hanging in mid-air while the pages slid under it, a page still assembling a second after it arrived) was invisible in stills and obvious at real speed.
+
+- Run `realtime.mjs <deck.html> --back` after any change to motion. It plays every beat change at normal speed, forward and back, records the screen, and writes one sheet per change with a frame every 100 ms; the outlined frame is the moment the change ends. It also flags `empty-frame`, `flat-frame` and `late-settle`.
+- Read every sheet, and look hardest at the outlined frame: is the new page already complete and still? Is anything sliced, doubled, hanging or empty?
+- Check once at phone size (`--width 844`) if the deck will be opened on a phone.
+- Then ask the old questions: does the motion help the audience read the beat in the right order? Would the beat be worse with no motion at all? Does the signature moment land, and is it the only one that shouts?
 
 ### 2.7 Beat changes are part of the story
 
-A beat change says how two beats relate. When every change looks the same, the deck stops saying it, and a repeated change reads as a template however well it is made. Choose each change from the relation, then draw it from the deck's world and its protagonist (§0):
+A beat change says how two beats relate. It is also where a deck shows, at every click, whether anyone designed it. A deck maker who asks for "no fades" means more than that: camera pans, push, wipe, iris and zoom are in every slide tool's transition menu, so they read as "Canva could do this" however well they are timed. **The test for every change: could a slide tool's transition menu produce it? Then it is not a design.**
 
-| How the two beats relate | What the change does | Drawn from |
-| :--- | :--- | :--- |
-| **Same object, next state** (the plan changes, the table re-sorts) | nothing seems to change but the object: invisible `cut` + `carry()` | the living object itself |
-| **Closer look** (a detail of what we just saw) | the camera moves in, or the detail opens up (`camera`, `zoom`/`iris` with `origin`) | the detail |
-| **Before / after, A vs B** | the shared part stays, the difference swaps (`match`, a split that slides) | the compared object |
-| **Time passes** | the world's own clock moves the scene on | a now-line, a calendar page, daylight, a timer |
-| **The protagonist acts** | the protagonist performs the change: walks, points, pulls the next scene in | the protagonist (character, machine, mechanism) |
-| **New chapter, new place** | the world's material carries you: a page turns, a route draws on, a conveyor moves | the world's material |
-| **Pause, recap, close** | quiet `dip`, or a hard `cut` to stillness | nothing |
+**Step 1 · List the relations the deck actually has**, from the spine and the outline (usually three or four):
+
+| How the two beats relate | What the change does |
+| :--- | :--- |
+| **New chapter** | the world's own material sweeps the next chapter in (the logo's brush, a page turning, a route drawing on) |
+| **Next page, same chapter** | the page behaves like the subject's own surface (a card, a window, a ticket) and the next one takes its place |
+| **Closer look** (a detail of what we just saw) | the camera flies into a real point of the page (a gap, a cell, a word) and comes out on the detail |
+| **Same object, next state** (the plan changes, the table re-sorts) | nothing seems to change but the object: invisible `cut` + `carry()` |
+| **Before / after, A vs B** | the shared part stays, the difference swaps (`match`) |
+| **Time passes** | the world's own clock moves the scene on (a now-line, a calendar page, daylight) |
+| **The protagonist acts** | the protagonist performs the change: walks, points, pulls the next scene in |
+
+**Step 2 · Find the verbs in the subject.** List what moves in the subject's world: a flashlight searches, ink bleeds, a calendar tears, a brush paints, a conveyor carries, a glass card slides. Each change is built from one of these, never from the menu. The horror game's torch worked because searching the dark *is* the game.
+
+**Step 3 · Map one change to each relation and declare it**, so the system is visible in code and the audience learns what each change means:
+
+```js
+bridges: {
+  chapter: { kit: "brush", strokes: [/* the logo's own stroke paths */] },
+  next:    { kit: "card", radius: 48 },
+  detail:  { kit: "dive" },
+},
+relations: { chapter: "new chapter", next: "next page in the same chapter", detail: "a closer look" },
+```
+
+A declared bridge may repeat: one relation, one change, is a system, not a pattern. Lint checks that it lands on its relation (`transition-relation`: a chapter bridge exactly where `BEATS`' chapter changes), and that fades stay out (`transition-fade`, `transition-monotone`). Undeclared bridges still may not repeat back to back (`transition-repeat`).
+
+**The kit.** The skeleton's runtime ships three mechanisms that held up at real speed. They are mechanisms, not looks: skin each one with the subject.
+
+| Kit | Mechanism | What it already handles | Skin it with |
+| :--- | :--- | :--- | :--- |
+| `brush` | the next beat is painted in by broad strokes (an animated SVG mask) | a feathered mask edge, and the old page receding (blur, slight scale) under it, so no letter is sliced in half | the strokes' paths and widths from the brand's own mark |
+| `card` | this page shrinks into a card and slides away; the next card slides in and opens to full stage; reversed when going back | an opaque card surface, and `[data-persist]` UI shrinking away with the cards instead of hanging in mid-air | radius, shadow, edge and background from the brand's surface |
+| `dive` | the camera flies into the old page's `[data-dive]` point and comes out on the next page | the two pages crossing over mid-flight (never one blown-up flat colour), and going back from a moderate zoom (never a blank stretch) | where `data-dive` sits: a gap between words, one cell, the number you are explaining |
+
+**One-take mode (一鏡到底).** When the deck maker wants one continuous shot, plan the deck as one space and allow only five joins between beats: a continuous camera move along the space; an **object hand-off** (something from this beat becomes the container or the protagonist of the next); **entering an object** (a dive into a cell, a word, a gap in the logo); **foreground occlusion** (a brand object sweeps past the lens and hides the cut); **scale continuity** (macro to micro). Every beat shares at least one object or a spatial relation with the previous one; "the old page disappears, the new page appears" is not a join. Sample it first (step 3 below): one-take decks fail on continuity flaws that only show at real speed.
+
+**Step 4 · Sample before rolling out.** Build the change system on two or three beats, run `realtime.mjs --beats …`, and show the deck maker the sheets or a recording before applying it to the whole deck. If the deck maker rejects a motion direction twice, stop inventing: ask for a reference (a video, a site, a deck they liked), or offer two or three three-second samples and let them pick.
 
 Rules:
-- **Build a small vocabulary, not one effect.** Code two to four designed changes in `MOTION.bridges`, each for a relation the deck actually has. A deck with a protagonist gives at least one of them to the protagonist.
-- **No pattern by repetition.** The same designed change never plays twice in a row and on at most a third of the visible changes. Lint: `transition-repeat`. Quiet `dip` and invisible `cut`s fill the rest; they are not a style, they are the absence of one.
-- **Not a fade at every click.** A deck whose every visible change is a fade has not chosen. Lint: `transition-monotone`.
-- **Same craft bar as everything else**: 700–1000 ms, `MOTION.ease.inOut`, one thing moving at a time, physically correct (§2.8), and readable in reverse (going back plays it with `reverse: true`).
-- Stock changes (`push`, `wipe`, `iris`, `zoom`) are a slide tool's menu; use them only when the relation calls for exactly that movement. Lint: `transition-variety`.
-- Check every designed change in `filmstrip.mjs` on the beat it enters, and step through the deck once live, forward and back.
+- **Same craft bar as everything else**: 1000–1400 ms for a designed change, one curve shared by the whole system, physically correct (§2.8), readable in reverse (going back plays it with `reverse: true`).
+- **Persistent UI.** Anything that stays on stage across several beats (a chapter nav, a progress strip, the protagonist's badge) lives outside the scenes with `[data-persist]`, and every change moves it with the pages or hides it; it never hangs still while the pages move under it.
+- **Shared things hold still.** An element that appears on consecutive beats (the protagonist, a `data-match` pair) sits in exactly the same place on both, or travels on purpose (`match`, `carry`). A 20–40 px hop reads as a glitch (`anchor-jump`). The same goes for margins: left-aligned headlines share one left edge (`edge-drift`).
+- **Brand elements are drawn from the source.** A ribbon, a brush or a card taken from the brand is checked against the original logo or component (width, folds, light and shade) before it moves; a lookalike reads worse than none.
+- Check every change in `realtime.mjs`, forward and back, and fix what the sheets show before showing anyone.
 
 ### 2.8 A physical stage: layers, containers, occlusion
 
@@ -247,6 +289,14 @@ The audience reads the stage as a real space. When an object passes *through* a 
 ---
 
 ## 3. Card-Free Stage Architecture & Anti-Patterns
+
+### An existing brand: translate it, do not paste it
+
+When the subject already has a brand or a design system (a website, a style guide), the deck uses it, and "use our brand" is the first option offered in step 3. The brand is the **colours, typefaces, logo and materials** (glass, gradient type, a ribbon). The **layout is not**: a website's header, card grid and 26 px body text are made for a 1280 px page someone scrolls and reads; projected, they look like a screenshot of a website.
+
+- Keep the materials, rebuild every layout by stage rules: one big thing per beat, display-size type (body 30 px and up), one hero image or diagram, and no more than one card group per beat.
+- Set `META.brand` (for example `{ name: "Glass V6", source: "the club website" }`). Lint then accepts the brand's own materials (frosted glass, gradient type, its gradients) but still checks composition: card shells, nested cards, repeated layouts, empty halves and small text.
+- Draw brand elements from the source files (the logo SVG, the real component), and compare them side by side before they move (§2.7).
 
 - **Use a `#world` camera inside `#stage`**:
   - Keep `#stage` at `1920x1080` as the viewport frame, and optionally translate/scale an inner `#world` canvas across beats so the camera glides from wide context to fine detail and pulls back out for synthesis.
