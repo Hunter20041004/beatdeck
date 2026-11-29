@@ -108,7 +108,7 @@ export const INTERNAL_PROCESS = [
  * 「躲起來，是一場賭」「設計是一門藝術」 / "Hiding is a gamble", "Growth is a journey".
  */
 export const METAPHOR_FRAMES = [
-  [/是一(場|场|種|种|門|门|段|趟|首|次)[一-鿿]{1,6}/, '「X 是一場／一種 Y」'],
+  [/是一(場|场|種|种|門|门|段|首)[一-鿿]{1,6}/, '「X 是一場／一種 Y」'],
   [/(就像|宛如|彷彿|仿佛|如同|好比)(是)?一(場|场|種|种|首|段|趟)/, '「就像一場 Y」'],
   [/\b(is|was|becomes|feels like|turns into) (a|an) (\w+ )?(gamble|journey|dance|art|bet|balancing act|marathon|puzzle|symphony|labyrinth|rollercoaster|love letter|game of)\b/i, '"X is a gamble/journey"'],
 ];
@@ -214,7 +214,8 @@ export function checkText(text, { lang = '' } = {}) {
     if (simp.length) {
       out.push({ type: 'zh-variant', message: `Simplified characters in a Traditional Chinese deck: ${simp.slice(0, 12).join('')}` });
     }
-    const terms = MAINLAND_TERMS.filter(([m]) => text.includes(m));
+    // A Taiwan term can contain the mainland one (演算法 ⊃ 算法): only count it outside the Taiwan word.
+    const terms = MAINLAND_TERMS.filter(([m, tw]) => text.split(tw).some((part) => part.includes(m)));
     if (terms.length) {
       out.push({
         type: 'zh-term',

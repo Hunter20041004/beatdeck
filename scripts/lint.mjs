@@ -1007,6 +1007,7 @@ async function main() {
           lintAllow: Array.isArray(meta.lintAllow) ? meta.lintAllow : [],
           spine: meta.spine || null,
           brand: meta.brand || null,
+          kits: api.kits || {},
         };
       });
 
@@ -1222,7 +1223,8 @@ async function main() {
           if (!prev || !cur) continue;
           const t = apiInfo.beats[i].transition;
           const type = typeof t === 'string' ? t : t && t.type;
-          if (type === 'match' || type === 'camera' || carried.has(i)) continue;
+          // A dive flies into one point and out on the next page: nothing holds still through it by design.
+          if (type === 'match' || type === 'camera' || carried.has(i) || (apiInfo.kits || {})[type] === 'dive') continue;
           for (const a of cur.anchors) {
             const b = prev.anchors.find((x) => x.key === a.key);
             if (!b) continue;

@@ -803,7 +803,14 @@
     const ms = spec.ms || (type === "camera" ? parseFloat(getComputedStyle(stage).getPropertyValue("--cam-ms")) || 900 : 640);
     const easing = cssEase(spec.ease || (type === "fade" || type === "blur" ? "inOut" : "inOut"));
     const o = { duration: ms, easing, fill: "both" };
-    const run = (el, kf, opts = o) => { const a = el.animate(kf, { ...opts, id: "bd-change" }); running.push(a); return a; };
+    // run(el, keyframes, opts?): the change's own timing by default; opts may override it in WAAPI terms
+    // ({ duration, delay, easing }) or in the helpers' terms ({ ms, delay, ease: "out" }).
+    const run = (el, kf, opts = {}) => {
+      const t = { ...o, ...opts };
+      if (opts.ms !== undefined) { t.duration = opts.ms; delete t.ms; }
+      if (opts.ease !== undefined) { t.easing = cssEase(opts.ease); delete t.ease; }
+      const a = el.animate(kf, { ...t, id: "bd-change" }); running.push(a); return a;
+    };
     leaving = fromEl;
     fromEl.classList.add("is-leaving");
     const top = (el) => { if (el === fromEl) fromEl.classList.add("on-top"); };
@@ -984,6 +991,7 @@
     meta: { ...META },
     bridges: Object.keys(MOTION.bridges || {}),
     relations: { ...(MOTION.relations || {}) },
+    kits: Object.fromEntries(Object.entries(MOTION.bridges || {}).map(([k, v]) => [k, v && v.kit ? v.kit : null])),
     list: () => BEATS.map((b, index) => ({
       index, id: b.id, chapter: b.chapter, speaker: b.speaker, say: b.say || "",
       duration: b.duration, note: b.note, pdfSkip: Boolean(b.pdfSkip),
