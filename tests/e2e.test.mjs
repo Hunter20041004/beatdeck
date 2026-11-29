@@ -872,7 +872,7 @@ async function runTests() {
     const fadePath = path.join(tmpDir, 'bridge', 'deck.html');
     assert.equal(runNode('scripts/new-deck.mjs', [fadePath, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
     const fades = JSON.parse(runNode('scripts/lint.mjs', [fadePath, '--json']).stdout);
-    assert.ok(fades.warnings.some((w) => w.type === 'transition-monotone'), 'an all-dip deck must get transition-monotone');
+    assert.ok(fades.warnings.some((w) => w.type === 'transition-monotone'), 'an all-cut deck must get transition-monotone');
     let bridgeSrc = fs.readFileSync(fadePath, 'utf8');
     bridgeSrc = bridgeSrc
       .replace('    bridges: {},', `    bridges: {
@@ -886,11 +886,12 @@ async function runTests() {
         return run(to, { clipPath: [reverse ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)", "inset(0 0 0 0)"] });
       },
     },`)
+      .replace('{ id: "b",', '{ id: "b", transition: "match",')
       .replace('{ id: "c",', '{ id: "c", transition: { type: "spine", ms: 3000 },')
       .replace('{ id: "e",', '{ id: "e", transition: "spine",');
     fs.writeFileSync(fadePath, bridgeSrc, 'utf8');
     const bridged = JSON.parse(runNode('scripts/lint.mjs', [fadePath, '--json']).stdout);
-    assert.ok(!bridged.warnings.some((w) => w.type === 'transition-monotone'), 'a bridge must clear transition-monotone');
+    assert.ok(!bridged.warnings.some((w) => w.type === 'transition-monotone'), 'designed changes on most beat changes must clear transition-monotone');
     assert.ok(!bridged.warnings.some((w) => w.type === 'transition-variety'), 'bridges must not count as showy stock changes');
     assert.ok(!bridged.errors.some((f) => /runtime|console|page/i.test(`${f.type} ${f.message}`)), `bridge must not throw: ${JSON.stringify(bridged.errors)}`);
     const bridgeBrowser = await launchBrowser();
@@ -1008,6 +1009,80 @@ async function runTests() {
     assert.match(spineScript.stdout, /\| 02 · 衝堂 \| but：計畫在一門課上斷掉 \| 一門課額滿，整份課表就垮了。 \| 2 \|/, 'the script must print each section with its beat count (a chapterless beat continues the section)');
     assert.ok(spineScript.stdout.indexOf('## Story Spine') < spineScript.stdout.indexOf('## Script'), 'the spine comes before the script');
     console.log('   v1.10 checks passed.');
+
+    // 18) v1.12: designed beat changes, short headlines, steady edges, the kit, real-speed recording
+    console.log('18) Checking v1.12 headlines, edges, anchors, fades, relations, kit and realtime...');
+    const v112 = (name, { edit = (x) => x, lint = true } = {}) => {
+      const file = path.join(tmpDir, 'v112', name, 'deck.html');
+      assert.equal(runNode('scripts/new-deck.mjs', [file, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
+      const src = edit(fs.readFileSync(file, 'utf8'));
+      fs.writeFileSync(file, src, 'utf8');
+      return lint ? { file, warnings: JSON.parse(runNode('scripts/lint.mjs', [file, '--json']).stdout).warnings } : { file };
+    };
+    const inScene = (src, id, html) => src.replace(new RegExp(`(<section class="scene" data-beat="${id}"[^>]*>)`), `$1${html}`);
+    const big = (left, text) => `<h2 style="position:absolute;left:${left}px;top:300px;width:1100px;margin:0;font-size:120px;line-height:1.1;text-align:left">${text}</h2>`;
+    let r = v112('long-headline', { edit: (x) => inScene(x, 'a', big(140, '這是一個非常冗長而且像人工智慧寫出來的標題句子')) });
+    assert.ok(r.warnings.some((x) => x.type === 'headline-length' && x.beat.startsWith('beat 1')), `a 23-character headline must be flagged (${JSON.stringify(r.warnings.map((x) => x.type))})`);
+    assert.ok(!r.warnings.some((x) => x.type === 'headline-length' && !x.beat.startsWith('beat 1')), 'short placeholder titles must pass headline-length');
+    r = v112('drift', { edit: (x) => inScene(inScene(x, 'a', big(140, '先看問題')), 'b', big(164, '再看解法')) });
+    assert.ok(r.warnings.some((x) => x.type === 'edge-drift' && /140px/.test(x.message) && /164px/.test(x.message)), `headlines at 140px and 164px must be flagged (${JSON.stringify(r.warnings.filter((x) => x.type === 'edge-drift'))})`);
+    r = v112('same-edge', { edit: (x) => inScene(inScene(x, 'a', big(140, '先看問題')), 'b', big(140, '再看解法')) });
+    assert.ok(!r.warnings.some((x) => x.type === 'edge-drift'), 'headlines on one margin must pass edge-drift');
+    const dot = (left) => `<div data-protagonist style="position:absolute;left:${left}px;top:700px;width:160px;height:160px;border-radius:50%;background:#6f86b4"></div>`;
+    r = v112('jump', { edit: (x) => inScene(inScene(inScene(x, 'a', dot(1500)), 'b', dot(1540)), 'c', dot(1540)) });
+    assert.ok(r.warnings.some((x) => x.type === 'anchor-jump' && x.beat.startsWith('beat 2')), `a protagonist hopping 40px must be flagged (${JSON.stringify(r.warnings.map((x) => x.type))})`);
+    assert.ok(!r.warnings.some((x) => x.type === 'anchor-jump' && x.beat.startsWith('beat 3')), 'a protagonist that holds still must pass');
+    const allFade = (x) => ['b', 'c', 'd', 'e', 'f'].reduce((acc, id) => acc.replace(`{ id: "${id}",`, `{ id: "${id}", transition: "fade",`), x);
+    r = v112('fades', { edit: allFade });
+    assert.ok(r.warnings.some((x) => x.type === 'transition-fade') && r.warnings.some((x) => x.type === 'transition-monotone'), `an all-fade deck must get transition-fade and transition-monotone (${JSON.stringify(r.warnings.map((x) => x.type))})`);
+    const chapters = (x, list) => ['a', 'b', 'c', 'd', 'e', 'f'].reduce((acc, id, k) => acc.replace(new RegExp(`(\\{ id: "${id}", chapter: )"[^"]*"`), `$1"${list[k]}"`), x);
+    const kitDeck = (x) => chapters(x, ['01', '01', '01', '02', '02', '02'])
+      .replace('    bridges: {},', '    bridges: { ink: { kit: "brush" }, deal: { kit: "card" }, open: { kit: "dive" } },')
+      .replace('    relations: {},', '    relations: { ink: "new chapter", deal: "next page in the same chapter", open: "a closer look" },')
+      .replace('{ id: "b",', '{ id: "b", transition: "deal",')
+      .replace('{ id: "c",', '{ id: "c", transition: "open",')
+      .replace('{ id: "d",', '{ id: "d", transition: "ink",')
+      .replace('{ id: "e",', '{ id: "e", transition: "deal",')
+      .replace('{ id: "f",', '{ id: "f", transition: "deal",')
+      .replace(/(<section class="scene" data-beat="b"[^>]*>)/, '$1<div data-dive style="position:absolute;left:900px;top:500px;width:120px;height:80px;background:#c33"></div>');
+    r = v112('kit', { edit: kitDeck });
+    const kitTypes = r.warnings.map((x) => x.type).filter((t) => /^transition-/.test(t));
+    assert.deepEqual(kitTypes, [], `a deck whose kit bridges carry declared relations must pass every transition check (${kitTypes.join(', ')})`);
+    const kitFile = r.file;
+    r = v112('wrong-relation', { edit: (x) => kitDeck(x).replace('{ id: "c", transition: "open",', '{ id: "c", transition: "ink",') });
+    assert.ok(r.warnings.some((x) => x.type === 'transition-relation' && /beat 3/.test(x.message)), `a chapter change inside a chapter must be flagged (${JSON.stringify(r.warnings.map((x) => x.type))})`);
+    const kitBrowser = await launchBrowser();
+    try {
+      const page = await (await kitBrowser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+      await page.goto(pathToFileURL(kitFile).href);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      assert.deepEqual((await page.evaluate(() => window.__beatdeck.bridges)).sort(), ['deal', 'ink', 'open']);
+      assert.equal(await page.evaluate(() => window.__beatdeck.relations.ink), 'new chapter');
+      for (const i of [1, 2, 3, 2, 1]) {
+        await page.evaluate((n) => window.__beatdeck.goTo(n), i);
+        await page.waitForTimeout(250);
+        assert.ok(await page.evaluate(() => Boolean(document.querySelector('#stage > .bd-bridge'))) || i === 2, `kit bridge into beat ${i + 1} must draw in a bridge layer`);
+        await page.waitForFunction(() => !document.querySelector('.bd-bridge'), null, { timeout: 5000 });
+        assert.equal(await page.evaluate(() => window.__beatdeck.current()), i);
+      }
+      assert.deepEqual(errors, [], 'kit bridges must run without page errors, forward and back');
+    } finally {
+      await kitBrowser.close();
+    }
+    const rtDir = path.join(tmpDir, 'v112', 'realtime');
+    const rt = runNode('scripts/realtime.mjs', [kitFile, '--beats', '2-3', '--back', '--hold', '900', '--out', rtDir]);
+    assert.equal(rt.status, 0, rt.stderr);
+    assert.match(rt.stdout, /REALTIME: 4 change\(s\) recorded/);
+    const rtReport = JSON.parse(fs.readFileSync(path.join(rtDir, 'realtime.json'), 'utf8'));
+    assert.ok(rtReport.length === 4 && rtReport.every((x) => fs.existsSync(x.sheet) && x.frames.length >= 8 && x.changeMs > 0), 'realtime must write one sheet with frames per change, forward and back');
+    assert.deepEqual(rtReport.map((x) => `${x.from}-${x.to}`), ['1-2', '2-3', '3-2', '2-1']);
+    const longTalk = v112('target', { lint: false, edit: (x) => x.replace('speechRate: 3.6,', 'speechRate: 3.6, targetMinutes: 20,') });
+    const lenScript = runNode('scripts/script-export.mjs', [longTalk.file]);
+    assert.equal(lenScript.status, 0, lenScript.stderr);
+    assert.match(lenScript.stderr, /WARN \(length\).*20 min slot/, 'a 20-minute slot filled with a few seconds of talk must be flagged');
+    console.log('   v1.12 checks passed.');
 
     console.log('ALL E2E TESTS PASSED');
   } finally {

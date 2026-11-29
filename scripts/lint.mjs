@@ -432,11 +432,33 @@ async function inspectActiveBeat(page) {
       warnings.push({ type: 'bullet-stack', message: `${lis.length} visible bullet points on one beat` });
     }
     let headline = '';
+    let headlineText = '';
+    let headlineBox = null;
+    const sr = stage.getBoundingClientRect();
+    const k = sr.width / 1920 || 1;
     if (topEl) {
       let block = topEl;
       while (block.parentElement && block !== stage && getComputedStyle(block).display === 'inline') block = block.parentElement;
-      if (!allows(block, 'label-headline')) headline = (block.textContent || '').replace(/\s+/g, ' ').trim();
+      headlineText = (block.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!allows(block, 'label-headline')) headline = headlineText;
+      const br = block.getBoundingClientRect();
+      const align = getComputedStyle(block).textAlign;
+      // Only blocks set left (not centred titles) share a left edge with the rest of the deck.
+      if (!allows(block, 'edge-drift') && ['left', 'start', 'justify'].includes(align) && br.width < 1700) {
+        headlineBox = { left: Math.round((br.left - sr.left) / k), top: Math.round((br.top - sr.top) / k) };
+      }
+      if (allows(block, 'headline-length')) headlineText = '';
     }
+    // Things that recur across beats (the protagonist, data-match pairs): where each one sits on this beat.
+    const anchors = [];
+    stage.querySelectorAll('[data-protagonist], [data-match]').forEach((el) => {
+      if (!isVisibleInStage(el) || allows(el, 'anchor-jump')) return;
+      if (el.closest('.scene') && !el.closest('.scene.is-active')) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return;
+      const key = el.hasAttribute('data-protagonist') ? 'protagonist' : `match:${el.getAttribute('data-match')}`;
+      anchors.push({ key, x: Math.round((r.left - sr.left) / k), y: Math.round((r.top - sr.top) / k), w: Math.round(r.width / k) });
+    });
 
     const skeletonLeft = Array.from(stage.querySelectorAll('[data-beatdeck-skeleton]')).find((el) => isVisibleInStage(el));
     if (skeletonLeft) {
@@ -501,7 +523,7 @@ async function inspectActiveBeat(page) {
       fonts.local = Array.from(local);
     } catch (_) { /* canvas unavailable: skip */ }
 
-    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, fonts };
+    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineText, headlineBox, anchors, fonts };
   });
 }
 
@@ -673,7 +695,7 @@ const family = (t) => String(t || '').replace(/-(left|right|up|down)$/, '');
  * @param {number} total
  * @param {string[]} allow  META.lintAllow
  */
-async function checkMotion(browser, input, total, allow) {
+async function checkMotion(browser, input, total, allow, beatList = []) {
   const warnings = [];
   const context = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
   try {
@@ -823,7 +845,7 @@ async function checkMotion(browser, input, total, allow) {
       warnings.push({
         beat: 'deck',
         type: 'transition-variety',
-        message: `${loudChanges.length} of ${changes.length} beat changes are showy (${loudFamilies.join(', ')}); keep most changes to fade, cut, match or camera, and give at most two story turns a distinct change`,
+        message: `${loudChanges.length} of ${changes.length} beat changes are showy (${loudFamilies.join(', ')}); stock menu effects do not carry a story relation; build the deck's changes as MOTION.bridges from its own world (craft-and-direction §2.7)`,
       });
     }
 
@@ -855,32 +877,71 @@ async function checkMotion(browser, input, total, allow) {
       }
     }
 
-    // Designed changes repeat into a pattern quickly: the same bridge back to back, or on most changes.
+    // Beat changes are part of the design. A designed change is a bridge from the deck's own world, a
+    // match, or a cut where something visible is carried across (an object hand-off). A fade (fade, dip,
+    // blur) is what any slide tool does by default; a plain cut or a stock push/wipe/iris/zoom is not
+    // designed either (craft-and-direction §2.7).
+    const relations = await page.evaluate(() => {
+      try { return (typeof MOTION !== 'undefined' && MOTION.relations) || (window.__beatdeck && window.__beatdeck.relations) || {}; } catch (_) { return {}; }
+    });
+    const carried = new Set(kinds.map((k, i) => (k.has('carry') ? i : -1)).filter((i) => i > 0));
+    const FADES = new Set(['fade', 'dip', 'blur', 'crossfade']);
+    const kindOf = (t, i) => {
+      if (bridges.has(t) || t === 'match') return 'designed';
+      if (t === 'cut' && carried.has(i)) return 'designed';
+      if (FADES.has(family(t))) return 'fade';
+      return 'stock';
+    };
+    const changeKinds = transitions.map((t, i) => (i === 0 || typeof t !== 'string' || t === '' ? null : kindOf(t, i)));
+    const fadeBeats = changeKinds.map((k, i) => (k === 'fade' ? i : -1)).filter((i) => i > 0);
+    if (!skip('transition-fade') && fadeBeats.length > 1) {
+      warnings.push({
+        beat: 'deck',
+        type: 'transition-fade',
+        message: `${fadeBeats.length} beat changes fade one page into the next (beats ${list(fadeBeats)}); a fade is a slide tool's default, not a design. Give each story relation a change from the deck's own world (MOTION.bridges with MOTION.relations, craft-and-direction §2.7), or hand an object across with match / carry`,
+      });
+    }
+    const counted = changeKinds.filter(Boolean);
+    const designedN = counted.filter((k) => k === 'designed').length;
+    if (!skip('transition-monotone') && counted.length >= 4 && designedN < counted.length / 2) {
+      warnings.push({
+        beat: 'deck',
+        type: 'transition-monotone',
+        message: `${designedN} of ${counted.length} beat changes are designed; the rest are fades, plain cuts or stock moves a slide tool's transition menu has (camera pans, push, wipe, iris, zoom). Map each story relation the deck has (new chapter, next page, a closer look, time passes) to one change built from the subject's own physics (MOTION.bridges + MOTION.relations, craft-and-direction §2.7)`,
+      });
+    }
+
+    // Designed changes repeat into a pattern quickly. A bridge declared in MOTION.relations is a system
+    // (one relation, one change), so repeating it is the point; instead it must land on its relation.
     const visibleChanges = changes.filter((t) => t !== 'cut');
     if (!skip('transition-repeat')) {
       const counts = new Map();
-      visibleChanges.forEach((t) => { if (bridges.has(t)) counts.set(t, (counts.get(t) || 0) + 1); });
+      visibleChanges.forEach((t) => { if (bridges.has(t) && !relations[t]) counts.set(t, (counts.get(t) || 0) + 1); });
       const limit = Math.max(2, Math.ceil(visibleChanges.length / 3));
       const over = [...counts].filter(([, n]) => n > limit).map(([t, n]) => `${t} ×${n}`);
-      const twice = visibleChanges.some((t, k) => k > 0 && bridges.has(t) && visibleChanges[k - 1] === t);
+      const twice = visibleChanges.some((t, k) => k > 0 && bridges.has(t) && !relations[t] && visibleChanges[k - 1] === t);
       if (over.length || twice) {
         warnings.push({
           beat: 'deck',
           type: 'transition-repeat',
-          message: `${over.length ? `a designed change is used on most beat changes (${over.join(', ')}; at most ${limit} of ${visibleChanges.length})` : 'the same designed change plays twice in a row'}; give each story relation its own change from the deck's world and protagonist (craft-and-direction §2.7)`,
+          message: `${over.length ? `a designed change is used on most beat changes (${over.join(', ')}; at most ${limit} of ${visibleChanges.length})` : 'the same designed change plays twice in a row'}; give each story relation its own change and declare it in MOTION.relations (craft-and-direction §2.7)`,
         });
       }
     }
-
-    // A deck whose every visible change is a fade reads like a slide tool's default. A deck that already
-    // spends a bridge, a match, a camera move or a showy change at a turn is fine.
-    const visible = changes.filter((t) => t !== 'cut');
-    if (!skip('transition-monotone') && visible.length >= 4 && visible.every((t) => t === 'fade' || t === 'dip')) {
-      warnings.push({
-        beat: 'deck',
-        type: 'transition-monotone',
-        message: `all ${visible.length} visible beat changes are fades; design one bridge from the deck's own visual signature (MOTION.bridges, craft-and-direction §2.7) and use it where each chapter starts, or use match / camera where two beats share an object`,
-      });
+    if (!skip('transition-relation') && Object.keys(relations).length && beatList.length === total) {
+      // "new chapter", "next section", 「新章節」; never "next page in the same chapter".
+      const isChapterRel = (rel) => !/same|同一|同章/i.test(rel) && /\b(new|next|change of|opens? a)\s+(chapter|section)\b|^\s*(chapter|section)\s*$|新章|下一章|換章|新段落|新的章/i.test(rel);
+      const chapterBridges = Object.entries(relations).filter(([, rel]) => isChapterRel(String(rel))).map(([n]) => n);
+      const wrong = [];
+      for (let i = 1; i < total; i += 1) {
+        const newChapter = (beatList[i].chapter || '') !== (beatList[i - 1].chapter || '');
+        const t = transitions[i];
+        if (chapterBridges.includes(t) && !newChapter) wrong.push(`beat ${i + 1} plays the chapter change "${t}" inside a chapter`);
+        else if (newChapter && chapterBridges.length && !chapterBridges.includes(t) && i > 1) wrong.push(`beat ${i + 1} opens a new chapter with "${t || 'cut'}"`);
+      }
+      if (wrong.length) {
+        warnings.push({ beat: 'deck', type: 'transition-relation', message: `${wrong.slice(0, 3).join('; ')}; a change declared for a relation in MOTION.relations should play exactly where that relation happens, so the audience learns what it means` });
+      }
     }
 
     // Hand-written decks may not call the helpers: any non-trivial property (a drawn stroke, a clip, a
@@ -895,6 +956,7 @@ async function checkMotion(browser, input, total, allow) {
         message: 'no beat has a signature moment; quiet is right for most beats, but give the moment the story turns one gesture of its own (a drawn line, a match cut, a focus pull)',
       });
     }
+    warnings.carried = carried;
   } finally {
     await context.close().catch(() => {});
   }
@@ -940,10 +1002,11 @@ async function main() {
         const meta = api.meta || {};
         return {
           version: api.version,
-          beats: api.list(),
+          beats: api.list().map((b, i) => ({ ...b, transition: b.transition !== undefined ? b.transition : (typeof BEATS !== 'undefined' && BEATS[i] ? BEATS[i].transition : undefined) })),
           lang: meta.lang || document.documentElement.lang || '',
           lintAllow: Array.isArray(meta.lintAllow) ? meta.lintAllow : [],
           spine: meta.spine || null,
+          brand: meta.brand || null,
         };
       });
 
@@ -961,6 +1024,7 @@ async function main() {
       const lang = apiInfo.lang;
       const sayAllowed = (type) => apiInfo.lintAllow.includes(type);
       const deckTally = { contrast: [], emDash: 0, exclaim: 0, slogans: [], headlines: 0 };
+      const perBeat = []; // { headlineBox, anchors } for the cross-beat consistency checks
 
       for (let i = 0; i < total; i += 1) {
         const beat = apiInfo.beats[i];
@@ -996,8 +1060,26 @@ async function main() {
         for (const issue of inspected.issues) {
           failures.push({ beat: currentBeatLabel, ...issue });
         }
+        // An existing brand (META.brand) brings its own materials; composition is still checked.
+        const BRAND_MATERIALS = new Set(['ai-gradient', 'gradient-text', 'glassmorphism']);
         for (const w of inspected.warnings) {
+          if (apiInfo.brand && BRAND_MATERIALS.has(w.type)) continue;
           warnings.push({ beat: currentBeatLabel, ...w });
+        }
+        perBeat[i] = { headlineBox: inspected.headlineBox, anchors: inspected.anchors || [] };
+        // Headlines are short and strong: a noun phrase or a claim of a few words; the sentence goes in `say`.
+        if (inspected.headlineText && !sayAllowed('headline-length')) {
+          const cjk = (inspected.headlineText.match(/[㐀-鿿]/g) || []).length;
+          const words = inspected.headlineText.replace(/[㐀-鿿]/g, ' ').split(/\s+/).filter((x) => /[A-Za-z]/.test(x)).length;
+          const longCjk = cjk > 14;
+          const longLatin = cjk < 4 && words > 10;
+          if (longCjk || longLatin) {
+            warnings.push({
+              beat: currentBeatLabel,
+              type: 'headline-length',
+              message: `Headline "${inspected.headlineText}" runs ${longCjk ? `${cjk} characters` : `${words} words`}; keep it to a noun phrase or a short claim (about ${longCjk ? '2–14 characters' : '2–8 words'}) and move the sentence into the narration`,
+            });
+          }
         }
         for (const ch of inspected.fonts?.missing || []) fontMissing.add(ch);
         for (const f of inspected.fonts?.local || []) fontLocal.add(f);
@@ -1079,8 +1161,22 @@ async function main() {
         warnings.push({
           beat: 'deck',
           type: 'slogan-cadence',
-          message: `${deckTally.slogans.length} of ${deckTally.headlines} headlines use the same punchy two-beat slogan rhythm (beats ${deckTally.slogans.join(', ')}); write plain headlines that say what happens`,
+          message: `${deckTally.slogans.length} of ${deckTally.headlines} headlines use the same clipped slogan cadence closed with a full stop (beats ${deckTally.slogans.join(', ')}); keep headlines short, but as a noun phrase or a plain claim rather than an advertising couplet`,
         });
+      }
+      // Left edges that almost match (130 here, 160 there) read as a wobble when the pages change.
+      if (!sayAllowed('edge-drift')) {
+        const edges = perBeat.map((b, i) => (b && b.headlineBox ? { i, left: b.headlineBox.left } : null)).filter(Boolean);
+        const near = [];
+        for (let a = 0; a < edges.length; a += 1) {
+          for (let b = a + 1; b < edges.length; b += 1) {
+            const d = Math.abs(edges[a].left - edges[b].left);
+            if (d >= 6 && d <= 48) near.push(`beat ${edges[a].i + 1} at ${edges[a].left}px vs beat ${edges[b].i + 1} at ${edges[b].left}px`);
+          }
+        }
+        if (near.length) {
+          warnings.push({ beat: 'deck', type: 'edge-drift', message: `left-aligned headlines almost share an edge but not quite (${near.slice(0, 3).join('; ')}${near.length > 3 ? '; …' : ''}); put every left-aligned headline on one margin so pages do not wobble when they change` });
+        }
       }
       const dashLimit = Math.max(1, Math.floor(total / 4));
       if (deckTally.emDash > dashLimit) {
@@ -1112,8 +1208,31 @@ async function main() {
         failures.push({ beat: 'deck', ...issue });
       }
 
+      let carried = new Set();
       if (flags.motion !== false) {
-        warnings.push(...(await checkMotion(page.context().browser(), input, total, apiInfo.lintAllow)));
+        const motion = await checkMotion(page.context().browser(), input, total, apiInfo.lintAllow, apiInfo.beats);
+        carried = motion.carried || carried;
+        warnings.push(...motion);
+      }
+      // Something that stays on stage across a beat change (the protagonist, a data-match pair) should not
+      // hop a few pixels: either it stays put, or it travels on purpose (match, camera, carry).
+      if (!sayAllowed('anchor-jump')) {
+        for (let i = 1; i < total; i += 1) {
+          const prev = perBeat[i - 1], cur = perBeat[i];
+          if (!prev || !cur) continue;
+          const t = apiInfo.beats[i].transition;
+          const type = typeof t === 'string' ? t : t && t.type;
+          if (type === 'match' || type === 'camera' || carried.has(i)) continue;
+          for (const a of cur.anchors) {
+            const b = prev.anchors.find((x) => x.key === a.key);
+            if (!b) continue;
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d >= 8 && d <= 160 && Math.abs(a.w - b.w) <= Math.max(12, b.w * 0.15)) {
+              warnings.push({ beat: `beat ${i + 1}/${total}${apiInfo.beats[i].id ? ` (${apiInfo.beats[i].id})` : ''}`, type: 'anchor-jump', message: `${a.key === 'protagonist' ? 'the protagonist' : a.key} sits ${Math.round(d)}px away from where it was on the previous beat; keep it in the same place so it holds still through the change, or move it on purpose (match, carry)` });
+              break;
+            }
+          }
+        }
       }
 
       if (fontMissing.size) {

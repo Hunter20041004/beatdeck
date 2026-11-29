@@ -146,36 +146,45 @@
   };
 
   // ============ DESIGN: motion register (replace with the chosen register) ============
-  // Pick the register from what the talk is for (pitch, research, product, story, teaching) and let
-  // the content decide each beat: most beats stay quiet (rise, unveil, fade); one or two moments where
-  // the story turns get the signature move. See references/craft-and-direction.md §2.
+  // Pick the register from what the talk is for (pitch, research, product, story, teaching). Inside a beat
+  // most things stay quiet (rise, unveil, focus); the beat changes are where the deck shows its design.
+  // See references/craft-and-direction.md §2.7.
   const MOTION = {
-    // Default beat change. Override per beat with `transition: "wipe-left"` or
-    // { type: "iris", ms: 700, origin: "#lens" | { x: 960, y: 540 }, ease: "inOut" }.
-    // Types: cut, fade, dip (fade through the background), push-<dir>, cover-<dir>, reveal-<dir>, wipe-<dir>, iris, zoom, blur, match, camera
+    // Default beat change. A fade or dip is what any slide tool does by default, and so are camera pans,
+    // push, wipe, iris and zoom: none of them is a design (lint: transition-fade, transition-monotone).
+    // Map each story relation the deck has to one change built from the subject's own world (bridges
+    // below, declared in `relations`), and leave `cut` only where an object is handed across (carry, match).
+    // Per beat: `transition: "chapter"` or { type: "chapter", ms: 1300 }.
+    // Stock types: cut, fade, dip, push-<dir>, cover-<dir>, reveal-<dir>, wipe-<dir>, iris, zoom, blur, match, camera
     // (<dir> = left | right | up | down; going back plays the same change in reverse).
-    // Premium by default: most beats change with a quiet dip (the old beat fades out, then the new one
-    // fades in, so two layouts never overlap). Spend anything louder on the one or two moments the story
-    // turns (see references/craft-and-direction.md §2).
-    transition: { type: "dip", ms: 720 },
-    // Bridges: this deck's own beat changes, designed from its world and its protagonist (craft-and-direction §2.7).
-    // Build two to four, each for a story relation the deck has (time passes, the protagonist acts, a new
-    // chapter, a closer look); never play the same one twice in a row. Use one by name:
-    // `transition: "spine"` or { type: "spine", ms: 900 }. Each function plays the change and returns the
-    // Animation that ends it. ctx = { from, to, layer, ms, ease, reverse, dir, origin, run, W, H }:
-    //   layer: an empty full-stage <div> above both scenes for drawing the motif (removed when the change ends)
-    //   run(el, keyframes, opts?): el.animate with the change's timing; cancelled if the viewer clicks on.
-    // Example ("time passes" in a timetable deck): a now-line sweeps across; the next beat is
-    // already behind it and the old one only ahead of it, so the two never overlap.
-    //   spine: ({ from, to, layer, run, reverse }) => {
-    //     const bar = document.createElement("div");
-    //     bar.style.cssText = "position:absolute;top:0;bottom:0;width:14px;background:var(--accent)";
-    //     layer.append(bar);
-    //     run(bar, { left: reverse ? ["1920px", "-14px"] : ["-14px", "1920px"] });
-    //     run(from, { clipPath: ["inset(0 0 0 0)", reverse ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)"] });
-    //     return run(to, { clipPath: [reverse ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)", "inset(0 0 0 0)"] });
-    //   },
+    transition: { type: "cut" },
+    // Bridges: this deck's own beat changes, one per story relation (craft-and-direction §2.7). Two forms:
+    //  1. A kit mechanism skinned with the deck's world (proven at real speed, see BRIDGE_KIT in the runtime):
+    //       chapter: { kit: "brush", strokes: [["M -300 420 C 300 120, 900 40, 1500 -260", 720, 0, 0.5], …] },
+    //       next:    { kit: "card", radius: 48 },
+    //       detail:  { kit: "dive" },            // flies into the old page's [data-dive] point
+    //  2. Your own function. It plays the change and returns the Animation that ends it.
+    //     ctx = { from, to, layer, ms, ease, reverse, dir, origin, run, W, H }:
+    //       layer: an empty full-stage <div> above both scenes for drawing the motif (removed when the change ends)
+    //       run(el, keyframes, opts?): el.animate with the change's timing; cancelled if the viewer clicks on.
+    //     Example ("time passes" in a timetable deck): a now-line sweeps across; the next beat is already
+    //     behind it and the old one only ahead of it, so the two never overlap.
+    //       spine: ({ from, to, layer, run, reverse }) => {
+    //         const bar = document.createElement("div");
+    //         bar.style.cssText = "position:absolute;top:0;bottom:0;width:14px;background:var(--accent)";
+    //         layer.append(bar);
+    //         run(bar, { left: reverse ? ["1920px", "-14px"] : ["-14px", "1920px"] });
+    //         run(from, { clipPath: ["inset(0 0 0 0)", reverse ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)"] });
+    //         return run(to, { clipPath: [reverse ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)", "inset(0 0 0 0)"] });
+    //       },
+    // Before using a bridge across the deck, record it at real speed (realtime.mjs) and show the deck maker.
+    // UI that stays on stage across several beats lives outside the scenes with [data-persist]; the kit's
+    // card and dive move it with the pages instead of leaving it hanging.
     bridges: {},
+    // What each bridge means, e.g. { chapter: "new chapter", next: "next page in the same chapter",
+    // detail: "a closer look" }. A declared bridge may repeat (it is a system); lint checks it lands on its
+    // relation: a "chapter" bridge exactly where BEATS' chapter changes.
+    relations: {},
     // Named easings, usable as `ease: "out"` in every helper. Long, soft decelerations read as expensive;
     // `snap` overshoots and is an accent, not a default.
     ease: {
@@ -647,6 +656,114 @@
     draw, followPath, morph, cursor, ambient, countUp, typewriter, isStill, isVideo,
   };
 
+  // ---- bridge kit: three proven beat-change mechanisms a deck skins with its own world ----
+  // Use one as a bridge: MOTION.bridges = { chapter: { kit: "brush", strokes: [...] }, next: { kit: "card" },
+  // detail: { kit: "dive" } } and say what each one means in MOTION.relations. They are mechanisms, not
+  // looks: give the brush the subject's own stroke (a logo's ribbon, ink, a highlighter), the card the
+  // subject's own surface, the dive a real point to enter (data-dive). Each one already avoids the flaws
+  // that real-speed recordings showed: hard mask edges slicing text in half, a flat full-screen colour mid
+  // zoom, an empty page while the next one is still arriving, and UI that stays on stage across pages
+  // ([data-persist]) hanging in mid-air while the pages move under it.
+  function stageBackground() {
+    const before = getComputedStyle(stage, "::before").backgroundImage;
+    const own = getComputedStyle(stage);
+    const body = getComputedStyle(document.body);
+    const colour = own.backgroundColor !== "rgba(0, 0, 0, 0)" ? own.backgroundColor : body.backgroundColor;
+    const images = [before, own.backgroundImage].filter((v) => v && v !== "none");
+    return images.concat(colour || "#fff").join(", ");
+  }
+  function persistents() {
+    return Array.from(stage.querySelectorAll("[data-persist]")).filter((el) => !el.closest(".scene") && getComputedStyle(el).opacity > 0.5);
+  }
+  function solidify(els, bg, extra = "") {
+    const saved = els.map((el) => [el, el.style.background, el.style.outline]);
+    els.forEach((el) => { el.style.background = bg; if (extra) el.style.outline = extra; });
+    return () => saved.forEach(([el, b, o]) => { el.style.background = b; el.style.outline = o; });
+  }
+  const BRIDGE_KIT = {
+    // A new chapter is painted over the old one with broad strokes. The mask edge is feathered and the old
+    // page recedes (blur, slight scale) under it, so the edge never cuts crisp letters in half.
+    brush: (cfg) => ({ from, to, run, W, H }) => {
+      const ms = cfg.ms || 1300;
+      const strokes = cfg.strokes || [
+        ["M -300 420 C 300 120, 900 40, 1500 -260", 720, 0, 0.5],
+        ["M -200 1180 C 500 760, 1300 420, 2200 -60", 760, 0.14, 0.52],
+        ["M 500 1400 C 1100 1080, 1700 820, 2300 560", 760, 0.28, 0.52],
+      ];
+      const soft = cfg.soft === undefined ? 36 : cfg.soft;
+      const paths = strokes.map(([d, w, b, dur]) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" from="1" to="0" begin="${(b * ms) / 1000}s" dur="${(dur * ms) / 1000}s" fill="freeze" calcMode="spline" keySplines="0.5 0 0.25 1" keyTimes="0;1"/></path>`).join("");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><!--${Date.now()}--><defs><filter id="s" filterUnits="userSpaceOnUse" x="-600" y="-600" width="${W + 1200}" height="${H + 1200}"><feGaussianBlur stdDeviation="${soft}"/></filter></defs><g filter="url(#s)">${paths}</g></svg>`;
+      const url = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+      const restore = solidify([to], cfg.background || stageBackground());
+      to.style.webkitMaskImage = to.style.maskImage = url;
+      to.style.webkitMaskSize = to.style.maskSize = "100% 100%";
+      const clean = () => { restore(); ["webkitMaskImage", "maskImage", "webkitMaskSize", "maskSize"].forEach((k) => { to.style[k] = ""; }); };
+      if (cfg.recede !== false) run(from, [{ filter: "blur(0px)", transform: "none", opacity: 1 }, { filter: "blur(14px)", transform: "scale(0.96)", opacity: 0.4 }], { duration: ms * 0.45, easing: "cubic-bezier(0.3,0,0.2,1)", fill: "both" });
+      const a = run(to, { transform: ["none", "none"] }, { duration: ms, fill: "both" });
+      a.addEventListener("finish", clean); a.addEventListener("cancel", clean);
+      return a;
+    },
+    // The next page in the same chapter: this page shrinks into a card and slides away while the next card
+    // slides in and opens to full stage. Going back slides the other way. Persistent UI shrinks with it.
+    card: (cfg) => ({ from, to, run, reverse }) => {
+      const ms = cfg.ms || 1400, D = reverse ? -1 : 1, k = cfg.scale || 0.82;
+      const look = { borderRadius: `${cfg.radius || 48}px`, boxShadow: cfg.shadow || "0 40px 90px rgba(11,31,58,.18), inset 0 1px 0 rgba(255,255,255,.9)" };
+      const restore = solidify([from, to], cfg.background || stageBackground(), cfg.edge || "1px solid rgba(255,255,255,.7)");
+      const o = { duration: ms, easing: "cubic-bezier(0.65,0,0.35,1)", fill: "both" };
+      from.classList.add("on-top");
+      run(from, [{ transform: "none", borderRadius: "0px", boxShadow: "none" }, { transform: `scale(${k})`, ...look, offset: 0.35 }, { transform: `translateX(${-118 * D}%) scale(${k})`, ...look }], o);
+      const a = run(to, [{ transform: `translateX(${118 * D}%) scale(${k})`, ...look }, { transform: `translateX(0) scale(${k})`, ...look, offset: 0.68 }, { transform: "none", borderRadius: "0px", boxShadow: "none" }], o);
+      persistents().forEach((el) => { el.style.transformOrigin = "960px 540px"; run(el, [{ transform: "none", opacity: 1 }, { transform: `scale(${k})`, opacity: 0, offset: 0.25 }, { transform: `scale(${k})`, opacity: 0, offset: 0.8 }, { transform: "none", opacity: 1 }], o); });
+      a.addEventListener("finish", restore); a.addEventListener("cancel", restore);
+      return a;
+    },
+    // A closer look: the camera flies into a real point of this page ([data-dive], a gap between words, one
+    // cell) and comes out on the next page. The two cross over mid-flight, so the screen never fills with
+    // one enlarged flat colour; going back flies out again.
+    dive: (cfg) => ({ from, to, run, reverse }) => {
+      const ms = cfg.ms || 1200, depth = cfg.depth || 9;
+      const outer = reverse ? to : from;
+      const x = outer.querySelector(cfg.target || "[data-dive]");
+      const o = x ? stagePoint(x) : { x: 960, y: 540 };
+      const at = `${o.x}px ${o.y}px`;
+      const outerKF = [
+        { transform: "scale(1)", filter: "blur(0px)", transformOrigin: at, opacity: 1, offset: 0 },
+        { transform: `scale(${depth * 0.35})`, filter: "blur(4px)", transformOrigin: at, opacity: 1, offset: 0.25 },
+        { transform: `scale(${depth})`, filter: "blur(14px)", transformOrigin: at, opacity: 0, offset: 0.45 },
+        { transform: `scale(${depth})`, filter: "blur(14px)", transformOrigin: at, opacity: 0, offset: 1 },
+      ];
+      const innerKF = [
+        { transform: "scale(0.35)", filter: "blur(12px)", opacity: 0, offset: 0 },
+        { transform: "scale(0.42)", filter: "blur(10px)", opacity: 0, offset: 0.25 },
+        { transform: "scale(0.7)", filter: "blur(5px)", opacity: 1, offset: 0.45 },
+        { transform: "scale(1)", filter: "blur(0px)", opacity: 1, offset: 1 },
+      ];
+      // Going back is not the same film reversed: the page you return to comes back from a moderate zoom,
+      // already recognisable, while the detail page shrinks away under it.
+      const backOuter = [
+        { transform: "scale(1.8)", filter: "blur(6px)", transformOrigin: at, opacity: 0, offset: 0 },
+        { transform: "scale(1.35)", filter: "blur(3px)", transformOrigin: at, opacity: 1, offset: 0.3 },
+        { transform: "scale(1)", filter: "blur(0px)", transformOrigin: at, opacity: 1, offset: 1 },
+      ];
+      const backInner = [
+        { transform: "scale(1)", filter: "blur(0px)", opacity: 1, offset: 0 },
+        { transform: "scale(0.6)", filter: "blur(6px)", opacity: 0, offset: 0.3 },
+        { transform: "scale(0.5)", filter: "blur(8px)", opacity: 0, offset: 1 },
+      ];
+      const opt = { duration: ms, easing: "cubic-bezier(0.6,0,0.4,1)", fill: "both" };
+      persistents().forEach((el) => run(el, [{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], { duration: ms, fill: "both" }));
+      if (!reverse) { from.classList.add("on-top"); run(from, outerKF, opt); return run(to, innerKF, opt); }
+      run(from, backInner, opt);
+      return run(to, backOuter, opt);
+    },
+  };
+  function bridgeFn(type) {
+    const b = (MOTION.bridges || {})[type];
+    if (typeof b === "function") return b;
+    if (b && typeof b === "object" && BRIDGE_KIT[b.kit]) return (b.__fn = b.__fn || BRIDGE_KIT[b.kit](b));
+    return null;
+  }
+
   // ---- beat changes: MOTION.transition, overridden per beat by beat.transition ----
   const OPPOSITE = { left: "right", right: "left", up: "down", down: "up" };
   function transitionSpec(beat, reverse) {
@@ -721,13 +838,13 @@
       main = run(toEl, { opacity: [0, 1], filter: ["blur(22px)", "blur(0px)"] });
       run(fromEl, { filter: ["blur(0px)", "blur(22px)"] });
     } else if (type === "match") main = playMatch(fromEl, toEl, o, run);
-    else if (typeof (MOTION.bridges || {})[type] === "function") {
+    else if (bridgeFn(type)) {
       bridgeLayer = document.createElement("div");
       bridgeLayer.className = "bd-bridge";
       bridgeLayer.setAttribute("aria-hidden", "true");
       bridgeLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden";
       stage.insertBefore(bridgeLayer, world.nextSibling);
-      main = MOTION.bridges[type]({ from: fromEl, to: toEl, layer: bridgeLayer, ms, ease: MOTION.ease, reverse: spec.reverse, dir: spec.dir, origin, run, W, H }) || null;
+      main = bridgeFn(type)({ from: fromEl, to: toEl, layer: bridgeLayer, ms, ease: MOTION.ease, reverse: spec.reverse, dir: spec.dir, origin, run, W, H }) || null;
       if (!main) { const ends = running.map((a) => a.effect.getComputedTiming().endTime || 0); main = running[ends.indexOf(Math.max(0, ...ends))] || null; }
       if (!main) { finishTransition(); return; }
     }
@@ -866,9 +983,11 @@
     version: "1.0",
     meta: { ...META },
     bridges: Object.keys(MOTION.bridges || {}),
+    relations: { ...(MOTION.relations || {}) },
     list: () => BEATS.map((b, index) => ({
       index, id: b.id, chapter: b.chapter, speaker: b.speaker, say: b.say || "",
       duration: b.duration, note: b.note, pdfSkip: Boolean(b.pdfSkip),
+      transition: typeof b.transition === "object" && b.transition ? b.transition.type : b.transition,
     })),
     current: () => active,
     goTo: (i) => { renderBeat(i); return active; },
