@@ -124,6 +124,28 @@ A new deck built from scratch with only these docs (a course-planner pitch with 
 
 ---
 
+## Showcase
+
+Each link opens the live deck: click the stage once, then use the arrow keys.
+
+**Made with Beatdeck**
+
+| Deck | What stays on stage |
+| :--- | :--- |
+| [Beatdeck, introduced in Traditional Chinese](https://claude.ai/artifact/7ihb5pWd7B5vUdq5aVGXUN) | One orange dot, your idea, that ends as the logo |
+| [NCCU FinTech Innovation Lab, a student club introduction](https://claude.ai/artifact/3PVPyhcDqQB24CWDDYWrhA) | A student who collects a notebook, a prototype and a project across sixteen weeks |
+| [Kaidan Rescue, a folk-horror game introduction](https://claude.ai/artifact/UdKgKK4GYyHgAjLg3HMn3X) | A flashlight beam; the real 3D game shows only where it points |
+
+**The hand-built decks the method was extracted from**
+
+| Deck | What stays on stage |
+| :--- | :--- |
+| [Relwise, a startup pitch](https://claude.ai/artifact/N1wimumXcUE94PiDfzT891) | 43 dots, one per real sign-up, going gray as the funnel drains |
+| [Earwise, a product introduction](https://claude.ai/artifact/RBaZQWzZMsakeZMtSTpW3Z) | 47 product tiles that converge on three |
+| [AI is powerful, just a little clueless (a talk for AI beginners)](https://claude.ai/artifact/Y8j8LitmuicZZVeHDy7gqk) | One character that gains a prop for each idea it learns |
+
+---
+
 ## Quick Install
 
 Clone `beatdeck`, install Playwright Chromium for the CLI tools on the target machine, and symlink the skill folder into your coding agent:

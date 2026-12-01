@@ -131,6 +131,28 @@ v1.8 的大綱確認是給簡報製作者看一頁一頁的清單，但最重要
 
 ---
 
+## 作品集
+
+每個連結都是可以直接操作的簡報：先點一下畫面，再用方向鍵換拍。
+
+**用 Beatdeck 做的**
+
+| 簡報 | 一直留在台上的東西 |
+| :--- | :--- |
+| [Beatdeck 中文介紹簡報](https://claude.ai/artifact/7ihb5pWd7B5vUdq5aVGXUN) | 一顆橘點，代表你的想法，最後變成 logo |
+| [政大金融科技創新實驗室 社團介紹](https://claude.ai/artifact/3PVPyhcDqQB24CWDDYWrhA) | 一位同學，十六週裡一路拿到筆記、原型和專案 |
+| [怪談救援 遊戲介紹](https://claude.ai/artifact/UdKgKK4GYyHgAjLg3HMn3X) | 手電筒的光圈，照到哪裡，真實的 3D 遊戲畫面才看得見 |
+
+**這套方法當初參考的手工簡報**
+
+| 簡報 | 一直留在台上的東西 |
+| :--- | :--- |
+| [Relwise 創業提案](https://claude.ai/artifact/N1wimumXcUE94PiDfzT891) | 43 個點，每個點是一位真實報名者，隨著流失一個個變灰 |
+| [Earwise 產品介紹](https://claude.ai/artifact/RBaZQWzZMsakeZMtSTpW3Z) | 47 張商品方塊，最後收斂成 3 張 |
+| [AI 超強，只是很呆萌（給 AI 新手的分享）](https://claude.ai/artifact/Y8j8LitmuicZZVeHDy7gqk) | 一個角色，每學會一件事，身上就多一個道具 |
+
+---
+
 ## 快速安裝
 
 下載 `beatdeck`、在本機安裝 Playwright Chromium，再建立符號連結到你的 AI Coding Agent 技能目錄：
