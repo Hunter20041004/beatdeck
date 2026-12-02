@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  allowLocalRoot,
   launchBrowser,
   parseCliArgs,
   resolveDeckUrl,
@@ -249,6 +250,7 @@ async function main() {
 
   try {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'beatdeck-pdf-'));
+    allowLocalRoot(tmpDir); // the print sheet and its page images live here
     browser = await launchBrowser();
     context = await browser.newContext({
       viewport: { width: 1920, height: 1080 },

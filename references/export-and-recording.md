@@ -163,6 +163,8 @@ Default `--out` when omitted: `<deckDir>/<name>-share.html` alongside the source
 
 Produces a single portable HTML file that works offline or via email/file-share:
 
+- Bundles only files inside the deck's own folder. A reference that resolves outside it (`../`, an absolute path, a symlink pointing out) stops the run with `BUNDLE FAIL: Refusing to bundle …` and writes nothing, because a share file is made to be passed on and must not carry other files from this machine. The headless tools (lint, snapshots, PDF, video) block the same references and print `BLOCKED local file outside the deck folder`. For a deck you wrote that keeps assets in a parent folder, move them next to the deck or run with `BEATDECK_ALLOW_OUTSIDE_FILES=1`.
+
 - Resolves relative `<link rel="stylesheet" href="...">`, `<script src="...">`, `<img src="...">`, `<video poster="...">`, SVG `<image href/xlink:href>`, `srcset`, and CSS `@import` / `url(...)` references (leaving `http://`, `https://`, `data:`, and `#` untouched).
 - Inlines local stylesheets and scripts and base64-encodes binary assets (`png`, `jpg`, `webp`, `svg`, `woff2`, `mp3`, etc.).
 - Verifies no unresolved local asset paths remain and errors clearly if a referenced file is missing.

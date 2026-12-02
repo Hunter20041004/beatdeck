@@ -283,6 +283,10 @@ node ./scripts/bundle-share.mjs examples/beatdeck-intro/deck.html --out /tmp/bea
 
 ---
 
+## Security
+
+A deck is a web page: opening, linting or exporting one runs its HTML and JavaScript, so treat a deck from someone you do not know like any other file from them. The tools add one boundary of their own. They read local files only from the deck's own folder, so a deck cannot pull other files from your machine into a screenshot, PDF, video or share file. If your own deck keeps assets in a parent folder, move them next to it or run the tool with `BEATDECK_ALLOW_OUTSIDE_FILES=1`. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 ## Repository Layout
 
 - `SKILL.md` — Core Agent Skill instructions and ordered workflow

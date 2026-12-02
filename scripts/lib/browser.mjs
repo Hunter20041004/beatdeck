@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const INSTALL_HINT =
@@ -85,7 +85,103 @@ export function getBrowserExecutablePath() {
  */
 export async function launchBrowser(options = {}) {
   const executablePath = getBrowserExecutablePath();
-  return chromium.launch({ headless: true, ...options, executablePath });
+  const browser = await chromium.launch({ headless: true, ...options, executablePath });
+  // Every context a tool opens gets the local-file guard, so no tool can forget it.
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (...args) => {
+    const context = await newContext(...args);
+    await guardLocalFiles(context);
+    return context;
+  };
+  return browser;
+}
+
+// ---------------------------------------------------------------------------
+// Local-file boundary
+//
+// A deck is a web page, and a deck from someone else is untrusted. Left alone,
+// it could point an <iframe>, <img> or stylesheet at any file on this machine
+// and have that file's contents end up in a screenshot, PDF, video or share
+// bundle the user then passes on. The tools therefore read local files only
+// from inside the deck's own folder (and folders a tool registers itself).
+// Set BEATDECK_ALLOW_OUTSIDE_FILES=1 to switch the boundary off for a deck
+// you wrote yourself that keeps assets in a parent folder.
+// ---------------------------------------------------------------------------
+
+const localRoots = new Set();
+const blockedSeen = new Set();
+
+function realDir(dir) {
+  const abs = path.resolve(dir);
+  try {
+    return fs.realpathSync(abs);
+  } catch {
+    return abs;
+  }
+}
+
+// Real path of a file that may not exist yet: resolve the nearest existing
+// parent (so /tmp and /private/tmp compare equal) and re-attach the rest.
+function realPathOf(abs) {
+  try {
+    return fs.realpathSync(abs);
+  } catch {
+    const parent = path.dirname(abs);
+    return parent === abs ? abs : path.join(realPathOf(parent), path.basename(abs));
+  }
+}
+
+/** True when the outside-files boundary is switched off by the user. */
+export function outsideFilesAllowed() {
+  return process.env.BEATDECK_ALLOW_OUTSIDE_FILES === '1';
+}
+
+/**
+ * Register a folder the tools may read local files from.
+ * @param {string} dir
+ */
+export function allowLocalRoot(dir) {
+  localRoots.add(realDir(dir));
+}
+
+/**
+ * Is `filePath` inside one of `roots` (after resolving symlinks)?
+ * @param {string} filePath
+ * @param {Iterable<string>} [roots]
+ */
+export function isInsideLocalRoots(filePath, roots = localRoots) {
+  const real = realPathOf(path.resolve(filePath));
+  for (const root of roots) {
+    const rel = path.relative(realDir(root), real);
+    const leaves = rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel);
+    if (!leaves) return true;
+  }
+  return false;
+}
+
+/**
+ * Abort file:// requests that leave the registered folders.
+ * @param {import('playwright').BrowserContext} context
+ */
+export async function guardLocalFiles(context) {
+  if (outsideFilesAllowed()) return;
+  await context.route(/^file:/i, async (route) => {
+    let filePath = '';
+    try {
+      filePath = fileURLToPath(route.request().url().split('#')[0].split('?')[0]);
+    } catch {
+      return route.abort('accessdenied');
+    }
+    if (isInsideLocalRoots(filePath)) return route.continue();
+    if (!blockedSeen.has(filePath)) {
+      blockedSeen.add(filePath);
+      console.error(
+        `BLOCKED local file outside the deck folder: ${filePath}\n` +
+          '  Move it next to the deck, or set BEATDECK_ALLOW_OUTSIDE_FILES=1 if you trust this deck.'
+      );
+    }
+    return route.abort('accessdenied');
+  });
 }
 
 /**
@@ -102,12 +198,14 @@ export function resolveDeckUrl(input, params = {}) {
   let url;
   if (/^(https?|file):\/\//i.test(input)) {
     url = new URL(input);
+    if (url.protocol === 'file:') allowLocalRoot(path.dirname(fileURLToPath(url)));
   } else {
     const absPath = path.resolve(input);
     if (!fs.existsSync(absPath)) {
       throw new Error(`Deck file not found: ${absPath}`);
     }
     url = new URL(pathToFileURL(absPath).href);
+    allowLocalRoot(path.dirname(absPath));
   }
 
   for (const [key, value] of Object.entries(params)) {
