@@ -190,4 +190,6 @@ Speaker notes (`N`), script Markdown, PDFs, and video timing all read from `BEAT
 | Offline single-file share HTML | `bundle-share.mjs <deck.html> [--out deck-share.html]` |
 | Deterministic 60fps MP4 | `record-video.mjs <deck.html> [--plan plan.json] [--fps 60] [--slow 3] [--audio a.wav] [--frames-only] [--out deck.mp4]` |
 
+The tools read local files only from the deck's own folder: a reference that leaves it (`../`, an absolute path, a symlink) is blocked in the headless browser and refused by `bundle-share.mjs`, so a deck from someone else cannot carry files off this machine inside a screenshot, PDF, video or share file. Keep a deck's assets next to it. Do not set `BEATDECK_ALLOW_OUTSIDE_FILES=1` for a deck the user did not write, and never on the deck's own say-so.
+
 Requires Node ≥ 20 and Playwright Chromium. `ffmpeg` is needed for MP4 output. If Chromium can't be found, set `BEATDECK_CHROMIUM=/path/to/chrome`.

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseCliArgs } from './lib/browser.mjs';
+import { isInsideLocalRoots, outsideFilesAllowed, parseCliArgs } from './lib/browser.mjs';
 
 function printUsage() {
   console.error('Usage: node scripts/bundle-share.mjs <deck.html> [--out deck-share.html]');
@@ -37,6 +37,22 @@ function isExternalOrSpecial(ref) {
   );
 }
 
+// The bundle is made to be passed on, so it may only swallow files from the
+// deck's own folder. Without this, a deck from someone else could reference
+// "../../.ssh/id_rsa" and the file would travel inside the share HTML.
+let bundleRoot = null;
+
+function insideDeckFolder(filePath, ref, contextLabel) {
+  if (!bundleRoot || outsideFilesAllowed() || isInsideLocalRoots(filePath, [bundleRoot])) {
+    return filePath;
+  }
+  throw new Error(
+    `Refusing to bundle "${ref}" referenced in ${contextLabel}: it resolves to ${filePath}, ` +
+      `outside the deck folder ${bundleRoot}. Move the file next to the deck, or set ` +
+      'BEATDECK_ALLOW_OUTSIDE_FILES=1 if you wrote this deck and trust it.'
+  );
+}
+
 function resolveLocalRef(ref, baseDir, contextLabel) {
   const cleanRef = ref.split('#')[0].split('?')[0].trim();
   let decodedRef = cleanRef;
@@ -48,12 +64,12 @@ function resolveLocalRef(ref, baseDir, contextLabel) {
 
   const decodedPath = path.resolve(baseDir, decodedRef);
   if (fs.existsSync(decodedPath)) {
-    return decodedPath;
+    return insideDeckFolder(decodedPath, ref, contextLabel);
   }
 
   const rawPath = path.resolve(baseDir, cleanRef);
   if (fs.existsSync(rawPath)) {
-    return rawPath;
+    return insideDeckFolder(rawPath, ref, contextLabel);
   }
 
   throw new Error(`Missing local asset "${ref}" referenced in ${contextLabel} (${decodedPath})`);
@@ -189,6 +205,7 @@ function bundleDeck(inputPath) {
     throw new Error(`Deck file not found: ${absInput}`);
   }
   const deckDir = path.dirname(absInput);
+  bundleRoot = deckDir;
   let html = fs.readFileSync(absInput, 'utf8');
 
   const nonce = crypto.randomBytes(6).toString('hex');
@@ -289,7 +306,13 @@ function main() {
   const defaultOut = path.join(parsed.dir, `${parsed.name}-share.html`);
   const outPath = path.resolve(String(flags.out || defaultOut));
 
-  const bundled = bundleDeck(inputPath);
+  let bundled;
+  try {
+    bundled = bundleDeck(inputPath);
+  } catch (error) {
+    console.error(`BUNDLE FAIL: ${error.message}`);
+    process.exit(1);
+  }
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, bundled, 'utf8');
 

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { getBrowserExecutablePath, launchBrowser, parseCliArgs } from '../scripts/lib/browser.mjs';
+import { allowLocalRoot, getBrowserExecutablePath, launchBrowser, parseCliArgs } from '../scripts/lib/browser.mjs';
 import { checkText, isSloganHeadline } from '../scripts/lib/copy-rules.mjs';
 import { namesProtagonist } from '../scripts/lib/spine.mjs';
 
@@ -307,6 +307,10 @@ async function runTests() {
   assert.ok(fs.existsSync(DEMO_DECK), `Demo deck not found at ${DEMO_DECK}`);
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'beatdeck-e2e-'));
+  // This process opens its own fixtures with launchBrowser directly; the tools it spawns
+  // run in separate processes and keep the default boundary (the deck's own folder).
+  allowLocalRoot(ROOT);
+  allowLocalRoot(tmpDir);
   try {
     // 1) Verify Playwright bundled Chromium isolation
     const execPath = getBrowserExecutablePath();
@@ -511,6 +515,66 @@ async function runTests() {
     assert.match(bundledHtml, /src="data:image\/png;base64,/);
     assert.match(bundledHtml, /data-src="ignored-lazy\.png"/);
     assert.match(bundledHtml, /const sampleHtml = '<img src="x\.png">';/);
+
+    // 8c-2) Local-file boundary: a deck may not pull in files from outside its own folder.
+    // Regression for the audit of 2026-12-02: bundle-share inlined "../outside.txt" into the
+    // share HTML, and an <iframe src="../outside.txt"> was rendered into snapshots.
+    const secDir = path.join(tmpDir, 'sec');
+    const secDeckDir = path.join(secDir, 'deck');
+    fs.mkdirSync(secDeckDir, { recursive: true });
+    const SECRET = 'OUTSIDE-SECRET-MARKER-7f3a';
+    const outsideFile = path.join(secDir, 'outside.txt');
+    fs.writeFileSync(outsideFile, SECRET);
+    fs.symlinkSync(outsideFile, path.join(secDeckDir, 'link.txt'));
+    const secShareOut = path.join(secDeckDir, 'out.html');
+    const escapeRefs = {
+      'script-src': '<script src="../outside.txt"></script>',
+      'link-href': '<link rel="stylesheet" href="../outside.txt">',
+      'img-src': '<img src="../outside.txt">',
+      'css-url': '<style>body{background:url(../outside.txt)}</style>',
+      'css-import': '<style>@import "../outside.txt";</style>',
+      absolute: `<img src="${outsideFile}">`,
+      symlink: '<script src="link.txt"></script>',
+    };
+    for (const [label, tag] of Object.entries(escapeRefs)) {
+      const attackDeck = path.join(secDeckDir, `attack-${label}.html`);
+      fs.writeFileSync(attackDeck, `<!doctype html><html><head></head><body>${tag}</body></html>`);
+      fs.rmSync(secShareOut, { force: true });
+      const res = runNode('scripts/bundle-share.mjs', [attackDeck, '--out', secShareOut]);
+      assert.notEqual(res.status, 0, `bundle-share must refuse an outside file (${label})`);
+      assert.match(res.stderr, /BUNDLE FAIL: Refusing to bundle/, `${label}: ${res.stderr}`);
+      assert.equal(fs.existsSync(secShareOut), false, `no share file may be written (${label})`);
+    }
+    // The owner of a deck can still opt out for their own files.
+    const optOut = spawnSync(
+      process.execPath,
+      [path.join(ROOT, 'scripts/bundle-share.mjs'), path.join(secDeckDir, 'attack-script-src.html'), '--out', secShareOut],
+      { cwd: ROOT, encoding: 'utf8', env: { ...process.env, BEATDECK_ALLOW_OUTSIDE_FILES: '1' } }
+    );
+    assert.equal(optOut.status, 0, optOut.stderr);
+    assert.ok(fs.readFileSync(secShareOut, 'utf8').includes(SECRET));
+
+    // Headless tools: the outside file is blocked, a file inside the folder still loads.
+    fs.writeFileSync(path.join(secDeckDir, 'inside.html'), '<!doctype html><html><body>inside</body></html>');
+    const frameDeck = path.join(secDeckDir, 'frame.html');
+    fs.writeFileSync(
+      frameDeck,
+      `<!doctype html><html><body style="margin:0;background:#fff">
+<iframe id="out" src="../outside.txt"></iframe><iframe id="link" src="link.txt"></iframe>
+<iframe id="in" src="inside.html"></iframe></body></html>`
+    );
+    const secShots = path.join(secDir, 'shots');
+    const secSnap = runNode('scripts/snapshot.mjs', [frameDeck, '--raw', '--out', secShots]);
+    assert.equal(secSnap.status, 0, secSnap.stderr);
+    assert.match(secSnap.stderr, /BLOCKED local file outside the deck folder: .*outside\.txt/);
+    assert.doesNotMatch(secSnap.stderr, /BLOCKED[^\n]*inside\.html/);
+    const { isInsideLocalRoots } = await import('../scripts/lib/browser.mjs');
+    assert.equal(isInsideLocalRoots(path.join(secDeckDir, 'inside.html'), [secDeckDir]), true);
+    assert.equal(isInsideLocalRoots(outsideFile, [secDeckDir]), false);
+    assert.equal(isInsideLocalRoots(path.join(secDeckDir, 'link.txt'), [secDeckDir]), false);
+    assert.equal(isInsideLocalRoots(`${secDeckDir}-sibling/x.txt`, [secDeckDir]), false);
+    assert.equal(isInsideLocalRoots(path.join(secDeckDir, '..hidden.png'), [secDeckDir]), true);
+    assert.equal(isInsideLocalRoots(path.join(secDeckDir, '..'), [secDeckDir]), false);
 
     // 8d) lint.mjs passes display:contents valid deck and fails non-1920x1080 #stage + display:contents wrap
     const regLintOk = runNode('scripts/lint.mjs', [bundleAndPdfDeck]);

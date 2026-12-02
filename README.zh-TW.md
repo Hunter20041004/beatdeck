@@ -290,6 +290,10 @@ node ./scripts/bundle-share.mjs examples/beatdeck-intro/deck.html --out /tmp/bea
 
 ---
 
+## 安全性
+
+簡報檔本身是一個網頁，打開、檢查或輸出它都會執行裡面的 HTML 和 JavaScript，所以來路不明的簡報檔要當成一般陌生檔案看待。工具另外加了一道限制：只讀簡報自己資料夾裡的檔案，簡報沒辦法把你電腦上其他檔案帶進截圖、PDF、影片或分享檔。自己的簡報如果把素材放在上層資料夾，把素材搬到簡報旁邊，或執行時加上 `BEATDECK_ALLOW_OUTSIDE_FILES=1`。回報漏洞請看 [SECURITY.md](SECURITY.md)。
+
 ## 專案結構
 
 - `SKILL.md` — AI Agent Skill 核心指引與工作流程
