@@ -11,18 +11,24 @@ An open-source Agent Skill and headless Chromium toolkit for crafting film-like,
 | :--- | :--- | :--- | :--- |
 | **Visual Model** | Disconnected card rectangles & bullet templates | React timeline components & build steps | One continuous `1920×1080` visual world with card-free compositions |
 | **Authoring Unit** | Static pages | Frame-accurate JSX animations | Narrative **beats** (`BEATS` array) with `at()` intra-beat choreography |
-| **Direction & Craft** | Fixed themes & canned transitions | Manual component wiring | **2–3 bespoke world proposals** + **Hero Asset Craft Pass** + a motion register with 2–3 signature moments |
+| **Direction & Craft** | Fixed themes & canned transitions | Manual component wiring | **Single-topic taste questions, then one bespoke direction with a few options inside it** + **Hero Asset Craft Pass** + a motion register with 2–3 signature moments |
 | **Single Source of Truth** | Separate speaker doc & slides drift quickly | Video-only output; no live talk mode | One HTML drives Live Talk, Notes, Script, PDF, Share HTML & MP4 |
 | **Dependencies** | Office / browser SaaS | Node + bundler + React ecosystem | Plain HTML/CSS/JS + Playwright Chromium (`ffmpeg` optional for MP4) |
+
+### What's New in v2.1: Optional Protagonist, Questions Before the Direction, Smoother Default Motion
+
+- **A protagonist is optional.** Some decks (a report, a method, an argument) have none, and the claim carries them. A deck that has one shows it only in the beats where it has a part to play; it no longer has to arrive early, appear in a third of the beats or stay on stage. Lint `protagonist` warns only when the spine names a protagonist that nothing marks, or a marked one never shows.
+- **The direction is aligned in two rounds.** First single-topic questions with options (ground, colour, what carries the picture, how it moves, density, copy voice), so a "no" points at one thing. Then one overall direction built from the answers, with two or three variants inside it to pick from, instead of two or three whole bundled worlds.
+- **Default motion is smooth and crisp**, like one camera that keeps travelling: one decelerating curve, text that arrives as a block and holds still, old content leaving as new content arrives (a chapter `cut` is the one exception), no bounce, no letter-by-letter entrances, no decorative idle loops. The deck maker can ask for calmer or livelier.
 
 ### What's New in v2.0: One Stage, Actors That Stay
 
 A comparison with the hand-built decks this method came from showed what every 1.x deck lacked: the originals kept one stage and one cast of actors on it for the whole talk, and every click only moved them. Forty-three dots went gray as a funnel drained, forty-seven product tiles converged on three, a water line rose. A deck that swaps its picture on each click reads as slides, however well each change is designed. v2.0 makes the cast the default:
 
 - **Cast runtime** (`runtime/beatdeck-stage.js`, `new-deck.mjs --engine cast`, now the default):
-  - Actors live in `#world` for the whole talk. Each beat declares their states (`{ x, y, s, r, o, cls, w, h, d, vars }`) and the runtime tweens them there, about 1.4 s with an ease-out curve.
+  - Actors live in `#world`, one stage for the whole talk. Each beat declares their states (`{ x, y, s, r, o, cls, w, h, d, vars }`) and the runtime tweens them there, about 1.4 s with an ease-out curve.
   - Captions sit on a keyed text layer: unchanged lines stay put, numbers roll on from their previous value.
-  - `data-stay` keeps a protagonist and the props it collects.
+  - `data-stay` lets an actor hold its place through beats that do not mention it (a character and the props it collects, for as long as they have a part).
   - States are computed by folding every earlier beat, so going back, jumping, `?still` and PDFs always match.
   - It implements the full `window.__beatdeck` v1.0 contract, so every tool, lint check and export works unchanged.
 - **Real counts become actors.** 43 sign-ups are 43 dots; drop-off is dots going gray. See craft-and-direction §2.9, with recipes from real decks (a character collecting props, a flashlight beam revealing a game, real screenshots wiping inside a persistent phone).
@@ -56,7 +62,7 @@ The outline check (v1.8) showed the deck maker a list of beats, which is the wro
 
 A second look at a v1.8 deck showed three gaps that were ideas missing from the skill, not rules:
 
-- **The heart comes first** (craft-and-direction §0). Before any look, the deck reads how the subject describes itself, writes its promise in one sentence and names its **protagonist**: the character, mechanism, artifact or finding the promise depends on. The world, the signature moments and the beat changes are built around it, and a cover test checks the deck is not a feature tour. Lint `protagonist` asks for it to be marked (`data-protagonist`), met within three beats and seen in a third of them.
+- **The heart comes first** (craft-and-direction §0). Before any look, the deck reads how the subject describes itself, writes its promise in one sentence and names its **protagonist**: the character, mechanism, artifact or finding the promise depends on. The world, the signature moments and the beat changes are built around it, and a cover test checks the deck is not a feature tour. Lint `protagonist` asked for it to be marked (`data-protagonist`), met within three beats and seen in a third of them (relaxed since; see the unreleased notes above).
 - **Beat changes follow the story** (§2.7). Each change says how two beats relate (same object, closer look, before/after, time passes, the protagonist acts, new chapter). A deck builds two to four designed changes for the relations it has instead of one effect everywhere. Lint `transition-repeat` catches one designed change used back to back or on most changes.
 - **The stage is physical** (§2.8). Objects keep their layers, enter phones and pages through their openings, and never pass through a bezel or each other. Lint now samples mid-motion and flags `frame-crossing`: something drawn across a container's frame (`data-frame`, or any element with a 6px+ bezel) while not inside it.
 
@@ -132,7 +138,7 @@ Each link opens the live deck: click the stage once, then use the arrow keys.
 
 | Deck | What stays on stage |
 | :--- | :--- |
-| [Beatdeck, introduced in Traditional Chinese](https://claude.ai/artifact/7ihb5pWd7B5vUdq5aVGXUN) | One orange dot, your idea, that ends as the logo |
+| [Beatdeck, introduced in 60 seconds](https://claude.ai/artifact/7ihb5pWd7B5vUdq5aVGXUN) | Large type that acts out each sentence; two example decks appear only where the sentences name them |
 | [NCCU FinTech Innovation Lab, a student club introduction](https://claude.ai/artifact/3PVPyhcDqQB24CWDDYWrhA) | A student who collects a notebook, a prototype and a project across sixteen weeks |
 | [Kaidan Rescue, a folk-horror game introduction](https://claude.ai/artifact/UdKgKK4GYyHgAjLg3HMn3X) | A flashlight beam; the real 3D game shows only where it points |
 

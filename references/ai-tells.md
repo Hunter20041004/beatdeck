@@ -163,7 +163,7 @@ The pattern behind every rewrite: **a concrete scene, a real number, or a decisi
 
 Run this on the contact sheet (`snapshot.mjs`), the motion filmstrip (`filmstrip.mjs`) and the exported script (`script-export.mjs`):
 
-0. **Cover test:** hide the protagonist (craft-and-direction §0) in every beat. If the deck still makes sense, it is a feature tour around the subject, not a story about it.
+0. **Cover test** (a deck with a protagonist, craft-and-direction §0): hide it in the beats where it appears. If they still make sense, it is decoration on a feature tour. A deck with no protagonist takes the spine test instead: the section claims and headlines, read in order, still make the argument.
 1. **Swap test:** replace the product or topic name with a competitor's. If the deck still works, it says nothing specific. Rewrite until it breaks.
 2. **Source test:** point at every number. Can you name where it came from? If not, remove it or mark it `[missing]` and ask.
 3. **Speaker test:** read every `say` aloud. Would *this* speaker say it, in this room? Cut any sentence that sounds like a press release.

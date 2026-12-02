@@ -23,6 +23,15 @@ export function isListOnlyWhy(why) {
   return LIST_ONLY.test(whyHead(why));
 }
 
+// Ways of writing "this deck has no protagonist" (or "not filled in yet") in spine.protagonist.
+const NO_PROTAGONIST = /^(?:todo|tbd|none|no protagonist|n\/a|na|-+|—+|–+|…+|\.{3}|無|没有|沒有|待定|未定|無主角|没有主角|沒有主角)[\s.。:：]*$/i;
+
+/** True when the spine names a protagonist. A protagonist is optional: empty, a non-string or a placeholder means none. */
+export function namesProtagonist(spine) {
+  const name = text(spine && typeof spine === 'object' ? spine.protagonist : '');
+  return name !== '' && !NO_PROTAGONIST.test(name);
+}
+
 export function normalizeSpine(spine) {
   if (!spine || typeof spine !== 'object') return null;
   const sections = Array.isArray(spine.sections)

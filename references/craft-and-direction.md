@@ -11,7 +11,7 @@ Before any visual decision, find what the subject *is* (§0.1–0.2) and how the
 ### 0.1 Find it in the subject's own words
 - **Read how the subject describes itself:** the README's first lines, the product or design spec's purpose, the pitch, the brand guide, the about page, the paper's abstract. Do not start from the feature list.
 - **Write the promise** in one sentence, as close to the subject's own words as possible: what someone gets, through what.
-- **Name the protagonist**: the one thing that promise depends on. It is usually one of:
+- **Name the protagonist, if there is one**: the one thing that promise depends on. Some subjects have none (a report, a method, an argument); then the claim carries the deck and `spine.protagonist` stays empty. When there is one, it is usually one of:
 
 | Kind | Examples |
 | :--- | :--- |
@@ -23,11 +23,12 @@ Before any visual decision, find what the subject *is* (§0.1–0.2) and how the
 - If the subject has a named character, mascot or assistant, it is almost always the protagonist. Features are its supporting cast.
 
 ### 0.2 Let it own the deck
-- **Meet it early** (within the first three beats) and **keep meeting it**: it appears, acts or is referred to on screen in at least a third of the beats. Mark it with `data-protagonist` wherever it appears. Lint: `protagonist`.
+This section is for a deck that has a protagonist. With none, the section claims own the deck, and the signature moments are the claim's own subject at work (§2.5).
+- **It appears where it has a part to play.** Mark it with `data-protagonist` wherever it appears. It does not have to arrive in the first beats or stand in every beat; kept in a beat only so that it stays visible, it reads as forced. Lint `protagonist` checks only that a protagonist the spine names is marked, and that a marked one shows on stage.
 - **It is hero asset number one.** Build it at full fidelity from the subject's own assets (SVG, colours, proportions, expressions). A character must look and behave like itself, not like a chat panel or a logo.
-- **It drives the signatures and the changes.** At least one signature moment (§2.5) is the protagonist doing what the promise says, and at least one designed beat change (§2.7) is its gesture.
+- **It drives the signatures.** At least one signature moment (§2.5) is the protagonist doing what the promise says, and where a beat change is its doing, the change is its gesture (§2.7).
 - **The world serves it.** The visual direction is the place the protagonist lives in, not a theme next to it.
-- **Cover test:** hide the protagonist in every beat. If the deck still makes sense, it is a feature tour; rebuild the outline around the protagonist.
+- **Cover test:** hide the protagonist in the beats where it appears. If they still make sense, it is decoration on a feature tour; give it a real part, or drop it and let the claims carry the deck.
 
 ### 0.3 The spine: confirm the logic before the look
 The promise and the protagonist say what the deck is about. The **spine** says how the talk gets this audience from where they are to that promise: which sections, in what order, and why each one follows the last. It is the deck maker's argument, so it is confirmed with them before any direction, asset or beat. Beats, visuals and motion can polish a sound spine; none of them can fix a wrong one, and after authoring a wrong order costs a rebuild.
@@ -45,7 +46,7 @@ The promise and the protagonist say what the deck is about. The **spine** says h
 | tell a story (brand, documentary, game) | world → turn → new world | the world → what disrupts it → the struggle → the turn → the world after |
 | settle a decision (internal) | decision → recommendation | the decision needed → the options → what decides it → the recommendation and its cost |
 
-3. **Sections.** Three to six, each with a `chapter` name, **one claim** (a full sentence the audience would agree with after the section; read in order, the claims alone make the argument), what the protagonist does in it, and **why it follows the previous section**, named as a relation:
+3. **Sections.** Three to six, each with a `chapter` name, **one claim** (a full sentence the audience would agree with after the section; read in order, the claims alone make the argument), what the protagonist does in it when it has a part there, and **why it follows the previous section**, named as a relation:
 
 | Relation | It means | The beat change into it (§2.7) |
 | :--- | :--- | :--- |
@@ -65,7 +66,7 @@ The promise and the protagonist say what the deck is about. The **spine** says h
 - **Why test:** every *why* names a relation from the table; nothing joins with "and also".
 - **Start test:** the first section starts where the audience is: their situation, a human scene, a question they have. Not the team, the history or the agenda.
 - **End test:** the last section lands the promise kept, or the one thing to do next. Not a recap, not "thank you".
-- **Protagonist test:** every section says what the protagonist does in it. A section without it is either supporting cast that belongs inside another section, or a sign the protagonist is wrong.
+- **Protagonist test** (a deck with one): the sections where the idea turns and is proved say what the protagonist does. Sections without it are normal; if it has no real part in any section, it is not the protagonist, and the deck may have none.
 - **Need-to-know test:** no section about how it was made, unless the audience is grading the making.
 
 **Broken spines and what to do.**
@@ -107,29 +108,35 @@ The spine orders the sections; it does not say what goes inside them. Without a 
 - **Every beat fills one cell of the frame.** Note it in the outline ("section 2 · ability 1: industry insight"). Material that fits no cell is cut, however good it is.
 - **Never invent order or causality.** A list in the source (a code comment, a menu, a sitemap) is not a process. Do not add "first … then … finally" or "so" to material that does not say it; ask, or present it as a set.
 
-**The spine drives what comes after.** The relations at section boundaries pick the designed beat changes (the table above, §2.7). The turn (*but*) and the proof (*for example*) are where the signature moments go (§2.5). The visual directions (§1) are different places for the same spine, never a different argument.
+**The spine drives what comes after.** The relations at section boundaries pick the designed beat changes (the table above, §2.7). The turn (*but*) and the proof (*for example*) are where the signature moments go (§2.5). The visual direction (§1) is a place for this spine; its variants never change the argument.
 
 ---
 
-## 1. Visual Direction Proposals & Alignment
+## 1. Visual Direction: Questions First, Then One Direction
 
-Never jump straight into writing `BEATS` or CSS with a single default aesthetic. Before crafting assets or scripting beats, synthesize the user's subject, audience, and tone, then propose **2–3 genuinely distinct visual world directions**, each with its motion register (§2).
+Never jump straight into `BEATS` or CSS with a default aesthetic. Taste differs from one deck maker to the next, and a whole look offered as a bundle cannot be corrected: when it is turned down, nobody knows whether the colour, the picture or the motion was wrong. So the direction is settled in two rounds (SKILL.md step 3): single-topic questions, then one direction built from the answers.
 
-### How to Craft Non-Generic Proposals
-Each proposal must inhabit a different physical or conceptual world—never three color swaps of the same boxed layout. Every direction is a different place for the **same protagonist** (§0), and says how the protagonist looks and moves in it. Specify these concrete elements for every option:
+### Round 1: one topic per question
+Ask only what the material and earlier answers leave open: a reference they already like (a link, an earlier deck) · light or dark ground · colour character · what carries the picture (a character, the real product, illustrated objects, or type itself) · how it moves (smooth and crisp, the default; calmer and slower; livelier) · how much sits on a page · copy voice. Each question holds one topic and two to four options, described by what the audience will see, when it suits and what it costs, with a small real-size sample where words cannot carry the difference. A rejected answer then points at one thing. A brand's colours and type are givens, not questions (§3).
+
+### Round 2: one direction, a few options inside it
+Put the answers together into **one** overall direction, the place this spine (and its protagonist, when there is one) lives in, and make it concrete:
 1. **Spatial Metaphor**: What physical or mental space does the `1920x1080` stage represent? (e.g., an editorial light-table, a dispatch console, a folded architectural blueprint, an archival streetscape elevation, a sunlit studio wall, a broadcast control deck).
 2. **Surface & Palette**: Exact paper/ground tone, primary ink contrast, and 1–2 purposeful accents derived from the topic's real artifacts.
 3. **Typography Voice**: Display/serif/sans/mono pairing tuned to the subject (with realistic CJK/Latin system fallbacks for offline headless rendering).
 4. **Visual Signature**: One recurring structural motif or camera move that belongs uniquely to this topic (e.g., a vertical day/night split line, a continuous ledger spine, a zooming microscope reticle).
 5. **Primary Card-Free Archetype**: Which structural composition archetype(s) from Section 3 anchor the deck without falling back on boxed cards.
-6. **Motion Register**: How this deck moves (see §2): the register for this kind of presentation, the default entrance and beat change, the deck's small vocabulary of designed beat changes (§2.7: which story relation each one carries, one of them the protagonist's), and the two or three signature moments (which beats, which gesture, why there; §2.5).
+6. **Motion Register**: How this deck moves (§2): the deck maker's motion answer, the default entrance and beat change, the deck's small vocabulary of designed beat changes (§2.7: which story relation each one carries), and the two or three signature moments (which beats, which gesture, why there; §2.5).
 7. **Copy Voice**: Who is speaking, in what register (plain-spoken engineer, editorial narrator, founder pitching), and a short list of words this speaker would never say. Draw the banned list from [ai-tells.md](ai-tells.md) plus anything the user's industry overuses.
 
+Then show two or three variants of this one direction that differ only in what is still open (two treatments of the hero visual, two accents, two headline faces), at real size. The answers already chose the world, so the variants are never whole alternative worlds, and never colour swaps of one boxed layout.
+
 ### Alignment Protocol
-- Propose directions only for a spine the deck maker has confirmed (§0.3). If they have not answered yet, say which spine the directions assume.
-- Present the 2–3 directions side by side, mark the one you recommend with the reason drawn from the subject and the audience ("recommended: the judges see twenty decks that day; the timetable-as-stage reads from the back row"), and ask the user **once** to pick, combine, or tweak before you start crafting hero assets. Each direction is a lettered option the user can answer with one letter.
+- Build the direction only for a spine the deck maker has confirmed (§0.3). If they have not answered yet, say which spine it assumes.
+- Mark the variant you recommend with the reason drawn from the subject and the audience ("recommended: the judges see twenty decks that day; the timetable-as-stage reads from the back row"), and ask the deck maker to pick, combine or tweak before you start crafting hero assets. Each variant is a lettered option.
+- Keep the answers: reuse them on the next deck and ask "same as last time?" before asking again. When the same topic is turned down twice, stop proposing; ask for a reference, or split the question finer.
 - Skip asking only if the user explicitly tells you to decide for them or when running in a non-interactive headless pipeline—in that case, state the chosen direction, archetype, and register upfront in your plan/summary before writing HTML.
-- If the user may be away for hours (an async project thread, a queued task), ask once and keep working on the direction you recommend while you wait; switch if their answer differs. A stalled thread costs more than a redone hero asset.
+- If the user may be away for hours (an async project thread, a queued task), send each round once and keep working on its recommended options while you wait; switch if their answer differs. A stalled thread costs more than a redone hero asset.
 
 ---
 
@@ -141,7 +148,7 @@ Decide motion in three steps, in this order: **register** (from what the talk is
 
 ### 2.1 Register: what is this presentation for?
 
-The register sets the deck's whole motion budget. Name it in the direction proposal and in the `MOTION` comment.
+The register sets the deck's whole motion budget. The table is where your recommendation starts; the deck maker's answer to the motion question (§1) overrides it: calmer slows and thins the row that applies, livelier opens overshoot and split type on signature beats. Name the result in the direction and in the `MOTION` comment.
 
 | Presentation | Register | Default beat change | Default entrance | Signature moments (§2.5) | Avoid |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -150,7 +157,7 @@ The register sets the deck's whole motion budget. Name it in the direction propo
 | **Product / software demo** | Clear, functional | `match` between UI states; the product's own surface (a window, a card) for the next page | panels `rise`; real UI state changes | 2–3: each moment the product does the thing (`cursor` once) | fake typing everywhere, zooms |
 | **Story / documentary / brand** | Cinematic, paced | the world's material (a torch, ink, a page), one hard `cut` | `unveil`, slow `rise` with long holds | 2–3: the reveal, the turn | fast tempo, bounce |
 | **Teaching / class / training** | Patient, stepwise | the diagram itself carries on (`cut` + `carry`), a dive into each part | `rise` one point at a time; `focus` the current step | 2: the setup, the "aha" step | anything fast or decorative |
-| **Game / consumer launch / event** | Lively, playful | the game's own mechanics (a level door, a card flip) | springs with a little overshoot allowed | 2–3 | still no effect on every beat |
+| **Game / consumer launch / event** | Lively, playful | the game's own mechanics (a level door, a card flip) | springs; a little overshoot once the deck maker picks livelier | 2–3 | still no effect on every beat |
 
 If the deck's world has a material (a dossier, a map, a factory floor), let it flavour the *signature* only: a paper world may stamp once at the verdict, a map world draws its route, a machine world lets one gauge snap. The material never licenses an effect on every beat.
 
@@ -160,7 +167,7 @@ Choose each beat's motion from its job, not from the helper list. The quiet colu
 
 | The beat… | Quiet (default) | Accent (signature beats only) |
 | :--- | :--- | :--- |
-| states a headline or thesis | `unveil` the headline, `rise` the support | `splitText` by word with a slow, even stagger |
+| states a headline or thesis | `unveil` the headline, `rise` the support | none by default; `splitText` by word only in a deck whose maker chose livelier |
 | lists points or options | `rise` with `each: 80–120`, one at a time | none; build it across beats instead |
 | compares before / after, A vs B | `match` the shared element; `focus` the winner | `wipe` the old state away, `strike` the replaced claim |
 | lands a key number | `countUp` (1.2–1.8 s, `ease: "out"`), then hold | a single `draw` underline or ring |
@@ -174,17 +181,23 @@ Choose each beat's motion from its job, not from the helper list. The quiet colu
 
 - **Most beats are quiet inside.** About three quarters of the beats use only `rise`, `unveil`, `focus`, `draw`, `countUp` or `morph`. Quiet inside does not mean a fade between pages: the change into each beat is designed (§2.7).
 - **The protagonist moves most.** When something on stage has a character, the signature moments are it acting, not effects around it.
-- **Accents are rare** (about one beat in six): stamp, shake, iris, cursor, typewriter, split type. Lint: `motion-accent-overuse`. This is a different thing from the two or three signature moments in §2.5, which make the content itself move.
+- **Accents are rare** (about one beat in six): stamp, shake, iris, cursor, typewriter, and split type in livelier decks only. Lint: `motion-accent-overuse`. This is a different thing from the two or three signature moments in §2.5, which make the content itself move.
 - **One gesture per beat.** If a beat needs three effects to be interesting, the composition is the problem. Lint: `motion-busy`.
 - **At most two showy stock beat-change types per deck** (push, wipe, iris, zoom, blur…), each tied to a story turn. Lint: `transition-variety`. The deck's own designed changes (§2.7) do not count against this.
 - **No fades between pages.** A fade, dip or blur is what any slide tool does when nobody designed the change; more than one is flagged (`transition-fade`), and fewer than half designed changes is flagged too (`transition-monotone`).
 - **Content arrives with the change.** When a change lands, the new page is already there or arrives within ~300 ms; a page that keeps assembling for a second after the change reads as empty. Keep entrance delays short on beats entered by a designed change (realtime.mjs: `late-settle`, `empty-frame`).
-- **Bounce is a register choice, not a default.** The default spring is critically damped and `ease.out` does not overshoot. Lint: `motion-bounce`.
+- **Bounce is the deck maker's choice, not a default.** The default spring is critically damped and `ease.out` does not overshoot; overshoot waits for a livelier answer to the motion question (§1). Lint: `motion-bounce`.
 - **Small travel.** Entrances move 8–40 px; large travel belongs to the camera. Lint: `motion-travel`.
 - **Still is a move.** After the signature moment, hold. A beat where nothing moves for two seconds after one reveal reads as confidence.
 - **Not nothing at all.** Quiet is the baseline, not the goal. A deck with no signature moment looks like a slide tool made it (§2.5). Lint: `motion-no-signature`.
 
 ### 2.4 Craft defaults (what "premium" means in numbers)
+
+**The default feel is smooth and crisp: one camera that keeps travelling, with few tricks.** The deck maker can ask for calmer or livelier (§1); without that, an expert eye checks four things:
+- **One curve.** Entrances and actor moves all use `out` (a quick start, a long soft landing). `inOut` is for camera moves and `in` for a short exit; `snap` and loose springs wait for a livelier deck.
+- **Text arrives as a block, then holds still.** No letter-by-letter or word-by-word entrances. A headline's lines rising out of their masks inside one entrance still read as one block.
+- **Old leaves as new arrives, overlapping.** A change never reads as stop, gap, restart. The one exception is a chapter `cut`, the quick dip to the paper colour between chapters.
+- **Nothing idles for decoration, and no move ends abruptly.** A hold after a soft landing is stillness; a linear move that stops dead is a glitch.
 
 | Property | Premium range | Cheap tell |
 | :--- | :--- | :--- |
@@ -240,7 +253,7 @@ A beat change says how two beats relate. It is also where a deck shows, at every
 | **Same object, next state** (the plan changes, the table re-sorts) | nothing seems to change but the object: invisible `cut` + `carry()` |
 | **Before / after, A vs B** | the shared part stays, the difference swaps (`match`) |
 | **Time passes** | the world's own clock moves the scene on (a now-line, a calendar page, daylight) |
-| **The protagonist acts** | the protagonist performs the change: walks, points, pulls the next scene in |
+| **The protagonist acts** (with no protagonist: the thing the claim is about) | it performs the change: walks, points, pulls the next scene in |
 
 **Step 2 · Find the verbs in the subject.** List what moves in the subject's world: a flashlight searches, ink bleeds, a calendar tears, a brush paints, a conveyor carries, a glass card slides. Each change is built from one of these, never from the menu. The horror game's torch worked because searching the dark *is* the game.
 
@@ -288,7 +301,7 @@ The audience reads the stage as a real space. When an object passes *through* a 
 
 ---
 
-### 2.9 The cast runtime: one stage, actors that stay
+### 2.9 The cast runtime: one stage, one cast
 
 The scene skeleton changes pages; the cast runtime (`runtime/beatdeck-stage.js`, `new-deck.mjs --engine cast`) never does. It is the default, because a click that moves the same objects reads as one continuous film, while a click that swaps a picture reads as a slide, however well the change is designed. Use scenes when chapters are genuinely different places; inside a chapter, keep the cast.
 
@@ -298,17 +311,17 @@ The decks this method was extracted from shared one mechanism, not one look:
 | :--- | :--- | :--- |
 | Social app pitch | 43 dots (one per real sign-up), a hero dot, event posters, a phone | Dots go gray as the funnel drains (43 → 37 → 32 → 16 → 14). The hero dot grows into the logo. The phone wipes to the next real screen. |
 | Shopping assistant | 47 product tiles, 36 survey dots, one browser window | Tiles scatter, then line up, then 30 → 28 → 3 converge and enlarge. The window zooms to the part of the screenshot being discussed. |
-| AI explainer for beginners | One character, a memory card, a chip | The character stays on stage. Each new concept becomes a prop that attaches to it, so its capabilities accumulate visibly. |
+| AI explainer for beginners | One character, a memory card, a chip | Each new concept becomes a prop that attaches to the character, so its capabilities accumulate visibly. |
 | Flood-risk pitch | A café cross-section on a real metric scale, a street, a water level | The water rises and falls between beats. The camera pushes from the street to the counter. |
 
-Layouts that swap a whole scene per beat lose this even when each scene is beautiful, and even with a camera pan between scenes. Before choosing palettes or fonts, decide who is on stage.
+Layouts that swap a whole scene per beat lose this even when each scene is beautiful, and even with a camera pan between scenes. Before choosing palettes or fonts, decide who is on stage, and in which beats each one has a part.
 
 #### Choosing the cast
 
-- **Protagonist**: the one thing the audience follows (a person-dot, a phone, a character, a water line). It should be on stage in most beats.
+- **Protagonist** (when the deck has one): the one thing the audience follows (a person-dot, a phone, a character, a water line). It is on stage for the beats where it has a part and leaves when it has none; kept in view only to stay visible, it reads as forced.
 - **Ensemble**: countable real things (users, products, respondents, stores, years). Use real counts. Show attrition by graying or dropping members, ranking by reordering them, and selection by converging and enlarging them.
 - **Props**: objects that attach to, enter, or transform the protagonist (a card on a character, a screenshot inside a phone, a gate in front of a shop).
-- **Topic-native over generic**: dots are right when the topic is people. Products should look like tiles or real product photos. Risk can be a level, and time can be a spine. A non-countable talk (an essay or concept) still needs a protagonist that changes state: a figure that moves through a cross-section, or a single artifact that gets annotated, folded, or stamped.
+- **Topic-native over generic**: dots are right when the topic is people. Products should look like tiles or real product photos. Risk can be a level, and time can be a spine. A non-countable talk (an essay or concept) still needs something on stage that changes state: a figure that moves through a cross-section, or a single artifact that gets annotated, folded, or stamped.
 
 ---
 
@@ -317,7 +330,7 @@ Layouts that swap a whole scene per beat lose this even when each scene is beaut
 A **beat** is one click: one idea and one visible change to the cast.
 
 - **One change per beat.** "43 signed up", "37 finished a profile" and "14 got a match" are three clicks, not one beat with three timed steps.
-- **Staggers are fine and timelines are rare.** Members of a group may start a few tens of milliseconds apart, with the whole group spread over 600ms or less. Text may enter 200–900ms after the move. Use `enter({ at })` only for moments that genuinely happen inside a beat, such as typing a query or a cursor clicking. A beat that needs four or more `at()` steps is probably several beats.
+- **Staggers are fine and timelines are rare.** Members of a group may start a few tens of milliseconds apart, with the whole group spread over 600ms or less. Text enters with the move, within about 300ms of it, as one block. Use `enter({ at })` only for moments that genuinely happen inside a beat, such as typing a query or a cursor clicking. A beat that needs four or more `at()` steps is probably several beats.
 - **Whole-picture changes only at chapter breaks** (`cut: true`: a quick fade to the paper color, the cast is rearranged out of sight, then the fade lifts). Inside a chapter, nothing should disappear and reappear as a whole picture.
 - **Text layer rules.**
   - Captions live outside `#world`, so they don't move with the camera.
@@ -339,20 +352,20 @@ A **beat** is one click: one idea and one visible change to the cast.
 #### Recipes from real decks
 
 - **A character that collects props**:
-  - Give the character and every prop `data-stay`, so a prop, once received, stays put until a beat moves it.
+  - Give the character and every prop `data-stay` for this sequence, so a prop, once received, stays put until a beat moves it; set an actor to `null` when its part ends.
   - Keep props as world-level siblings, not nested inside the character, so they can fly from where they're found to the character's hand. Compute their positions from the character's position, e.g. `{ x: hero.x + 120, y: hero.y - 40 }`.
   - Repeat the character's expression class (`cls`) in each beat where you set its state, because `cls` resets when written.
 - **A light or lens that reveals**:
   - One beam actor is a hole in a dark layer, for example `box-shadow: 0 0 0 3200px rgba(0,0,0,.94)` on a round element.
   - Its `w`/`h` set the radius (0 means off) and `x`/`y` aim it.
   - The real image sits underneath as a separate actor that can change between beats.
-- **Sizes**: the protagonist should fill about a third to half of the stage height. Props that carry a beat's change should be at least about 150px. Check the `realtime.mjs` sheets from a distance: if a change is only visible zoomed in, scale it up.
+- **Sizes**: a character that carries a beat fills about a third to half of the stage height. Props that carry a beat's change should be at least about 150px. Check the `realtime.mjs` sheets from a distance: if a change is only visible zoomed in, scale it up.
 
 ---
 
 #### Lint and review on the cast runtime
 
-- `META.spine`, `lintAllow` and the other `META` fields go in `Beatdeck.stage({ meta })`; lint reads them from `window.__beatdeck.meta` like any deck. Mark the protagonist actor `data-protagonist`.
+- `META.spine`, `lintAllow` and the other `META` fields go in `Beatdeck.stage({ meta })`; lint reads them from `window.__beatdeck.meta` like any deck. Mark a protagonist actor, if the deck has one, `data-protagonist`.
 - The `transition-*` checks read the scene skeleton's `MOTION` and stay quiet on cast decks, and `anchor-jump` skips cast actors, whose moves are tweens by construction.
 - Check continuity by eye with `realtime.mjs --back`: in every sheet you can point at the same actors moving. A sheet where everything after the click is new is the bug to fix, unless the beat is a chapter `cut`.
 
@@ -362,7 +375,7 @@ A **beat** is one click: one idea and one visible change to the cast.
 
 ### An existing brand: translate it, do not paste it
 
-When the subject already has a brand or a design system (a website, a style guide), the deck uses it, and "use our brand" is the first option offered in step 3. The brand is the **colours, typefaces, logo and materials** (glass, gradient type, a ribbon). The **layout is not**: a website's header, card grid and 26 px body text are made for a 1280 px page someone scrolls and reads; projected, they look like a screenshot of a website.
+When the subject already has a brand or a design system (a website, a style guide), the deck uses it: in step 3 its colours and type are givens, not questions. The brand is the **colours, typefaces, logo and materials** (glass, gradient type, a ribbon). The **layout is not**: a website's header, card grid and 26 px body text are made for a 1280 px page someone scrolls and reads; projected, they look like a screenshot of a website.
 
 - Keep the materials, rebuild every layout by stage rules: one big thing per beat, display-size type (body 30 px and up), one hero image or diagram, and no more than one card group per beat.
 - Set `META.brand` (for example `{ name: "Glass V6", source: "the club website" }`). Lint then accepts the brand's own materials (frosted glass, gradient type, its gradients) but still checks composition: card shells, nested cards, repeated layouts, empty halves and small text.
@@ -454,7 +467,7 @@ Instead of treating a beat as one instantaneous state swap, direct what happens 
 2. **Deterministic `?still` convergence**: When `?still` is active, every non-`liveOnly` `at()` callback must execute **synchronously** during `goTo()` (with final CSS values applied and transitions disabled), so `lint.mjs`, `pdf-export.mjs`, and `?still&p=N` snapshots capture the exact completed state of the beat.
 3. **Never block `?still` with infinite loops**: Any continuous breathing, cursor blink, shimmer, or ambient loop **must** pass `{ liveOnly: true }` so `?still` skips it cleanly.
 4. **Virtual-clock compatibility**: Use standard `setTimeout`, `requestAnimationFrame`, `performance.now()`, and CSS transitions/animations (never unscaled external wall clocks) so `scripts/record-video.mjs` (`--slow`) scales every choreographed beat accurately without dropped frames.
-5. **Persistent protagonists across beats**: Whenever possible, carry a central artifact (a continuous streetscape, timeline spine, browser frame, map path, or focal figure) across adjacent beats and pan, zoom, or morph its state instead of fading out an entire layout and fading in a brand-new box.
+5. **Carry things across beats**: Whenever possible, carry a central artifact (a continuous streetscape, timeline spine, browser frame, map path, or focal figure) across adjacent beats and pan, zoom, or morph its state instead of fading out an entire layout and fading in a brand-new box.
 
 ### Motion Vocabulary
 
@@ -464,13 +477,13 @@ All helpers arrive in `CHOREO[id](scene, helpers)`. Every one is `?still`-safe (
 | :--- | :--- | :--- |
 | `at(ms, fn, { liveOnly })` | Schedule a step inside the beat. | Sequencing; `liveOnly` loops. |
 | `tween(el, keyframes, { ms, delay, ease })` | Web Animations keyframes, held at both ends. One tween per property per element per beat; chain with keyframe offsets. | Any custom move. |
-| `spring(el, keyframes, { stiffness, damping, mass, delay })` | Real damped-spring settle. The default is critically damped (no bounce); lower `damping` only in a play register. | Physical arrivals, snaps. |
+| `spring(el, keyframes, { stiffness, damping, mass, delay })` | Real damped-spring settle. The default is critically damped (no bounce); lower `damping` only when the deck maker chose a livelier feel. | Physical arrivals, snaps. |
 | `rise(els, { y, ms, each, delay, blur })` | **Quiet default.** Short lift with a fade on a long deceleration, staggered. | Most content on most beats. |
 | `unveil(el, { from, ms, delay })` | **Quiet.** Text rises out of its own baseline mask. | Headlines, key statements (one per beat). |
 | `focus(keep, { dim, within })` | **Quiet emphasis.** Everything marked `data-focus` (or `within`) recedes except `keep`. | Pointing at one item without effects. |
 | `carry(fromBeat, { select, ms, delay, each, size, scale })` | **Living objects.** Elements sharing `data-match` with another beat (default: the previous one) start where they were there and travel here. Pair with `transition: "cut"`. `size: true` also eases width and height, so text reflows (a block that halves to make room); `scale: true` eases a transform scale, so text scales with it (shrinking into a summary). Never use `scale` when only one side changes: the text stretches. | Schedules re-planning, rows re-sorting, earlier details flying into a summary (§2.5). |
 | `stagger(els, (el, delay, i) => …, { each, from, delay, seed })` | Offsets a group; `from`: `start`, `end`, `center`, `edges`, `random` (seeded), or an index. | Crowds, grids, letters. |
-| `splitText(el, { by: "char" \| "word" })` | **Accent.** Wraps text in inline-block spans (keeps `<br>`), returns them. Use `char` for CJK. | Kinetic type with `stagger`. |
+| `splitText(el, { by: "char" \| "word" })` | **Accent, livelier decks only.** Wraps text in inline-block spans (keeps `<br>`), returns them. Use `char` for CJK. | Kinetic type with `stagger`; never the default entrance, where text arrives as a block. |
 | `wipe(el, { from })` / `iris(el, { x, y })` | Hard-edged clip reveal / circular aperture (**accent**). | Replacing statements, revealing photos. |
 | `stamp(el, { rotate, impact })` / `shake(el, { amp })` | **Accent.** Ink-stamp hit, optional jolt of another element. | Something literally stamped or approved, once per deck. |
 | `strike(el, { color, thickness })` | Draws a rule through text. | Corrections, before/after. |
@@ -479,9 +492,9 @@ All helpers arrive in `CHOREO[id](scene, helpers)`. Every one is `?still`-safe (
 | `morph(path, toD, { fromD })` | Interpolates two `d` strings with the same command structure. | Chart state changes, shapes that transform. |
 | `cursor(pointer, steps)` | **Accent.** Moves a pointer through `[x, y]` / `{ x, y, click, onClick, hold }` steps and presses. | Product walkthroughs. |
 | `countUp(el, to, ms, opts)` / `typewriter(el, text, ms)` | Number roll-up / typed text. Typewriter only for things that are actually typed. | Metrics, search boxes, commands. |
-| `ambient(el, keyframes, { ms })` | Infinite idle loop, live only. | A blinking caret, a slow breathing glow. |
+| `ambient(el, keyframes, { ms })` | Infinite loop, live only. | Something that is live in the subject: a blinking caret, a recording light. Never decoration. |
 | `data-depth="0.4"` (markup) | Parallax: drifts at that fraction of a `cam` move. | Depth during `camera` changes. |
-| `data-match="key"` (markup) | Pairs elements across beats for the `match` change. | Persistent protagonists. |
+| `data-match="key"` (markup) | Pairs elements across beats for the `match` change. | Objects that persist across beats. |
 
 `examples/motion-gallery/deck.html` shows each beat change and helper once, with when to use it. It is a catalogue, deliberately denser than any real deck should be; size a real deck's motion with §2.
 
