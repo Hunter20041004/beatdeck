@@ -30,7 +30,7 @@ It never silently falls back to a system Google Chrome install. If nothing is fo
 node <skill-dir>/scripts/new-deck.mjs <out/deck.html> [--engine cast|scenes] [--title "Deck Title"] [--lang en] [--beats 6 | --ids opening,shift,proof] [--force]
 ```
 
-`--engine cast` (the default) writes a persistent-cast deck from `templates/cast.html` and copies `runtime/beatdeck-stage.js` next to it, unless a copy is already there (`--force` replaces it). The deck comes with a `data-protagonist` actor, a group, keyed text helpers and a `META.spine` to fill. `--engine scenes` writes the scene skeleton described below.
+`--engine cast` (the default) writes a persistent-cast deck from `templates/cast.html` and copies `runtime/beatdeck-stage.js` next to it, unless a copy is already there (`--force` replaces it). The deck comes with a sample `data-protagonist` actor (`#hero`), a group, keyed text helpers and a `META.spine` to fill; for a deck with no protagonist, delete `#hero` and its `cast` entries and leave `spine.protagonist` empty. `--engine scenes` writes the scene skeleton described below.
 
 With `--engine scenes`, writes `templates/skeleton.html` with the requested beats: a contract-complete, **style-free** deck that already passes lint errors. Each beat gets a `BEATS` entry (`TODO` chapter/say, `cam: { x, y, scale }` for the `#world` camera) and a placeholder `<section class="scene" data-beat="<id>" data-beatdeck-skeleton>`. `CHOREO[id](sceneEl, { at, animate, draw, countUp, typewriter, isStill, isVideo })` holds per-beat choreography; every helper settles to its final state under `?still`. Refuses to overwrite an existing file unless `--force`. The title is HTML- and JS-escaped safely.
 

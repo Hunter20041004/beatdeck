@@ -6,6 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { getBrowserExecutablePath, launchBrowser, parseCliArgs } from '../scripts/lib/browser.mjs';
 import { checkText, isSloganHeadline } from '../scripts/lib/copy-rules.mjs';
+import { namesProtagonist } from '../scripts/lib/spine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -946,7 +947,7 @@ async function runTests() {
 
     // 16) v1.9: protagonist, transition-repeat, frame-crossing
     console.log('16) Checking v1.9 protagonist, transition-repeat and frame-crossing...');
-    const v19 = (name, { scenes = {}, choreo = '', beats = {}, bridges = '' }) => {
+    const v19 = (name, { scenes = {}, choreo = '', beats = {}, bridges = '', spineProtagonist = '' }) => {
       const file = path.join(tmpDir, 'v19', name, 'deck.html');
       assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', file, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
       let src = fs.readFileSync(file, 'utf8');
@@ -954,14 +955,31 @@ async function runTests() {
       for (const [id, extra] of Object.entries(beats)) src = src.replace(`{ id: "${id}",`, `{ id: "${id}", ${extra}`);
       if (choreo) src = src.replace(/\/\/ "a": \(scene[\s\S]*?\/\/ \},/, choreo);
       if (bridges) src = src.replace('    bridges: {},', `    bridges: { ${bridges} },`);
+      if (spineProtagonist) src = src.replace('protagonist: ""', () => `protagonist: ${JSON.stringify(spineProtagonist)}`);
       fs.writeFileSync(file, src, 'utf8');
-      return JSON.parse(runNode('scripts/lint.mjs', [file, '--json']).stdout).warnings;
+      const out = JSON.parse(runNode('scripts/lint.mjs', [file, '--json']).stdout);
+      assert.ok(Array.isArray(out.warnings), `lint must report on v19/${name} (${out.fatal || 'no warnings array'})`);
+      return out.warnings;
     };
     const hero = '<div data-protagonist style="position:absolute;left:1500px;top:700px;width:160px;height:160px;border-radius:50%;background:#6f86b4"></div>';
     let w = v19('no-hero', {});
-    assert.ok(w.some((x) => x.type === 'protagonist' && /data-protagonist/.test(x.message)), 'a deck with no marked protagonist must be asked for one');
+    assert.ok(!w.some((x) => x.type === 'protagonist'), 'a deck whose spine names no protagonist must not be asked for one');
+    w = v19('named-unmarked', { spineProtagonist: '會重排一週的排課助手' });
+    assert.ok(w.some((x) => x.type === 'protagonist' && /data-protagonist/.test(x.message)), 'a protagonist the spine names but nothing marks must be flagged');
+    w = v19('named-none', { spineProtagonist: '無主角' });
+    assert.ok(!w.some((x) => x.type === 'protagonist'), 'a spine that says the deck has no protagonist must not be asked to mark one');
+    w = v19('named-dollar', { spineProtagonist: "the $& planner $1" });
+    assert.ok(w.some((x) => x.type === 'protagonist' && /data-protagonist/.test(x.message)), 'a protagonist name containing $ must reach the deck intact and be flagged when unmarked');
+    for (const none of ['', '  ', 'TODO', 'TBD', 'None.', 'n/a', '-', '—', '無', '待定', '無主角', '沒有主角。', null, undefined, 42]) {
+      assert.equal(namesProtagonist({ protagonist: none }), false, `spine.protagonist ${JSON.stringify(none)} must count as no protagonist`);
+    }
+    for (const name of ['會重排一週的排課助手', 'the planner', 'Nana', 'TODO list app']) {
+      assert.equal(namesProtagonist({ protagonist: name }), true, `spine.protagonist ${JSON.stringify(name)} must count as a name`);
+    }
+    w = v19('hidden-hero', { scenes: { a: hero.replace('left:1500px', 'left:1500px;display:none') } });
+    assert.ok(w.some((x) => x.type === 'protagonist' && /never shows/.test(x.message)), 'a marked protagonist that never shows must be flagged');
     w = v19('late-hero', { scenes: { e: hero } });
-    assert.ok(w.some((x) => x.type === 'protagonist' && /beat 5/.test(x.message)), 'a protagonist first seen on beat 5 must be flagged');
+    assert.ok(!w.some((x) => x.type === 'protagonist'), 'a protagonist that appears only where it has a part to play (beat 5) must pass');
     w = v19('good-hero', { scenes: { a: hero, b: hero, d: hero } });
     assert.ok(!w.some((x) => x.type === 'protagonist'), `a protagonist met early and often must pass (${JSON.stringify(w.filter((x) => x.type === 'protagonist'))})`);
 

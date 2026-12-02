@@ -1,5 +1,5 @@
 import { parseCliArgs, resolveDeckUrl, variableClockInitScript, waitForDeckReady, withPage } from './lib/browser.mjs';
-import { checkSpine } from './lib/spine.mjs';
+import { checkSpine, namesProtagonist } from './lib/spine.mjs';
 import {
   checkText,
   countContrastFrames,
@@ -697,7 +697,7 @@ const family = (t) => String(t || '').replace(/-(left|right|up|down)$/, '');
  * @param {number} total
  * @param {string[]} allow  META.lintAllow
  */
-async function checkMotion(browser, input, total, allow, beatList = []) {
+async function checkMotion(browser, input, total, allow, beatList = [], spine = null) {
   const warnings = [];
   const context = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
   try {
@@ -715,6 +715,7 @@ async function checkMotion(browser, input, total, allow, beatList = []) {
     const crossings = new Map(); // beat index -> Set of "moving element ⟂ frame" labels
     const protagonistBeats = [];
     let protagonistMarked = false;
+    const protagonistNamed = namesProtagonist(spine);
     // Mid-motion geometry: a moving element that sits on top of a container's frame ([data-frame]: a phone,
     // a page, a tray) without being inside it reads as passing through the object. Final frames never show it.
     const sampleCrossings = () => page.evaluate(() => {
@@ -861,21 +862,14 @@ async function checkMotion(browser, input, total, allow, beatList = []) {
       }
     }
 
-    // The heart of the deck (craft-and-direction §0): one protagonist, marked with data-protagonist,
-    // that the audience meets early and keeps meeting.
-    if (total >= 6) {
-      if (!protagonistMarked) {
-        if (!skip('protagonist')) warnings.push({ beat: 'deck', type: 'protagonist', message: 'no element is marked data-protagonist; name the subject\'s protagonist (the character, mechanism or finding its promise depends on) and mark where it appears (craft-and-direction §0)' });
-      } else {
-        const first = protagonistBeats.length ? protagonistBeats[0] : -1;
-        const need = Math.ceil(total / 3);
-        if (!skip('protagonist') && (first < 0 || first > 2 || protagonistBeats.length < need)) {
-          warnings.push({
-            beat: 'deck',
-            type: 'protagonist',
-            message: first < 0 ? 'the data-protagonist element never shows on stage' : `the protagonist first shows on beat ${first + 1} and in ${protagonistBeats.length} of ${total} beats; meet it within the first three beats and keep it in at least ${need}, so the deck is about it rather than a tour around it`,
-          });
-        }
+    // The heart of the deck (craft-and-direction §0). A protagonist is optional, and when there is one it
+    // appears where it has a part to play, not in every beat. Lint only checks that a protagonist the
+    // spine names is marked, and that a marked one actually shows on stage.
+    if (total >= 6 && !skip('protagonist')) {
+      if (protagonistNamed && !protagonistMarked) {
+        warnings.push({ beat: 'deck', type: 'protagonist', message: 'the spine names a protagonist but no element is marked data-protagonist; mark where it appears, or clear spine.protagonist if this deck has none (craft-and-direction §0)' });
+      } else if (protagonistMarked && !protagonistBeats.length) {
+        warnings.push({ beat: 'deck', type: 'protagonist', message: 'the data-protagonist element never shows on stage' });
       }
     }
 
@@ -1213,7 +1207,7 @@ async function main() {
 
       let carried = new Set();
       if (flags.motion !== false) {
-        const motion = await checkMotion(page.context().browser(), input, total, apiInfo.lintAllow, apiInfo.beats);
+        const motion = await checkMotion(page.context().browser(), input, total, apiInfo.lintAllow, apiInfo.beats, apiInfo.spine);
         carried = motion.carried || carried;
         warnings.push(...motion);
       }

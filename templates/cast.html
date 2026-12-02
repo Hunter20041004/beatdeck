@@ -14,7 +14,7 @@
 }
 body{font-family:var(--text)}
 
-/* CAST: every actor the talk follows. Size the protagonist to a third to half of the stage height. */
+/* CAST: every actor the talk follows. A character that carries a beat reads at a third to half of the stage height. */
 #hero{width:220px;height:220px;border-radius:50%;background:var(--accent)}
 .member{width:28px;height:28px;border-radius:50%;background:var(--ink)}
 .member.gray{background:#CFC8BA}
@@ -29,8 +29,10 @@ body{font-family:var(--text)}
 <body>
 <div id="viewport"><div id="stage">
   <div id="world">
-    <!-- Actors stay on stage for the whole talk. data-x / data-y = where they wait, hidden, before their first beat. -->
-    <div id="hero" data-cast="hero" data-protagonist data-stay data-x="1320" data-y="560"></div>
+    <!-- An actor is on stage in the beats that mention it. data-x / data-y = where it waits, hidden, before its first beat.
+         #hero is a sample protagonist: no protagonist in this deck? delete it and its cast entries. Add data-stay only to an
+         actor that should hold its place through beats that do not mention it. -->
+    <div id="hero" data-cast="hero" data-protagonist data-x="1320" data-y="560"></div>
     <div data-group="crowd"></div>
   </div>
 </div></div>
@@ -54,7 +56,7 @@ const beats = [
 Beatdeck.stage({
   meta: {
     title: "{{TITLE}}", lang: "{{LANG}}", speechRate: 3.6,
-    // The structure the deck maker confirmed (SKILL.md workflow step 2).
+    // The structure the deck maker confirmed (SKILL.md workflow step 2). protagonist: "" when the deck has none.
     spine: { promise: "TODO", protagonist: "TODO", shape: "TODO", from: "TODO", to: "TODO", sections: [] },
   },
   beats,
