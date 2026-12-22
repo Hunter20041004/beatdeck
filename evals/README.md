@@ -24,7 +24,7 @@ Four folders of data (a century of daily temperatures for a research talk, the r
 
 - What lost: small type (54px headlines, most text under 30px) and system fonts, both straight from the template; a column of short paragraphs beside every chart, straight from the guide; seventeen pages for twelve minutes; one question spread over five pages; no page where a class does anything; decisions without one figure each that adds up.
 - What won: every observation on the page, one change taken apart into two named parts that keep their colours, the rival explanation tested, a table that separates "missed", "met, but look closer" and "met".
-- Numbers: 605 and 701 statements recomputed for two pairs. The error rates were alike (skill 5 wrong and 15 misleading, no skill 2 and 13). The skill's mistakes were mostly "together" told as "because", and one quantity with two definitions.
+- Numbers: 605 and 701 statements recomputed for two pairs. The skill's side had somewhat more mistakes (5 wrong and 15 misleading, against 2 and 13), mostly "together" told as "because", and one quantity with two definitions.
 - Unfair to the skill: its builders were not told they could install packages, and the docs did not say where typefaces come from. The other side was told.
 - The invented review data and the guide were written by the same author, so that topic is the weakest evidence of the four.
 - What changed: the guide was rewritten around "depth is the work behind a page", the template has larger type and makes the typeface a decision, notes stand on the chart, the rest goes to an appendix.
