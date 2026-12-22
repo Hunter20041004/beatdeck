@@ -18,7 +18,7 @@ A deck is a short directed film on one `1920×1080` stage. Every deck invents it
    - The headline says the point in a plain sentence and the picture is its evidence. A big number over a small label is not a point yet: say what it means. When the talk promises three things, each headline says which one it is.
    - What only makes sense side by side shares a page: before and after, what was asked and what came back, part and whole, this option and that one.
    - No page only sets up the next. A blank to be filled in later, a question without its answer and a "coming soon" belong on the page that completes them (a lecture may stop on a task for the students). Spread a point over several clicks only when watching it happen is the point, as when a count drains away, and give every click its own finding.
-   - Beat 1 is a cover on the deck's own stage: the title, and one line on what this is. The first scene, a concrete person or friction, comes right after it. If the talk asks for something, the last headline is the request itself.
+   - Beat 1 is a cover on the deck's own stage: the title, and one line on what this is. The first scene, a concrete person or friction, comes right after it (in a deep deck, the finding or the question). If the talk asks for something, the last headline is the request itself.
    - Write for the audience, never for the makers. Leave out internal process: revision or iteration counts (「調整了幾次」「第二版」), review rounds, which agents or tools built it, bug-fix tallies, resubmission notes (「補交」), commit hashes, file paths, ticket IDs, and internal jargon.
    - Show the result in the audience's terms. Facts only the speaker needs go in the beat's `note`.
 3. **Motion fits the talk, and restraint is the default.** Cheap motion comes from effects used as decoration, not from too few effects. Start from the **register** that fits what the presentation is for (pitch: calm and confident; research: precise; product demo: functional; story: cinematic; teaching: stepwise; game launch: lively); it is your recommendation, and the deck maker's motion answer in step 3 overrides it. Most beats stay quiet (`rise`, `unveil`, `focus`, `draw`, `countUp`). **Beat changes are designed, never picked from a menu.** A fade, dissolve, push, wipe, zoom or blur between pages is what PowerPoint and Canva give anyone in one click, and audiences read it as a template; do not use them as beat changes. Instead:
@@ -156,7 +156,7 @@ A cast-runtime beat declares actor states instead of a scene (stage-contract §8
   cut: false }                                                     // true only between chapters
 ```
 
-`META.targetMinutes` (the talk's slot) makes `script-export.mjs` warn when the spoken estimate misses it by more than 25%.
+`META.targetMinutes` (the talk's slot) makes `script-export.mjs` warn when the spoken estimate runs over it by 15% or fills less than half of it.
 
 Speaker notes (`P` opens them in a window of their own, `N` as a drawer over the stage), script Markdown, PDFs, and video timing all read from `BEATS`; the script also prints the spine with each section's time.
 

@@ -2,7 +2,7 @@
 
 Read this when the material is data, a mechanism or a set of metrics, when the talk runs past about eight minutes, or when people will read the deck on their own. Where it differs from the other files, this one wins.
 
-Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in eight pages; copy its method, not its look. SKILL.md, this file and ai-tells §3 to §5 (wording) are all you need to read; look things up in stage-contract §8 (engine) and craft-and-direction §0.3 (spine) when a question comes up. Skip workflow step 5 and the motion sample gate.
+Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in eight pages; copy its method, not its look. SKILL.md, this file and ai-tells §3 to §6 (wording, and the checklist for the end) are all you need to read; look things up in stage-contract §8 (engine) and craft-and-direction §0.3 (spine) when a question comes up. Skip workflow step 5 and the motion sample gate.
 
 **Depth is the work behind a page, not the amount on it.** In blind comparisons, judges found every deck made with an earlier version of this guide deeper than its rival and every one harder to follow: small print, seventeen pages in twelve minutes, five pages of figures where one picture would do. So do the work in §1 in full, then show the shortest chain that convinces this audience, large, and keep the rest one click or one question away.
 
@@ -76,7 +76,7 @@ Quiet does not mean pale, small or the same on every page. Decide these before t
 
 ## 5. Movement that explains
 
-This is what a live deck can do and a printed one cannot. Use it where it carries the meaning, in two or three places:
+This is what a live deck can do and a printed one cannot. Use it where it carries the meaning, in two or three places, and build and record the most important one before the pages around it:
 
 - **Keep the axes and add one thing per click.** Give the axes and each series its own text key, and only the new series moves. One exhibit may hold the page for up to eight clicks while it grows.
 - **Data points travel.** Up to about 500 of them can be actors, so the audience sees that the bars on this page are the dots of the last one. Text lies above actors, so the axes under travelling points are an actor too. Draw larger data to a canvas inside one actor.
