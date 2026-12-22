@@ -29,4 +29,15 @@ Four folders of data (a century of daily temperatures for a research talk, the r
 - The invented review data and the guide were written by the same author, so that topic is the weakest evidence of the four.
 - What changed: the guide was rewritten around "depth is the work behind a page", the template has larger type and makes the typeface a decision, notes stand on the chart, the rest goes to an appendix.
 
+### 2026-12-22 · second version of the deep and read formats
+
+The same four folders. New decks from fresh builders with the skill, who had the same list of what they may use as the other side this time, against the no-skill decks of the first round. Twelve fresh judges, a check against the criteria for each kind of deck, and every figure on the skill's pages recomputed from the raw files. **Passed:** 10 of 12 picks (research 2 of 3, lecture 2 of 3, review 3 of 3, report 3 of 3), 9 of 12 on "easier to follow", 12 of 12 on "better looking".
+
+- What it cost: "goes deeper" fell from twelve votes to six. All three judges called the research talk and the report less deep than the decks without the skill, mostly because the doubts about the answer had moved to the appendix.
+- What still loses: the lecture was harder to follow for all three. Its central mechanism arrived on one page, with two new terms, three traces and a map at once; the other side gave it two plain pages first.
+- Criteria, out of 20: research 17 against 16, lecture 15 against 15, review 16 against 12, report 17 against 18.
+- Numbers: 1,336 statements checked, 7 wrong and 35 misleading. The decks without the skill had 5 and 27 in 1,231, which is about the same rate. Most of the misleading ones are sentences that say more than their page does: a close that claims "more than half" after a page whose middle value is a half, a total that rests on an assumption named only in the appendix, a rule tested up to one distance and used beyond it.
+- All four decks took the same rounded typeface, on four different subjects. The guide now says which face suits what. Not compared again yet.
+- The builders found four faults in the engine and worked around them; they are fixed since.
+
 The guide has now been written looking at these four topics. A win on them shows that the faults are gone, not that it holds on a new one.
