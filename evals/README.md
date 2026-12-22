@@ -4,7 +4,7 @@ A rule earns its place only if decks made with it beat decks made without the sk
 
 1. Take `books.md`, `cups.md` and at least one brief of your own that the change was not written for. For the `deep` and `read` formats a page of notes is not enough: give both sides the same folder of real data with a `brief.md` and notes on what is missing or was measured differently, and keep an answer key out of their sight. First search the skill for each brief's subject and numbers: if an example in the docs covers the same ground, the skill's deck has been handed the answer, and a win proves nothing.
 2. For each brief, make two decks in two fresh sessions with the same request and the same list of what they may use, one with the skill and one without. Ask for the whole deck in one go ("you decide, don't ask me"), so nobody's answers steer it.
-3. Show both to people who have seen neither, in random order, without saying which is which. Ask which is easier to follow, which looks better and which one they would pick; for a deep deck also which goes deeper, and have somebody recompute the figures on the pages of both.
+3. Show both to people who have seen neither (agents help to find faults, but their votes do not settle it), in random order, without saying which is which. Ask which is easier to follow, which looks better and which one they would pick; for a deep deck also which goes deeper, and have somebody recompute the figures on the pages of both.
 4. Keep the change only if the skill's deck wins on "easier to follow" and overall. If it loses, find the rule that caused it and change or delete that rule. Do not add another one on top.
 5. Write the result down below, losses included.
 
@@ -31,7 +31,7 @@ Four folders of data (a century of daily temperatures for a research talk, the r
 
 ### 2026-12-22 · second version of the deep and read formats
 
-The same four folders. New decks from fresh builders with the skill, who had the same list of what they may use as the other side this time, against the no-skill decks of the first round. Twelve fresh judges, a check against the criteria for each kind of deck, and every figure on the skill's pages recomputed from the raw files. **Passed:** 10 of 12 picks (research 2 of 3, lecture 2 of 3, review 3 of 3, report 3 of 3), 9 of 12 on "easier to follow", 12 of 12 on "better looking".
+The same four folders. New decks from fresh builders with the skill, who had the same list of what they may use as the other side this time, against the no-skill decks of the first round. Twelve fresh judges, a check against the criteria for each kind of deck, and every figure on the skill's pages recomputed from the raw files. **Passed by agents, not by people.** The agents gave it 10 of 12 picks (research 2 of 3, lecture 2 of 3, review 3 of 3, report 3 of 3), 9 of 12 on "easier to follow", 12 of 12 on "better looking".
 
 - What it cost: "goes deeper" fell from twelve votes to six. All three judges called the research talk and the report less deep than the decks without the skill, mostly because the doubts about the answer had moved to the appendix.
 - What still loses: the lecture was harder to follow for all three. Its central mechanism arrived on one page, with two new terms, three traces and a map at once; the other side gave it two plain pages first.
@@ -39,5 +39,8 @@ The same four folders. New decks from fresh builders with the skill, who had the
 - Numbers: 1,336 statements checked, 7 wrong and 35 misleading. The decks without the skill had 5 and 27 in 1,231, which is about the same rate. Most of the misleading ones are sentences that say more than their page does: a close that claims "more than half" after a page whose middle value is a half, a total that rests on an assumption named only in the appendix, a rule tested up to one distance and used beyond it.
 - All four decks took the same rounded typeface, on four different subjects. The guide now says which face suits what. Not compared again yet.
 - The builders found four faults in the engine and worked around them; they are fixed since.
+
+- **The people it was made for called the two sides about the same.** They paged through the same decks on a blind page, so by step 4 this version has not passed. Agents who study page images page by page see differences that a person clicking through does not.
+- Why they look alike: both sides come from the same model and the same prepared folder of data, and both are a headline over a still chart. In the four decks made with the skill, about ten of 77 pages move on their own. In all eight decks there is nothing the audience can operate, and the skill never mentions that a page could be.
 
 The guide has now been written looking at these four topics. A win on them shows that the faults are gone, not that it holds on a new one.
