@@ -67,24 +67,29 @@ async function main() {
       // Settle on the starting beat first, then click and record.
       await page.evaluate((i) => window.__beatdeck.goTo(i), from);
       await page.waitForTimeout(from === 0 && k === 0 ? 900 : 2400);
-      frames = [];
+      frames = frames.slice(-1); // a still page sends no frames, so keep the one it settled on
       await page.waitForTimeout(150);
       const t0 = await page.evaluate((i) => {
         const now = Date.now();
         window.__beatdeck.goTo(i);
         return now;
       }, to);
-      const changeMs = await page.evaluate(() => Math.max(0, ...document.getAnimations()
-        .filter((a) => a.id === 'bd-change' && a.effect)
-        .map((a) => a.effect.getComputedTiming().endTime || 0)));
+      // On the cast runtime the change is the move itself: the actors (--bd-move) and the camera (--bd-cam).
+      const { changeMs, cast } = await page.evaluate(() => {
+        const world = document.querySelector('#world');
+        const ms = (name) => { const v = world ? getComputedStyle(world).getPropertyValue(name).trim() : ''; return parseFloat(v) * (/ms$/.test(v) ? 1 : 1000) || 0; };
+        const move = Math.max(ms('--bd-move'), ms('--bd-cam'));
+        const change = document.getAnimations().filter((a) => a.id === 'bd-change' && a.effect).map((a) => a.effect.getComputedTiming().endTime || 0);
+        return { changeMs: Math.max(move, ...change), cast: move > 0 };
+      });
       await page.waitForTimeout(hold);
       const shot = frames.slice();
       if (!shot.length) continue;
       const pick = [];
       for (let ms = -100; ms <= hold; ms += step) {
         const want = t0 + ms;
-        let best = shot[0];
-        for (const f of shot) if (Math.abs(f.t - want) < Math.abs(best.t - want)) best = f;
+        let best = shot[0]; // what was on screen at that moment: the last frame sent before it
+        for (const f of shot) if (f.t <= want) best = f;
         pick.push({ ms, src: `data:image/jpeg;base64,${best.d}` });
       }
       const dir = to > from ? 'fwd' : 'back';
@@ -131,7 +136,7 @@ async function main() {
       const run2 = (xs) => xs.filter((m, i) => xs.some((n) => n !== m && Math.abs(n.ms - m.ms) <= step + 1));
       const empty = run2(during.filter((m) => ref > 8 && m.sd < ref * 0.35));
       // A cast-runtime chapter cut dips to the paper colour on purpose (it hides the cast rearranging).
-      const intoCut = dir === 'fwd' && beats[to] && beats[to].cut;
+      const intoCut = beats[to] && beats[to].cut;
       if (empty.length && !intoCut) issues.push({ type: 'empty-frame', message: `the stage is nearly empty at ${empty.map((m) => `${m.ms}ms`).slice(0, 4).join(', ')}; the new page should be arriving while the old one leaves` });
       // A colour that belongs to neither page taking over the stage: usually a zoom that blew one shape up.
       const m0 = metrics[0].mean, m1 = metrics[metrics.length - 1].mean;
@@ -139,7 +144,7 @@ async function main() {
       if (flat.length) issues.push({ type: 'flat-frame', message: `a colour from neither page fills the stage at ${flat.map((m) => `${m.ms}ms`).slice(0, 4).join(', ')}; cross the two pages over before a zoom blows one shape up to full screen` });
       let settle = pick[pick.length - 1].ms;
       for (let i = metrics.length - 1; i >= 0; i -= 1) { if (metrics[i].diff > 3) break; settle = pick[i].ms; }
-      if (settle > changeMs + 1200) issues.push({ type: 'late-settle', message: `the new page keeps assembling until ~${settle}ms, ${Math.round(settle - changeMs)}ms after the change ends; start its content as the change lands` });
+      if (settle > changeMs + (cast ? 600 : 1200)) issues.push({ type: 'late-settle', message: `the new page keeps assembling until ~${settle}ms, ${Math.round(settle - changeMs)}ms after the change ends; start its content as the change lands` });
       report.push({ change: name, from: from + 1, to: to + 1, transition: beats[dir === 'fwd' ? to : from].transition || null, changeMs: Math.round(changeMs), settleMs: settle, sheet: file, issues, frames: metrics.map((m, i) => ({ ms: pick[i].ms, sd: Math.round(m.sd * 10) / 10, mean: Math.round(m.mean), flat: Math.round(m.flat * 100) / 100, diff: Math.round(m.diff * 10) / 10 })) });
     }
     await cdp.send('Page.stopScreencast').catch(() => {});
