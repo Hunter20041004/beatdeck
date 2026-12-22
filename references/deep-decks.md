@@ -2,9 +2,11 @@
 
 Read this when the material is data, a mechanism or a set of metrics, when the talk runs past about eight minutes, or when people will read the deck on their own. Where it differs from the other files, this one wins.
 
-Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in eight pages; copy its method, not its look. SKILL.md, this file and ai-tells §3 to §6 (wording, and the checklist for the end) are all you need to read; look things up in stage-contract §8 (engine) and craft-and-direction §0.3 (spine) when a question comes up. Skip workflow step 5 and the motion sample gate.
+Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in ten pages, two of which can be operated; copy its method, not its look. SKILL.md, this file and ai-tells §3 to §6 (wording, and the checklist for the end) are all you need to read; look things up in stage-contract §8 (engine) and craft-and-direction §0.3 (spine) when a question comes up. Skip workflow step 5 and the motion sample gate.
 
-**Depth is the work behind a page, not the amount on it.** In blind comparisons, judges found every deck made with an earlier version of this guide deeper than its rival and every one harder to follow: small print, seventeen pages in twelve minutes, five pages of figures where one picture would do. So do the work in §1 in full, then show the shortest chain that convinces this audience, large, and keep the rest one click or one question away.
+**Depth is the work behind a page, not the amount on it.** Small print, seventeen pages in twelve minutes and five pages of figures where one picture would do make a deck deep and hard to follow. Do the work in §1 in full, then show the shortest chain that convinces this audience, large.
+
+**And a page can answer back.** People who paged through finished decks, some made with an earlier version of this guide and some without any, called them about the same: a headline over a still chart is what every assistant makes. What none of them had was a page the audience could operate. That is also how a page stays simple and goes deep: it opens on the finding, and the rest is one touch away (§5).
 
 ## 1. Work the material first
 
@@ -26,7 +28,8 @@ Finish with a list of findings, strongest first, each with its number, its evide
 - **One question, one page.** The page answers it at a glance, and the check that makes an expert believe it stands on the same exhibit, in the notes, or in the appendix. Then ask what a sceptic would say next: that is the next page, or a line you can answer from the appendix. A second page on the same question needs a reason.
 - **Say it in something they have felt or do every day.** Find the everyday size of each main number: not "12 minutes more" but "you now miss the first scene". Raw units an outsider has no feeling for stay in the appendix.
 - **A number costs attention.** Outside the axes, a presented page brings in three new ones at most. Each quantity has one value and one definition through the whole deck, never 12% on one page and 14% on another; where a second one is unavoidable, the page itself says why.
-- **The appendix holds the depth.** After the close, pages with `appendix: true` and no `chapter`: the full table, the accounts, the other definitions, what changes if an assumption does, how the data were cleaned. Link to each from the page it supports with `data-goto="<id>"`, and back.
+- **The close says no more than your own checks.** If the other methods put the middle at a third, the close says "about a third", also when your main method says half. What changes the wording of the answer is said in the talk, not only in the appendix.
+- **The appendix holds the depth** that no page can open by itself. After the close, pages with `appendix: true` and no `chapter`: the full table, the accounts, the other definitions, what changes if an assumption does, how the data were cleaned. Link to each from the page it supports with `data-goto="<id>"`, and back.
 
 ## 3. The page
 
@@ -86,13 +89,39 @@ Quiet does not mean pale, small or the same on every page. Decide these before t
 - **Say where we are in words.** The template puts the section's question above the headline. A row of numbered dots has to be remembered.
 - **The cover is the material:** every observation in one picture, large, with the title.
 
-## 5. Movement that explains
+## 5. Pages that answer back
 
-This is what a live deck can do and a printed one cannot. Use it where it carries the meaning, in two or three places, and build and record the most important one before the pages around it:
+Every deck has at least one page people can operate, at the point where this audience would ask:
 
-- **Keep the axes and add one thing per click.** Give the axes and each series its own text key, and only the new series moves. One exhibit may hold the page for up to eight clicks while it grows.
-- **Data points travel.** Up to about 500 of them can be actors, so the audience sees that the bars on this page are the dots of the last one. Text lies above actors, so the axes under travelling points are an actor too. Draw larger data to a canvas inside one actor.
-- **A picture drawn from numbers.** `Beatdeck.figure('tank', (s) => svg)` turns an actor into a figure, and each beat gives it numbers: `cast: { tank: { x, y, draw: { level: 40, t: 8 } } }`. The runtime moves them there: a circle grows, a curve bends, an axis widens, a cursor runs along the time axis. With `from: { t: 0 }, over: 25` the process runs to scale for 25 seconds, with its clock. Keep the still parts (a map, the axes) in another actor underneath.
+- **"And for me?"** Their town, income, shop, way to work. They pick it, on the exhibit itself or from a short row of answers, and the whole page turns to their case.
+- **"What if?"** The assumption the answer hangs on is a slider: the price and the customers it costs, the rate, the share. In a meeting this is the page that gets used.
+- **"What happened there?"** Touch a bar, a row or a dot, and its own record opens beside it. This is where the detail goes that would have crowded the page.
+
+Two or three in a talk, one for each main question in a report. Build the most important one first, before the pages around it.
+
+```js
+figure('curve', (n) => p.svg(p.axes(), p.dots([[n.lost, n.gain]], { r: 20 })));       // drawn from numbers, so it glides
+page('price', 'What can we do?', { values: { price: 25, lost: 10 },                    // the setting it opens on
+  head: (v) => [`At ${v.price}%, losing ${v.lost}% of orders, we ${money(gain(v))}`],  // the headline follows
+  cast: { curve: { x: 1340, y: 620, draw: (v) => ({ lost: v.lost, gain: gain(v) }) } },
+  text: [{ k: 'price', at: at(110, 360, 640), html: slider({ name: 'price', label: 'Surcharge', min: 15, max: 35, unit: '%', low: 'today' }) },
+    { k: 'lost', at: at(110, 620, 640), html: slider({ name: 'lost', label: 'Orders lost', min: 0, max: 30, unit: '%' }) }] });
+```
+
+`choices({ name, options: [[value, 'words'], …] })` puts two to five answers in a row. Any mark becomes a control with `data-set="shop=North"` (in a figure's markup, with a transparent hit area of 56px or more). Data points follow too: `groups: { dots: (i, n, v) => … }`. A figure that runs for a while (`from`, `over`) starts again when a value changes; `<button data-run>` plays it once more, `data-run="4"` four times as fast. Everything else is in stage-contract §8.
+
+What makes it a page and not a toy:
+
+- **It opens on the finding.** Printed, or in the hands of a speaker who never touches it, it works like every other page. Start with the case the headline needs.
+- **The headline follows,** and says in a sentence what this setting means. A number that changes under a fixed headline is half a page.
+- **The model is the one from your analysis, and its range ends where the data end.** Name the assumption on the page. If nobody knows how many customers a price rise costs, say so: that is why it is a slider.
+- **One or two controls,** large, beside the exhibit and clear of its marks, named in words. Where a picture can be touched, say so on it ("touch your town").
+- **`say` tells the speaker what to do with it:** "Give me a number. Fifteen? Here."
+- Every control changes the answer to something people would ask. No quizzes, no switches that only recolour, no filters because the data has a column.
+
+Lint sets every control to both ends of its range and reports what breaks there; `snapshot.mjs` photographs those settings. Look at them: that is where headlines overflow and lines leave the chart.
+
+**Movement.** Let the main exhibit live through several pages instead of cutting to a new chart each time: its numbers change and the figure glides (`draw`), an axis widens, one series is added per click, the dots of one page gather into the bars of the next (up to about 500 as actors; text lies above actors, so their axes are an actor too). A process can run to scale with its clock: `from: { t: 0 }, over: 25`. Keep the still parts (a map, the axes) in another actor underneath.
 
 ## 6. Four kinds
 
@@ -100,9 +129,9 @@ This is what a live deck can do and a printed one cannot. Use it where it carrie
 
 **Lecture.**
 - Open on a puzzle with real numbers in it that the students would get wrong, and ask them. The last page answers it.
-- One mechanism, one diagram, built up; one example with the same numbers from start to end; the arithmetic in large type next to the picture it describes. An everyday comparison that holds is what they will repeat to a friend.
+- **The mechanism gets the most pages, not the fewest.** Each new term first appears alone, named on the thing itself; then one page puts them together. Say what it is not. One diagram, built up; one example with the same numbers from start to end; the arithmetic in large type next to the picture it describes. An everyday comparison that holds is what they will repeat to a friend.
 - After a step in the diagram, the same step in real records: three to five of them, chosen, labelled large.
-- **The students do something,** at least once: a full-colour page with only the task and what they need for it, in round numbers (work out your own case, predict what comes next, tell your neighbour). The next page has the answers for all of them.
+- **The students do something,** at least once: a full-colour page with only the task and what they need for it, in round numbers (work out your own case, predict what comes next, tell your neighbour). The next page has the answers for all of them, and is the page to operate: they call out their case, you touch it.
 - Say where the explanation stops being true, on the page and not only in the small print: how often it fails, by how much, what is still disputed.
 - One page per question the students are meant to answer afterwards; the rest of what you found is for the notes and the appendix.
 
@@ -110,13 +139,14 @@ This is what a live deck can do and a printed one cannot. Use it where it carrie
 - First the verdict, as a picture: how many targets were met and missed, the worst one with its number, and what looks good for the wrong reason. The full table of measures goes to the appendix.
 - Then what moved the result (a bridge that adds up), which units it comes from (every unit ranked, named), and what in those units is different.
 - Compare like with like: the same units, days, season and definition. Where a definition changed, break the line.
-- **The decisions, in money.** Each one gets a page or a clear part of one, and then all stand in one table: its effect on next quarter's result as a single figure, negative ones included, so that the column adds up; the date it is checked, the number that would make you reverse it, who owns it. Give a low, middle and high case with their assumptions, next to "if we do nothing". Say what fixing the problem is worth, not only what the fix costs, and keep a unit out as a comparison where you can.
+- **The measure the deck opens on is the one it closes on.** If page 2 says which target was missed, the last page says when it will be met.
+- **The decisions, in money.** Each one gets a page or a clear part of one, and then all stand in one table: its effect on next quarter's result as a single figure, negative ones included, so that the column adds up; the date it is checked, the number that would make you reverse it, who owns it. Give a low, middle and high case next to "if we do nothing", and put the assumption that carries most of the money beside the figure it carries; the one people will argue about is a slider. Say what fixing the problem is worth, not only what the fix costs, and keep a unit out as a comparison where you can.
 - Appendix: every unit, the accounts, the sensitivity table, how each measure is defined.
 
 **Report to read.** Nobody is there to explain, so the page does.
 - Right after the cover, the whole answer on one page that could be forwarded alone: four to eight findings in full sentences, each with a number and a link to its page. A contents page (`id: 'contents'` fills itself from the spine) only when the report is long enough to need one.
 - On every page three to five sentences say what the picture cannot: the definition, the cause, the exception. Each paragraph opens with its own conclusion in bold, so that skimming the bold words tells the story; a tall column of plain text is skipped. Vary where the text stands, and explain a measure where it first appears.
-- **Give readers their own case:** a table or a rule in which they find the thing they buy, earn or use, and the names they know.
+- **Give readers their own case:** they pick the thing they buy, earn or use, under the names they know, and the page works it out.
 - Before the end, what may happen next and what it would mean for the reader, what is still unknown and when it will be known. The method, what is missing in the data and the sources come last; only a gap that changes an answer stands on the page of that answer.
 - `say` stays empty. Hand over the one HTML file; add a PDF only for readers who will print it or file it.
 

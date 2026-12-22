@@ -12,11 +12,11 @@
    decision, the close); evidence pages stay on --paper. One colour per thing the deck compares, the same on every page. */
 :root{
   --display:"TODO display face","PingFang TC","Microsoft JhengHei",sans-serif; --text:"TODO text face","PingFang TC","Microsoft JhengHei",sans-serif;
-  --field:#15191D; --on-field:#FFFFFF; --bd-accent:var(--focus); --bd-viewport:#101316;
+  --field:#15191D; --on-field:#FFFFFF; --bd-viewport:#101316;
 }
 [data-ground=paper]{ --paper:#FFFFFF; --ink:#15191D; --muted:#55606A; --rule:#D3D9DE; --focus:#D4401F; --other:#8C99A3 }
 [data-ground=field]{ --paper:var(--field); --ink:var(--on-field); --muted:color-mix(in srgb,var(--on-field) 78%,var(--field)); --rule:color-mix(in srgb,var(--on-field) 34%,var(--field)); --focus:#FFC94D; --other:#8C99A3 }
-[data-ground]{ --fig-paper:var(--paper); --fig-ink:var(--ink); --fig-muted:var(--muted); --fig-rule:var(--rule); --bd-paper:var(--paper); --bd-ink:var(--ink) }
+[data-ground]{ --bd-accent:var(--focus); --fig-paper:var(--paper); --fig-ink:var(--ink); --fig-muted:var(--muted); --fig-rule:var(--rule); --bd-paper:var(--paper); --bd-ink:var(--ink) }
 #stage{font-family:var(--text)} .bd-tx{color:var(--ink)}
 .title{font:700 {{TITLE_PX}}px/1.12 var(--display)}
 .mark{font:600 30px/1.4 var(--text);color:var(--muted)} /* not a colour the exhibits use: one colour means one thing */
@@ -41,7 +41,7 @@
 <script src="beatdeck-figures.js"></script>
 <script>
 // Read references/deep-decks.md before filling this in.
-const { spawn, lines, plot, ranking, bridge } = Beatdeck;
+const { spawn, lines, plot, ranking, bridge, figure, slider, choices } = Beatdeck;
 const meta = {
   title: "{{TITLE}}", lang: "{{LANG}}", format: "{{FORMAT}}", speechRate: 3.6, targetMinutes: 0,
   spine: { promise: "TODO", protagonist: "", shape: "TODO", from: "TODO", to: "TODO", sections: [] },
@@ -58,12 +58,16 @@ const at = (x, y, w) => `left:${x}px;top:${y}px${w ? `;width:${w}px` : ''}`;
 // head: the finding, one string per line · sub: what the exhibit shows (measure, unit, period) · src: source, period, n
 // field: true fills the stage with the deck's own colour, for the few pages that carry the talk
 // appendix: true for a page that is only opened when somebody asks; give it a label instead of a chapter: page('table', 'Appendix', { appendix: true, … })
+// values: what people can change on this page, with the setting it opens on. Then head, sub, any html and a figure's draw
+//   may be functions of them: page('price', '…', { values: { rate: 5 }, head: (v) => [`At ${v.rate}% …`], … }) (deep-decks §5)
+const own = (t, wrap) => (typeof t === 'function' ? (v) => wrap(t(v)) : wrap(t));
 function page(id, chapter, { head, sub = '', src = '', text = [], field = false, appendix = false, ...rest }) {
-  const top = chapter ? 100 : 72; const under = top + head.length * {{HEAD_PX}} * 1.22 + 12;
+  const rows = typeof head === 'function' ? head(rest.values) : head;
+  const top = chapter ? 100 : 72; const under = top + rows.length * {{HEAD_PX}} * 1.22 + 12;
   beats.push({ id, chapter: appendix ? undefined : chapter, appendix, say: '', ground: field ? 'field' : '', ...rest, text: [
     chapter && { k: `mark:${chapter}`, at: at(110, 50, 1500), html: `<div class="mark">${chapter}</div>` },
-    { k: `head:${head}`, at: at(110, top, 1700), html: `<div class="head" data-expected-lines="${head.length}">${lines(head)}</div>` },
-    sub && { k: `sub:${sub}`, at: at(110, under, 1700), html: `<div class="sub">${sub}</div>` },
+    { k: `head:${rows}`, at: at(110, top, 1700), html: own(head, (t) => `<div class="head" data-expected-lines="${t.length}">${lines(t)}</div>`) },
+    sub && { k: `sub:${id}:${sub}`, at: at(110, under, 1700), html: own(sub, (t) => `<div class="sub">${t}</div>`) },
     ...text,
     src && { k: `src:${src}`, at: at(110, 1012, 1380), html: `<div class="src">${src}</div>` },
   ].filter(Boolean) });

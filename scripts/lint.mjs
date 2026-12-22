@@ -20,6 +20,64 @@ function printUsage() {
  * Run in-page layout, image, overflow, and line-wrap checks for the active beat.
  * @param {import('playwright').Page} page
  */
+const settle = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 20)))));
+
+/**
+ * A page people can operate has to hold at every setting, not only at the one it opens with. Sets each control to both
+ * ends of its range (each answer of a choice, and all sliders low and high together) and reports what goes wrong there.
+ */
+async function tryControls(page, index, format, atStart, label, onSetting) {
+  const found = [];
+  const plan = await page.evaluate(() => (window.__beatdeck.reach ? window.__beatdeck.reach() : []));
+  if (!plan.length) {
+    found.push({ error: false, beat: label, type: 'dead-control', message: 'the beat declares `values`, but nothing on the page sets them; add a slider, choices or marks with data-set' });
+    return found;
+  }
+  const ends = { min: {}, max: {} };
+  plan.forEach(({ set }) => Object.entries(set).forEach(([k, v]) => { if (plan.filter((q) => k in q.set).length === 2 && !Number.isNaN(Number(v))) ends[k in ends.min ? 'max' : 'min'][k] = v; }));
+  if (Object.keys(ends.max).length > 1) Object.entries(ends).forEach(([k, set]) => plan.push({ label: `everything at ${k}`, set, both: true }));
+  const every = Math.max(1, Math.ceil(plan.length / 24));
+  // What the page shows, without the controls' own look
+  const picture = () => page.evaluate(() => {
+    const copy = document.getElementById('stage').cloneNode(true);
+    copy.querySelectorAll('[data-set],[data-bind],[data-run]').forEach((el) => { if (el.closest('svg')) { el.classList.remove('is-on'); el.removeAttribute('aria-pressed'); } else el.remove(); });
+    copy.querySelectorAll('[data-out],#bd-progress,#subtitle').forEach((el) => el.remove());
+    copy.querySelectorAll('[data-h]').forEach((el) => { el.removeAttribute('data-h'); el.classList.remove('bd-live', 'bd-enter', 'bd-stay', 'bd-swap'); });
+    return copy.innerHTML;
+  });
+  const start = await picture();
+  const keyOf = (w) => `${w.type}|${w.message.replace(/\.is-on\b/g, '')}`;
+  const known = new Set([...atStart.issues, ...atStart.warnings].map(keyOf));
+  const moved = new Map();
+  for (const step of plan.filter((_, k) => k % every === 0 || plan[k].both)) {
+    onSetting(`${label} at ${step.label}`);
+    await page.evaluate(([i, set]) => { window.__beatdeck.goTo(i); window.__beatdeck.set(set); }, [index, step.set]);
+    await settle(page);
+    const now = await picture();
+    Object.keys(step.set).forEach((k) => moved.set(k, moved.get(k) || now !== start));
+    const again = await inspectActiveBeat(page, format);
+    if (Array.isArray(again)) continue;
+    [...again.issues.map((w) => ({ ...w, error: true })), ...again.warnings.map((w) => ({ ...w, error: false }))].forEach((w) => {
+      const key = keyOf(w);
+      if (known.has(key)) return;
+      known.add(key);
+      found.push({ ...w, beat: `${label} at ${step.label}` });
+    });
+    const broken = await page.evaluate(() => (document.getElementById('stage').innerText.match(/\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]/) || [])[0]);
+    if (broken && !known.has(`broken|${broken}`)) {
+      known.add(`broken|${broken}`);
+      found.push({ error: true, beat: `${label} at ${step.label}`, type: 'broken-value', message: `the page shows "${broken}" at this setting; limit the control's range or handle the case` });
+    }
+  }
+  moved.forEach((did, name) => {
+    if (!did) found.push({ error: false, beat: label, type: 'dead-control', message: `"${name}" can be changed, but the picture and the words stay the same; let the figure (draw: (v) => …) or the headline (html: (v) => …) read it` });
+  });
+  onSetting(label);
+  await page.evaluate((i) => window.__beatdeck.goTo(i), index);
+  await settle(page);
+  return found;
+}
+
 async function inspectActiveBeat(page, format) {
   return page.evaluate(async (format) => {
     const issues = [];
@@ -320,6 +378,21 @@ async function inspectActiveBeat(page, format) {
           message: `Text overlaps other text: ${describeEl(a.el)} ↔ ${describeEl(b.el)}`,
         });
       }
+    }
+
+    // Controls: large enough for a finger, named, and with nothing printed underneath them
+    const controls = Array.from(stage.querySelectorAll('[data-set],[data-run],[data-bind],button')).filter((el) => isVisibleInStage(el) && !el.closest('.bd-off,#bd-text-out'));
+    const small = controls.filter((el) => { const r = el.getBoundingClientRect(); return Math.min(r.width, r.height) / scale < 56 && !allows(el, 'control-size'); });
+    if (small.length) {
+      warnings.push({ type: 'control-size', message: `${small.length} control(s) under 56px on the 1920 stage, e.g. ${describeEl(small[0])}; a finger or a hurried presenter will miss them. Give a small mark a large transparent hit area` });
+    }
+    const nameless = controls.find((el) => /^(INPUT|SELECT)$/.test(el.tagName) && !el.getAttribute('aria-label') && !el.closest('label'));
+    if (nameless) warnings.push({ type: 'control-label', message: `${describeEl(nameless)} has no label; say in words what it changes` });
+    for (const el of controls) {
+      const box = (el.closest('.bd-slider') || el).getBoundingClientRect();
+      const under = textBoxes.find((q) => !el.contains(q.el) && !(el.closest('.bd-slider,.bd-choices,label') || el).contains(q.el) && !q.el.closest('[data-set],[data-run]')
+        && Math.min(q.r, box.right) - Math.max(q.l, box.left) > 4 * scale && Math.min(q.b, box.bottom) - Math.max(q.t, box.top) > q.h * 0.35);
+      if (under && !allows(el, 'text-collision') && el instanceof HTMLElement) { warnings.push({ type: 'text-collision', message: `Text runs under a control: ${describeEl(under.el)} ↔ ${describeEl(el)}` }); break; }
     }
 
     // Real captures shrunk so far that the UI text inside them cannot be read on a projector
@@ -1167,6 +1240,10 @@ async function main() {
         );
 
         const inspected = await inspectActiveBeat(page, apiInfo.format);
+        if (beat.values && !Array.isArray(inspected)) {
+          const found = await tryControls(page, i, apiInfo.format, inspected, currentBeatLabel, (label) => { currentBeatLabel = label; });
+          found.forEach(({ error, ...w }) => (error ? failures : warnings).push(w));
+        }
         if (Array.isArray(inspected)) {
           // #stage missing / zero-size short-circuit
           for (const issue of inspected) failures.push({ beat: currentBeatLabel, ...issue });
@@ -1292,6 +1369,9 @@ async function main() {
             message: `most of the text on ${small.length} of ${pages} pages is under 30px on a 1920 stage (beats ${small.join(', ')}); the back row cannot read it. Say less and set it larger: remarks 34px and up, chart labels 30, and move the detail to the notes or an appendix page`,
           });
         }
+      }
+      if (apiInfo.format !== 'talk' && !isSkeleton && !apiInfo.beats.some((b) => b.values)) {
+        notes.push({ beat: 'deck', type: 'nothing-to-operate', message: 'no page answers "what if?" or "and for me?"; a page people can operate is what a file on paper cannot do (deep-decks §5)' });
       }
       if (!sayAllowed('layout-repeat') && !isSkeleton) {
         const hold = apiInfo.format === 'talk' ? 3 : 8; // in a deep deck one exhibit may grow over several clicks

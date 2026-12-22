@@ -33,7 +33,26 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0
   will-change:transform,opacity}
 #bd-text,#bd-text-out{position:absolute;inset:0;pointer-events:none}
 .bd-tx [data-goto]{pointer-events:auto;cursor:pointer}
-#bd-text-out [data-goto]{pointer-events:none}
+.bd-tx :is([data-set],[data-bind],[data-run],button,input,select,label){pointer-events:auto}
+[data-set],[data-run]{cursor:pointer}
+#bd-text-out *,.cast.bd-off,.cast.bd-off *{pointer-events:none!important}
+.bd-tx.bd-live *{animation:none!important}
+.bd-slider{display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:24px;font-weight:700;font-size:38px;line-height:1.25;touch-action:manipulation}
+.bd-slider output{font-size:2.2em;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.bd-slider input{-webkit-appearance:none;appearance:none;color:inherit;grid-column:1/-1;width:100%;height:84px;margin:0;background:none;cursor:grab;touch-action:none}
+.bd-slider input::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:linear-gradient(90deg,currentColor var(--bd-at,50%),color-mix(in srgb,currentColor 20%,transparent) var(--bd-at,50%))}
+.bd-slider input::-moz-range-track{height:16px;border-radius:8px;background:color-mix(in srgb,currentColor 20%,transparent)}
+.bd-slider input::-moz-range-progress{height:16px;border-radius:8px;background:currentColor}
+.bd-slider input::-webkit-slider-thumb{-webkit-appearance:none;width:64px;height:64px;margin-top:-24px;border-radius:50%;background:var(--bd-accent,var(--bd-paper));border:7px solid currentColor;box-sizing:border-box}
+.bd-slider input::-moz-range-thumb{width:64px;height:64px;border-radius:50%;background:var(--bd-accent,var(--bd-paper));border:7px solid currentColor;box-sizing:border-box}
+.bd-slider small{grid-column:1/-1;display:flex;justify-content:space-between;font-size:28px;font-weight:500;opacity:.72}
+.bd-choices{display:inline-flex}
+.bd-choices button{font:inherit;font-weight:700;font-size:34px;line-height:1.3;color:inherit;background:none;border:3px solid currentColor;margin-left:-3px;padding:12px 28px;min-height:72px;cursor:pointer;white-space:nowrap}
+.bd-choices button:first-child{margin-left:0;border-radius:14px 0 0 14px}
+.bd-choices button:last-child{border-radius:0 14px 14px 0}
+.bd-choices button:only-child{border-radius:14px}
+.bd-choices button[aria-pressed=true]{background:var(--bd-ink);color:var(--bd-paper);border-color:var(--bd-ink)}
+:is([data-set],[data-bind],[data-run]):focus-visible{outline:6px solid var(--bd-accent);outline-offset:4px}
 .bd-tx{position:absolute;transition:left var(--bd-move) var(--bd-ease),top var(--bd-move) var(--bd-ease),opacity .5s ease}
 .bd-tx.bd-enter{animation:bd-rise .9s var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms))}
 .bd-tx.bd-enter:has(.bd-ln),.bd-tx.bd-enter:has(.fig),body.bd-steady .bd-tx.bd-enter{animation-name:bd-fade}
@@ -133,11 +152,24 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     return n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
 
-  const figures = new Map(); // actor id -> draw(numbers, element)
+  const attr = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const decimals = (step) => (String(step).split('.')[1] || '').length;
+  /** A slider for one of the page's `values`. `low` and `high` name its two ends. */
+  function slider({ name, label, min, max, step = 1, unit = '', low = '', high = '' }) {
+    return `<label class="bd-slider"><span>${label}</span><output data-out="${attr(name)}" data-dec="${decimals(step)}" data-unit="${attr(unit)}"></output>`
+      + `<input type="range" data-bind="${attr(name)}" min="${min}" max="${max}" step="${step}" aria-label="${attr(String(label).replace(/<[^>]*>/g, ''))}">${low || high ? `<small><span>${low}</span><span>${high}</span></small>` : ''}</label>`;
+  }
+  /** Two to five answers side by side, for one of the page's `values`: options [[value, 'words'], …]. */
+  function choices({ name, options, label = '' }) {
+    return `<span class="bd-choices" role="group"${label ? ` aria-label="${attr(label)}"` : ''}>${options.map(([v, words]) => `<button type="button" data-set="${attr(name)}=${attr(v)}">${words}</button>`).join('')}</span>`;
+  }
+
+  const figures = new Map(); // actor id -> draw(numbers, element, values)
   /**
    * A picture drawn from numbers. `draw(s, el)` returns markup (or updates `el` itself); a beat names the numbers in the
    * actor's `draw: {…}` and the runtime moves them there from wherever they were: a radius grows, a cursor runs along the
-   * time axis, a line bends, a scale changes. Call it before Beatdeck.stage().
+   * time axis, a line bends, a scale changes. Call it before Beatdeck.stage(). On a page people can operate, `draw` in
+   * the beat may be a function of the page's values, and they also arrive here as the third argument.
    */
   function figure(id, draw) { figures.set(id, draw); }
   const mix = (a, b, p) => (typeof a === 'number' && typeof b === 'number' ? a + (b - a) * p
@@ -232,15 +264,17 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       return out;
     };
 
-    function specFor(beat, id) {
-      if (beat.cast && Object.prototype.hasOwnProperty.call(beat.cast, id)) return beat.cast[id];
+    // `cast` may be a function of the page's values; group functions get them as their third argument.
+    const castOf = (beat, values) => (typeof beat.cast === 'function' ? beat.cast(values) : beat.cast) || {};
+    function specFor(beat, id, cast, values) {
+      if (Object.prototype.hasOwnProperty.call(cast, id)) return cast[id];
       const dot = id.lastIndexOf('.');
       if (dot > 0) {
         const name = id.slice(0, dot);
         const fn = beat.groups && beat.groups[name];
         if (typeof fn === 'function') {
           const i = Number(id.slice(dot + 1));
-          return fn(i, groups.get(name).length); // undefined = not mentioned this beat; null = exit
+          return fn(i, groups.get(name).length, values); // undefined = not mentioned this beat; null = exit
         }
       }
       return undefined;
@@ -256,18 +290,25 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     figures.forEach((_, id) => { if (!actors.has(id)) console.error(`Beatdeck: figure "${id}" has no actor (add <div data-cast="${id}"> to #world)`); });
     // Validate beat specs once: unknown actor or group names are authoring bugs.
     beats.forEach((b, i) => {
-      Object.keys(b.cast || {}).forEach((id) => {
+      Object.keys(castOf(b, b.values || {})).forEach((id) => {
         if (!actors.has(id)) console.error(`Beatdeck: beat ${i + 1} sets unknown actor "${id}"`);
       });
       Object.keys(b.groups || {}).forEach((g) => {
         if (!groups.has(g)) console.error(`Beatdeck: beat ${i + 1} sets unknown group "${g}"`);
       });
       (b.text || []).forEach((t) => {
-        for (const [, id] of String((t && t.html) || '').matchAll(/data-goto="([^"]*)"/g)) {
+        for (const [, id] of String((t && (typeof t.html === 'function' ? t.html(b.values || {}) : t.html)) || '').matchAll(/data-goto="([^"]*)"/g)) {
           if (!beats.some((x) => x.id === id)) console.error(`Beatdeck: beat ${i + 1} links to unknown beat "${id}"`);
         }
       });
     });
+
+    // ---------- values: what people can change on the page that is showing ----------
+    let live = {}; // starts from the beat's `values` every time the page is entered
+    let liveOn = -1;
+    const valuesOf = (k) => (k === liveOn ? live : beats[k].values || {});
+    const drawOf = (st, k) => (typeof st.draw === 'function' ? st.draw(valuesOf(k)) : st.draw);
+    const htmlOf = (t) => (typeof t.html === 'function' ? t.html(live) : t.html);
 
     /** Fold beats 0..n so any beat resolves to the same state no matter how we got there. */
     function resolve(n) {
@@ -276,9 +317,11 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       for (let k = 0; k <= n; k += 1) {
         const b = beats[k];
         const next = new Map();
+        const values = valuesOf(k);
+        const cast = castOf(b, values);
         actors.forEach((el, id) => {
           const pv = { ...prev.get(id), seen: prev.get(id).seen || prev.get(id).o > 0, from: undefined, over: undefined, stays: false };
-          const st = specFor(b, id);
+          const st = specFor(b, id, cast, values);
           if (st === null) {
             next.set(id, { ...pv, o: 0, d: 0, stays: true }); // explicit exit, even when the group is kept
           } else if (st) {
@@ -288,7 +331,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
               w: st.w !== undefined ? st.w : pv.w, h: st.h !== undefined ? st.h : pv.h,
               s: st.s ?? 1, r: st.r ?? 0, o: st.o ?? 1, cls: st.cls ?? '', d: st.d ?? 0,
               vars: mergeVars(pv.vars, st.vars), // CSS custom properties carry over; null removes one
-              draw: { ...pv.draw, ...st.draw }, from: st.from, over: st.over, seen: pv.seen, // a figure's numbers carry over too
+              draw: { ...pv.draw, ...drawOf(st, k) }, from: st.from, over: st.over, seen: pv.seen, // a figure's numbers carry over too
             });
           } else if (keeps(b, id) || stays(id)) {
             next.set(id, { ...pv, d: 0 });
@@ -309,6 +352,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       el.style.setProperty('--bd-s', String(st.s));
       el.style.setProperty('--bd-r', `${st.r}deg`);
       el.style.setProperty('--bd-o', String(st.o));
+      el.classList.toggle('bd-off', !(st.o > 0.01)); // what cannot be seen cannot be clicked
       el.style.setProperty('--bd-d', `${st.d}ms`);
       const prevVars = appliedVars.get(el) || {};
       Object.keys(prevVars).forEach((k) => { if (!(k in st.vars)) el.style.removeProperty(k); });
@@ -333,13 +377,18 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     // ---------- figures: the numbers on screen now, and the run that is moving them ----------
     const shown = new Map();
     const running = new Map();
+    let pressing = false; // while a mark is held down its figure waits, or the press would lose the mark it began on
     function drawFigure(id, numbers) {
       shown.set(id, numbers);
       const el = actors.get(id);
-      const markup = figures.get(id)(numbers, el);
-      if (typeof markup === 'string') el.innerHTML = markup;
+      if (pressing && el.querySelector('[data-set]')) return;
+      const markup = figures.get(id)(numbers, el, live);
+      if (typeof markup !== 'string') return;
+      el.innerHTML = markup;
+      if (/data-bind=/.test(markup)) console.error(`Beatdeck: figure "${id}" draws its own slider or input, which is replaced while it is being used; put it in the text layer`);
+      if (/data-(set|out)=/.test(markup)) reflect(el);
     }
-    function moveFigure(id, st, forward, wasHidden) {
+    function moveFigure(id, st, forward, wasHidden, { glide = 1400, speed = 1 } = {}) {
       cancelAnimationFrame(running.get(id));
       const now = shown.get(id);
       const to = st.draw;
@@ -348,23 +397,84 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       const start = { ...(!now || wasHidden ? to : now), ...(entersMoving ? st.from : null) };
       if (JSON.stringify(start) === JSON.stringify(to)) { if (!now || wasHidden) drawFigure(id, to); return; }
       const timed = forward && st.over > 0; // `over` seconds at an even pace: a process running to scale
-      const ms = timed ? st.over * 1000 : 1400;
+      const ms = timed ? (st.over * 1000) / speed : glide;
       const t0 = performance.now();
       const step = () => {
         const t = clamp((performance.now() - t0) / ms, 0, 1);
         const p = timed ? t : expoOut(t);
         drawFigure(id, Object.fromEntries(Object.entries(to).map(([k, v]) => [k, start[k] === undefined ? v : mix(start[k], v, p)])));
-        if (t < 1) running.set(id, requestAnimationFrame(step));
+        if (t < 1 || pressing) running.set(id, requestAnimationFrame(step));
       };
       step();
     }
 
+    /**
+     * Somebody moved a control. Figures glide to their new numbers (at once while a slider is being dragged), a figure
+     * that runs for a while starts again, and text that depends on the values is written anew where it stands.
+     */
+    function change(next, { dragging = false, rerun = false, speed = 1 } = {}) {
+      const known = beats[cur].values || {};
+      const wanted = {};
+      Object.entries(next).forEach(([k, v]) => {
+        if (!(k in known)) { console.error(`Beatdeck: a control on beat ${cur + 1} sets "${k}", which is not one of its values`); return; }
+        wanted[k] = typeof known[k] === 'number' ? Number(v) : typeof known[k] === 'boolean' ? v === true || v === 'true' : String(v);
+      });
+      const same = Object.keys(wanted).every((k) => live[k] === wanted[k]);
+      if (same && !rerun) return;
+      live = { ...live, ...wanted };
+      const states = resolve(cur);
+      const hidden = placeHidden(states);
+      states.forEach((st, id) => {
+        const was = onStage.get(id);
+        if (['x', 'y', 's', 'r', 'o', 'w', 'h', 'cls'].some((k) => was[k] !== st[k]) || JSON.stringify(was.vars) !== JSON.stringify(st.vars)) {
+          applyActor(actors.get(id), st);
+        }
+        onStage.set(id, st);
+        if (!figures.has(id) || !(st.o > 0)) return;
+        if (hidden.has(id)) { drawFigure(id, st.draw); return; }
+        const timed = st.over > 0;
+        if (timed) { moveFigure(id, st, true, false, { speed }); return; }
+        if (dragging) { cancelAnimationFrame(running.get(id)); drawFigure(id, st.draw); return; }
+        if (JSON.stringify(shown.get(id)) === JSON.stringify(st.draw)) drawFigure(id, st.draw); // only the values differ
+        else moveFigure(id, st, false, false, { glide: 700 });
+      });
+      (beats[cur].text || []).forEach((t, i) => {
+        if (!t || typeof t.html !== 'function') return;
+        const el = Array.from(textLayer.children).find((q) => q.dataset.k === String(t.k || `_${i}`));
+        const html = t.html(live);
+        if (!el || el.dataset.h === hash({ html }) || el.contains(document.activeElement)) return;
+        el.classList.add('bd-live');
+        el.innerHTML = html;
+        el.dataset.h = hash({ html });
+      });
+      reflect();
+    }
+    /** Controls show the values: pressed buttons, slider positions, numbers beside them. */
+    function reflect(root = stageEl) {
+      root.querySelectorAll('[data-set]').forEach((el) => {
+        if (el.closest('.bd-off,#bd-text-out')) return;
+        const on = pairsOf(el).every(([k, v]) => String(live[k]) === v);
+        if (el instanceof HTMLElement) el.setAttribute('aria-pressed', String(on));
+        el.classList.toggle('is-on', on);
+      });
+      root.querySelectorAll('[data-bind]').forEach((el) => {
+        const v = live[el.dataset.bind];
+        if (v === undefined || el.closest('.bd-off,#bd-text-out')) return;
+        if (el.type === 'checkbox') el.checked = Boolean(v); else if (el.value !== String(v)) el.value = String(v);
+        if (el.type === 'range') el.style.setProperty('--bd-at', `${((v - el.min) / (el.max - el.min)) * 100}%`);
+      });
+      root.querySelectorAll('[data-out]').forEach((el) => {
+        const v = live[el.dataset.out];
+        if (v !== undefined && !el.closest('.bd-off,#bd-text-out')) el.textContent = `${typeof v === 'number' ? format(v, Number(el.dataset.dec || 0)) : v}${el.dataset.unit || ''}`;
+      });
+    }
+    const pairsOf = (el) => el.dataset.set.split(';').filter(Boolean).map((q) => { const i = q.indexOf('='); return [q.slice(0, i).trim(), q.slice(i + 1).trim()]; });
+
     let instant = false; // inside snap(): everything lands at once
     const onStage = new Map(); // id -> the state it was last given
-    function applyWorld(n, forward = false) {
-      const states = resolve(n);
-      // A hidden actor appears where it now belongs. Only one that has never been on stage and was given a start
-      // (data-x / data-y) travels in from it.
+    // A hidden actor appears where it now belongs. Only one that has never been on stage and was given a start
+    // (data-x / data-y) travels in from it.
+    function placeHidden(states) {
       const hidden = new Set();
       const placed = [];
       states.forEach((st, id) => {
@@ -378,6 +488,11 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         placed.push(el);
       });
       if (placed.length) { void stageEl.offsetWidth; placed.forEach((el) => el.classList.remove('bd-place')); }
+      return hidden;
+    }
+    function applyWorld(n, forward = false) {
+      const states = resolve(n);
+      const hidden = placeHidden(states);
       states.forEach((st, id) => {
         const was = onStage.get(id);
         if (st.stays && was && was.o > 0 && !instant) st = { ...was, o: 0, d: 0 };
@@ -428,7 +543,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     }
 
     // ---------- keyed text layer ----------
-    const hash = (item) => `${item.html.length}:${item.html}`;
+    function hash(item) { return `${item.html.length}:${item.html}`; }
     // The same markup with every counter blanked out: equal shapes mean only numbers changed.
     const shape = (h) => String(h || '').replace(/^\d+:/, '')
       .replace(/(<span[^>]*data-count=")[^"]*("[^>]*>)[^<]*(<\/span>)/g, '$1#$2#$3');
@@ -450,7 +565,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     function renderText(b) {
       const seen = new Set();
       const items = (b.text || [])
-        .map((t, i) => (t ? { ...t, k: t.k || `_${i}` } : null))
+        .map((t, i) => (t ? { ...t, html: htmlOf(t), k: t.k || `_${i}` } : null))
         .filter((t) => {
           if (!t) return false;
           if (seen.has(t.k)) { console.error(`Beatdeck: duplicate text key "${t.k}" in one beat (only the first is used)`); return false; }
@@ -588,8 +703,11 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       clearTimeline();
       const first = cur < 0;
       const forward = first || n === cur + 1;
+      live = { ...(b.values || {}) };
+      liveOn = n;
       const finish = () => {
         renderText(b);
+        reflect();
         if (typeof b.enter === 'function') {
           b.enter({ at, animateValue, isStill: MODE.still, index: n, beat: b, actor: (id) => actors.get(id), stage: stageEl });
         }
@@ -623,6 +741,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       progress.style.transform = `scaleX(${talk > 1 ? Math.min(1, n / (talk - 1)) : 1})`;
       renderNotes(n);
       cur = n;
+      reflect();
       if (LIVE) {
         const q = new URLSearchParams(location.search);
         q.set('p', String(n + 1));
@@ -647,6 +766,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     fit();
 
     // ---------- live controls ----------
+    const CONTROL = '[data-set],[data-bind],[data-run]';
     if (LIVE) {
       const next = () => { if (cur < beats.length - 1) render(cur + 1); };
       const prev = () => { if (cur > 0) render(cur - 1); };
@@ -663,8 +783,10 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       const onKey = (e) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         const t = e.target;
-        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
         const k = e.key;
+        if (k === 'Escape' && t && t.closest && t.closest(CONTROL)) { t.blur(); return; } // back to turning pages
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        if ((k === 'Enter' || k === ' ') && t && t.closest && t.closest('button,a')) return; // presses the button
         if (['ArrowRight', ' ', 'PageDown', 'ArrowDown', 'Enter'].includes(k)) { e.preventDefault(); if (!e.repeat) next(); }
         else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); if (!e.repeat) prev(); }
         else if (k === 'Home') render(0);
@@ -678,16 +800,34 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         else if (k === 'b' || k === 'B' || k === '.') blank.classList.toggle('on');
       };
       addEventListener('keydown', onKey);
+      const controls = () => Array.from(stageEl.querySelectorAll(CONTROL)).filter((el) => !el.closest('.bd-off,#bd-text-out'));
+      const nearControl = (x, y) => controls().some((el) => { const r = el.getBoundingClientRect(); return x > r.left - 44 && x < r.right + 44 && y > r.top - 44 && y < r.bottom + 44; });
+      stageEl.addEventListener('pointerdown', (e) => { pressing = Boolean(e.target.closest('.cast [data-set]')); });
+      ['pointerup', 'pointercancel'].forEach((k) => addEventListener(k, () => setTimeout(() => { pressing = false; })));
+      stageEl.addEventListener('input', (e) => {
+        const el = e.target.closest('[data-bind]');
+        if (el) change({ [el.dataset.bind]: el.type === 'checkbox' ? el.checked : el.value }, { dragging: el.type === 'range' });
+      });
+      stageEl.addEventListener('pointerup', (e) => { const el = e.target.closest('input[type=range][data-bind]'); if (el) el.blur(); });
       viewport.addEventListener('click', (e) => {
         if (performance.now() - focusAt < 350) return; // first click after switching back to the window
         const link = e.target.closest('[data-goto]'); // contents page, "back to contents", "see page 12"
         if (link) { const to = beats.findIndex((b) => b.id === link.dataset.goto); if (to >= 0) render(to); return; }
-        if (e.target.closest('a,button,input,textarea,select,[data-no-advance]')) return;
+        const control = e.target.closest('[data-set],[data-run]');
+        pressing = false; // the press has arrived; its figure may be drawn again
+        if (control) {
+          if (control.dataset.set) change(Object.fromEntries(pairsOf(control)));
+          if (control.dataset.run !== undefined) change({}, { rerun: true, speed: Number(control.dataset.run) || 1 });
+          if (e.detail && control.blur) control.blur(); // after a mouse or finger the arrow keys turn pages again
+          return;
+        }
+        if (e.target.closest('a,button,input,textarea,select,label,[data-no-advance]')) return;
+        if (beats[cur].values && nearControl(e.clientX, e.clientY)) return; // a near miss is not "next page"
         if (e.clientX < innerWidth * 0.25) prev(); else next();
       });
       // Swipe to turn the page, unless the reader has zoomed in.
       let from = null;
-      addEventListener('touchstart', (e) => { from = e.touches.length === 1 && !(window.visualViewport && window.visualViewport.scale > 1.05) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+      addEventListener('touchstart', (e) => { from = e.touches.length === 1 && !(e.target.closest && e.target.closest(CONTROL)) && !(window.visualViewport && window.visualViewport.scale > 1.05) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
       addEventListener('touchend', (e) => {
         if (!from) return;
         const [dx, dy] = [e.changedTouches[0].clientX - from[0], e.changedTouches[0].clientY - from[1]];
@@ -727,8 +867,26 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       list: () => beats.map((b, index) => ({
         index, id: b.id, chapter: b.chapter, speaker: b.speaker, say: b.say || '',
         duration: b.duration, note: b.note, pdfSkip: Boolean(b.pdfSkip), cut: Boolean(b.cut), appendix: Boolean(b.appendix),
-        runs: Math.max(0, ...Object.values(b.cast || {}).map((st) => (st && st.over) || 0)), // seconds a figure on this beat keeps running
+        runs: Math.max(0, ...Object.values(castOf(b, b.values || {})).map((st) => (st && st.over) || 0)), // seconds a figure on this beat keeps running
+        values: b.values ? { ...b.values } : null, // what people can change on this page
       })),
+      values: () => ({ ...live }),
+      set: (next) => { const was = instant; instant = true; change(next, { dragging: true }); instant = was; }, // lands at once
+      /** Every setting the controls on this page can reach: both ends of a slider, each answer of a choice. */
+      reach: () => {
+        const out = new Map();
+        const add = (label, set) => out.set(JSON.stringify(set), { label, set });
+        stageEl.querySelectorAll(CONTROL).forEach((el) => {
+          if (el.closest('.bd-off,#bd-text-out')) return;
+          if (el.dataset.set) { const set = Object.fromEntries(pairsOf(el)); add(el.dataset.set, set); return; }
+          const name = el.dataset.bind;
+          if (!name) return;
+          if (el.type === 'range' || el.type === 'number') ['min', 'max'].forEach((k) => { if (el[k] !== '') add(`${name}=${el[k]}`, { [name]: el[k] }); });
+          else if (el.type === 'checkbox') [true, false].forEach((v) => add(`${name}=${v}`, { [name]: v }));
+          else if (el.tagName === 'SELECT') Array.from(el.options).forEach((o) => add(`${name}=${o.value}`, { [name]: o.value }));
+        });
+        return Array.from(out.values());
+      },
       current: () => cur,
       goTo: (i) => render(i),
       setSubtitle,
@@ -744,5 +902,5 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     return api;
   }
 
-  window.Beatdeck = Object.assign(window.Beatdeck || {}, { version: '2.0', stage, spawn, lines, count, figure });
+  window.Beatdeck = Object.assign(window.Beatdeck || {}, { version: '2.0', stage, spawn, lines, count, figure, slider, choices });
 })();

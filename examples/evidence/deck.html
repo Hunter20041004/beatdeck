@@ -37,6 +37,7 @@ body{font-family:Archivo,"Helvetica Neue",Arial,sans-serif}
     <div class="sheet" data-cast="means"></div>
     <div class="sheet" data-cast="pairs"></div>
     <div class="sheet" data-cast="forest"></div>
+    <div class="sheet" data-cast="probe"></div>
   </div>
 </div></div>
 <script src="beatdeck-stage.js"></script>
@@ -72,7 +73,7 @@ const BIRDS = [
   [2,48.8,16.2,1],[2,47.2,13.7,2],[2,46.8,14.3,2],[2,50.4,15.7,1],[2,45.2,14.8,2],[2,49.9,16.1,1]
 ];
 const NAMES = ['Adelie', 'Chinstrap', 'Gentoo'];
-const { spawn, lines, plot } = Beatdeck;
+const { spawn, lines, plot, figure, slider, choices } = Beatdeck;
 spawn('[data-group="birds"]', BIRDS.length, 'bird');
 
 // ---------- work the numbers once, here, and let every page read them from this block ----------
@@ -112,6 +113,17 @@ const q = plot({ w: 1700, h: 720, x: { domain: [-0.15, 0.4], ticks: [-0.1, 0, 0.
 put('forest', q.axes({ y: false }), q.level({ x: 0 }), ...ROWS.map((r) => q.line([[r.m.lo, r.y], [r.m.hi, r.y]], { color: r.color, width: r.thin ? 4 : 8, opacity: r.m.lo > 0 || r.m.hi < 0 ? 1 : .45 })
   + (r.s === 2 ? `<circle cx="${q.X(r.m.slope)}" cy="${q.Y(r.y)}" r="8" style="fill:var(--bg);stroke:${r.color};stroke-width:4"/>` : q.dots([[r.m.slope, r.y]], { r: r.thin ? 10 : 14, color: r.color, opacity: 1 }))
   + q.text(370, q.Y(r.y) + 11, r.name, { anchor: 'end', size: r.thin ? 30 : 33, weight: r.thin ? 400 : 700, color: r.color }) + q.text(470, q.Y(r.y) + 11, `n ${r.m.n}`, { anchor: 'end', size: 27, color: 'var(--muted)' })));
+
+// ---------- pages people can operate: one line, refitted to whichever birds are in it ----------
+// The figure gets numbers, so the line swings to its new place instead of jumping there.
+figure('probe', (m) => p.svg(p.band([[m.from, m.a - m.w, m.a + m.w], [m.to, m.b - m.w, m.b + m.w]], { opacity: .1 }), p.line([[m.from, m.a], [m.to, m.b]], { color: 'var(--ink)', width: 9 })));
+const probe = (m) => ({ from: m.from, to: m.to, a: m.at(m.from), b: m.at(m.to), w: .12 });
+const GENTOOS = BIRDS.filter((b) => b[0] === 2); GENTOOS.forEach((b, i) => { b.nth = i; }); // in the order they were measured
+const withGentoos = (n) => fit(BIRDS.filter((b) => b[0] !== 2 || b.nth < n));
+const TIP = GENTOOS.findIndex((_, i) => withGentoos(i).slope < 0); // the first number at which the line falls
+const chosen = (v) => (b) => (v.kind === 'all' || b[0] === Number(v.kind)) && (v.sex === 'any' || b[3] === Number(v.sex));
+const nameOf = (v) => `${v.kind === 'all' ? 'All three species' : NAMES[v.kind]}${v.sex === 'any' ? '' : v.sex === '1' ? ', males' : ', females'}`;
+const verdict = (m) => (m.lo > 0 ? 'longer bills are deeper' : m.hi < 0 ? 'longer bills look shallower' : 'no clear trend');
 
 const scatter = (cls, small) => (i) => ({ x: X(BIRDS[i][1]), y: Y(BIRDS[i][2]), o: small ? .22 : .85, cls: cls ? `k${BIRDS[i][0]}` : '' });
 // Three columns, each species stacked bird by bird, so the count can be checked by eye.
@@ -160,6 +172,13 @@ Beatdeck.stage({
         say('a', X(EACH[0].mx) - 330, Y(EACH[0].my) - 70, 310, '<b class="k0t">average Adelie</b>'), say('c', X(EACH[1].mx) + 38, Y(EACH[1].my) - 26, 400, '<b class="k1t">average Chinstrap</b>'),
         say('g', X(EACH[2].mx) + 38, Y(EACH[2].my) - 26, 400, '<b class="k2t">average Gentoo</b>'),
         say('gap', X(54.6), Y(15.5), 400, `<small>${(EACH[2].mx - EACH[0].mx).toFixed(1)} mm longer than an Adelie bill and ${(EACH[0].my - EACH[2].my).toFixed(1)} mm shallower: a line between them falls</small>`, 700)] },
+    // What if? The slider sets `gentoos`; the birds, the line and the headline all read it.
+    { id: 'tip', chapter: 'Who is in it', values: { gentoos: 0 }, say: `Watch what the mix does. Without a Gentoo the line rises. Now I add them, in the order they were measured. At ${TIP} it tips over, and nothing about any single bird has changed.`,
+      groups: { birds: (i, n, v) => ({ ...scatter(true)(i), o: BIRDS[i][0] === 2 && BIRDS[i].nth >= v.gentoos ? 0 : .7 }) },
+      cast: { axes: SHEET, probe: { ...SHEET, draw: (v) => probe(withGentoos(v.gentoos)) } },
+      text: [{ k: 'tip', at: HEAD, html: (v) => `<div class="head">${v.gentoos === 0 ? 'Without the Gentoos, the line rises' : v.gentoos < TIP ? `With ${v.gentoos} Gentoos, the line still rises` : `With ${v.gentoos} Gentoos, the line falls`}</div>` }, SRC,
+        { k: 'slope', at: `left:${Math.round(X(52.6))}px;top:${Math.round(Y(14.9))}px;width:560px`, html: (v) => `<div class="say"><big>${withGentoos(v.gentoos).slope > 0 ? '+' : ''}${f(withGentoos(v.gentoos).slope)} mm</big><small>of depth for each extra mm of length</small></div>` },
+        { k: 'drag', at: 'left:1240px;top:62px;width:560px', html: slider({ name: 'gentoos', label: 'Gentoos', min: 0, max: GENTOOS.length, low: 'none', high: 'all' }) }] },
     { id: 'sex', chapter: 'Split again', say: 'A careful listener asks: are males simply bigger? They are, in every species, and in both directions. So part of each rising line runs from the females to the males.',
       groups: { birds: bySex }, cast: { axes: SHEET, pairs: { ...SHEET, d: 500 } },
       text: [head('Males have the longer and the deeper bills,', 'so sex alone draws part of every rise'), SRC2,
@@ -169,6 +188,14 @@ Beatdeck.stage({
       groups: { birds: gather }, cast: { forest: { ...SHEET, d: 100 } },
       text: [head('Within one species and one sex,', `the rise is clear in only ${['no', 'one', 'two', 'three'][CLEAR]} of six groups`), SRC2,
         say('zero', LEFT + q.X(0.275), TOP + q.Y(-0.55), 310, '<small>Where the line crosses zero, a rise cannot be told from none: there are only 34 to 73 birds in a group</small>', 700)] },
+    // And for me? Everybody has a group they want to see. It opens on one that tells the finding by itself.
+    { id: 'pick', chapter: 'Split again', values: { kind: '0', sex: '1' }, say: 'Name a group and we will look at it. This is the male Adelies: 73 birds and no trend at all.',
+      groups: { birds: (i, n, v) => ({ ...scatter(true)(i), o: chosen(v)(BIRDS[i]) ? .9 : .07 }) },
+      cast: { axes: SHEET, probe: { ...SHEET, draw: (v) => probe(fit(BIRDS.filter(chosen(v)))) } },
+      text: [{ k: 'pick', at: HEAD, html: (v) => `<div class="head">${nameOf(v)}: ${verdict(fit(BIRDS.filter(chosen(v))))}</div>` }, SRC2,
+        { k: 'found', at: `left:${Math.round(X(52.6))}px;top:${Math.round(Y(14.9))}px;width:560px`, html: (v) => { const m = fit(BIRDS.filter(chosen(v))); return `<div class="say"><big>${m.slope > 0 ? '+' : ''}${f(m.slope)} mm</big><small>95% interval ${f(m.lo)} to ${f(m.hi)}, ${m.n} birds</small></div>`; } },
+        { k: 'kind', at: 'left:120px;top:182px', html: choices({ name: 'kind', label: 'Species', options: [['all', 'All'], ...NAMES.map((n, k) => [k, n])] }) },
+        { k: 'sexes', at: 'left:880px;top:182px', html: choices({ name: 'sex', label: 'Sex', options: [['any', 'Both sexes'], [1, 'Males'], [2, 'Females']] }) }] },
     { id: 'close', chapter: 'Split again', ground: 'field', say: 'One set of birds gave three answers. Next time a trend looks clear, split it by the groups inside it, and then split it again.',
       groups: { birds: (i) => ({ x: X(BIRDS[i][1]), y: Y(BIRDS[i][2]), o: .4, cls: `k${BIRDS[i][0]}` }) },
       text: [head('Split a trend by the groups inside it,', 'then split it again, before you repeat it'), SRC,

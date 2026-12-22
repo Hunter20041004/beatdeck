@@ -1761,6 +1761,174 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
     }
     console.log('   Figure, ground, appendix, print and live-error checks passed.');
 
+    // 23) Pages people can operate: values, controls, what follows them, and lint that tries every setting
+    console.log('23) Checking pages people can operate...');
+    const opDir = path.join(tmpDir, 'operate');
+    fs.mkdirSync(opDir, { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'runtime', 'beatdeck-stage.js'), path.join(opDir, 'beatdeck-stage.js'));
+    const opDeck = (name, { world = '', setup = '', extra = '', beats }) => {
+      const file = path.join(opDir, `${name}.html`);
+      fs.writeFileSync(file, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title><style>.head{font:700 60px/1.2 sans-serif}.fig{width:1000px;height:300px}.pin{width:60px;height:60px;background:#c33}.tiny{font-size:20px;height:30px}</style></head><body>
+<div id="viewport"><div id="stage"><div id="world">${world}</div></div></div><script src="beatdeck-stage.js"></script><script>
+const { figure, slider, choices, spawn } = Beatdeck;
+const head = (k, html) => ({ k, at: 'left:110px;top:70px;width:1700px', html: typeof html === 'function' ? (v) => \`<div class="head">\${html(v)}</div>\` : \`<div class="head">\${html}</div>\` });
+${setup}
+Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
+</script></body></html>`, 'utf8');
+      return file;
+    };
+    const opGood = opDeck('good', {
+      world: '<div class="fig" data-cast="bar"></div><div class="fig" data-cast="marks"></div><div class="fig" data-cast="clock"></div><div data-group="pins"></div>',
+      setup: `spawn('[data-group="pins"]', 3, 'pin'); window.widths = []; window.times = [];
+figure('bar', (n) => { window.widths.push(n.w); return \`<svg width="1000" height="300"><rect width="\${n.w}" height="80"/></svg>\`; });
+figure('marks', (n, el, v) => \`<svg width="1000" height="300">\${['north', 'south'].map((s, i) => \`<g data-set="shop=\${s}"><rect x="\${i * 300}" width="200" height="200" fill="\${v.shop === s ? '#246' : '#bbb'}"/></g>\`).join('')}</svg>\`);
+figure('clock', (n) => { window.times.push(n.t); return \`<svg width="1000" height="300"><text y="100" font-size="80">\${n.t.toFixed(1)}</text><rect data-set="fast=true" x="600" width="120" height="120"/></svg>\`; });`,
+      beats: `{ id: 'cover', say: 'x', text: [head('h0', 'A deck that people can operate')] },
+{ id: 'price', say: 'x', values: { price: 20, shop: 'north' },
+  cast: { bar: { x: 1300, y: 500, draw: (v) => ({ w: v.price * 10 }) }, marks: { x: 1300, y: 850 } },
+  groups: { pins: (i, n, v) => ({ x: 200 + i * v.price * 4, y: 980 }) },
+  text: [head('h1', (v) => \`At \${v.price} percent the \${v.shop} shop earns \${v.price * 3}\`), { k: 's', at: 'left:110px;top:300px;width:600px', html: slider({ name: 'price', label: 'Price', min: 0, max: 50, unit: '%', low: 'free', high: 'half' }) },
+    { k: 'c', at: 'left:110px;top:560px', html: choices({ name: 'shop', label: 'Shop', options: [['north', 'North'], ['south', 'South']] }) }] },
+{ id: 'plain', say: 'x', text: [head('h2', 'A page with nothing to operate on it')] },
+{ id: 'run', say: 'x', values: { fast: false }, cast: { clock: { x: 900, y: 500, draw: () => ({ t: 2 }), from: { t: 0 }, over: 2 } },
+  text: [head('h3', (v) => \`A process that runs for two seconds\${v.fast ? ', set' : ''}\`), { k: 'r', at: 'left:110px;top:700px', html: '<button data-run style="font-size:40px;padding:20px">Again</button> <button data-run="4" style="font-size:40px;padding:20px">Fast</button> <button data-set="fast=true" style="font-size:40px;padding:20px">Set</button>' }] }`,
+    });
+    const opBrowser = await launchBrowser();
+    try {
+      const page = await (await opBrowser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+      const wrong = [];
+      page.on('pageerror', (e) => wrong.push(e.message));
+      page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
+      page.setDefaultTimeout(8000);
+      const on = () => page.evaluate(() => window.__beatdeck.list()[window.__beatdeck.current()].id);
+      const headline = () => page.evaluate(() => document.querySelector('#bd-text .head').textContent);
+      const go = async (n) => { await page.evaluate((i) => window.__beatdeck.goTo(i), n); await page.waitForTimeout(1600); };
+      await page.goto(pathToFileURL(opGood).href);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      await page.waitForTimeout(1200);
+      const top = await page.evaluate(() => { const r = document.querySelector('[data-cast=marks]').getBoundingClientRect(); return Boolean(document.elementFromPoint(r.x + r.width / 2, r.y + 20)?.closest('[data-cast=marks]')); });
+      assert.ok(!top, 'an actor that cannot be seen must not catch clicks');
+      await go(1);
+      assert.equal(await headline(), 'At 20 percent the north shop earns 60');
+      assert.equal(await page.evaluate(() => document.querySelector('[data-out=price]').textContent), '20%');
+
+      // dragging: the headline, the figure and the actors follow at once, and the page stays
+      const box = await page.locator('input[type=range]').boundingBox();
+      await page.mouse.move(box.x + 32 + (box.width - 64) * 0.4, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 6 });
+      assert.equal(await headline(), 'At 50 percent the north shop earns 150', 'the headline follows the slider while it is dragged');
+      assert.equal(await page.evaluate(() => window.widths.at(-1)), 500, 'a figure is at its numbers while the slider moves');
+      await page.mouse.up();
+      assert.deepEqual(await page.evaluate(() => window.__beatdeck.values()), { price: 50, shop: 'north' }, 'a number stays a number');
+      assert.equal(await on(), 'price', 'using a slider does not turn the page');
+      await page.waitForTimeout(1500);
+      assert.equal(await page.evaluate(() => { const r = document.querySelectorAll('.pin')[2].getBoundingClientRect(); return Math.round(r.x + r.width / 2); }), 600, 'group members move with the values');
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await on(), 'plain', 'after a drag the arrow keys turn pages again');
+      await page.keyboard.press('ArrowLeft');
+      await page.waitForTimeout(1600);
+      assert.equal(await headline(), 'At 20 percent the north shop earns 60', 'every visit starts from the declared values');
+
+      // picking: buttons and marks in the picture
+      await page.getByRole('button', { name: 'South' }).click();
+      assert.equal(await headline(), 'At 20 percent the south shop earns 60');
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.bd-choices button')].map((b) => b.getAttribute('aria-pressed'))), ['false', 'true']);
+      const marks = await page.locator('[data-cast=marks]').boundingBox();
+      await page.mouse.click(marks.x + 100, marks.y + 100);
+      assert.equal(await headline(), 'At 20 percent the north shop earns 60', 'a mark in a figure is a control');
+      assert.equal(await page.evaluate(() => document.querySelector('[data-set="shop=north"] rect').getAttribute('fill')), '#246', 'the figure gets the values as well');
+      const slide = await page.locator('.bd-choices').boundingBox();
+      await page.mouse.click(slide.x + slide.width + 24, slide.y + slide.height / 2);
+      assert.equal(await on(), 'price', 'a near miss is not "next page"');
+      await page.mouse.click(1880, 300);
+      assert.equal(await on(), 'plain', 'elsewhere a click still turns the page');
+      await go(1);
+
+      // keyboard and touch
+      await page.locator('.bd-choices button').nth(1).focus();
+      await page.keyboard.press('Enter');
+      assert.ok(await on() === 'price' && /south/.test(await headline()), 'Enter presses the focused control');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await on(), 'plain', 'Esc gives the keys back to the pages');
+      await go(1);
+      const swipe = (sel) => page.evaluate((q) => {
+        const el = document.querySelector(q); const r = el.getBoundingClientRect(); const y = r.y + r.height / 2;
+        const t = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+        el.dispatchEvent(new TouchEvent('touchstart', { touches: [t(r.x + 300)], changedTouches: [t(r.x + 300)], bubbles: true }));
+        el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(r.x + 100)], bubbles: true }));
+      }, sel);
+      await swipe('input[type=range]');
+      assert.equal(await on(), 'price', 'dragging a slider with a finger is not a swipe');
+      await swipe('.head');
+      assert.equal(await on(), 'plain');
+
+      // a mark can be picked while the figure it belongs to is being redrawn on every frame
+      await go(3);
+      await page.evaluate(() => [...document.querySelectorAll('#bd-text button')].find((b) => b.textContent === 'Again').click());
+      await page.waitForTimeout(200);
+      const flag = await page.locator('[data-cast=clock]').boundingBox(); // the mark itself is new on every frame
+      await page.mouse.move(flag.x + 630, flag.y + 30);
+      await page.mouse.down();
+      await page.waitForTimeout(120);
+      await page.mouse.up();
+      assert.equal((await page.evaluate(() => window.__beatdeck.values())).fast, true, 'a press on a mark must survive the redrawing of its figure');
+      await page.waitForFunction(() => window.times.at(-1) === 2);
+
+      // a timed run starts again on request, at the speed asked for, and when a value changes
+      await go(3);
+      await page.waitForFunction(() => window.times.at(-1) === 2);
+      for (const [name, limit] of [['Again', 4000], ['Fast', 1200], ['Set', 4000]]) {
+        const took = await page.evaluate(async (label) => {
+          window.times = []; const t0 = performance.now();
+          [...document.querySelectorAll('#bd-text button')].find((b) => b.textContent === label).click();
+          while (window.times.at(-1) !== 2) await new Promise((r) => setTimeout(r, 20));
+          return { ms: performance.now() - t0, first: window.times[0] };
+        }, name);
+        assert.ok(took.first < 0.5 && took.ms < limit, `${name}: the run must start from the beginning (${JSON.stringify(took)})`);
+      }
+
+      // stills and paper show the setting the page opens on
+      await go(1);
+      await page.evaluate(() => window.__beatdeck.set({ price: 40 }));
+      assert.match(await headline(), /At 40 percent/);
+      assert.match(await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); return document.querySelectorAll('.bd-sheet .head')[1].textContent; }), /At 20 percent/);
+      await page.goto(`${pathToFileURL(opGood).href}?still=1&p=2`);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      assert.equal(await headline(), 'At 20 percent the north shop earns 60');
+      assert.deepEqual((await page.evaluate(() => window.__beatdeck.reach())).map((r) => r.label).sort(), ['price=0', 'price=50', 'shop=north', 'shop=south']);
+      assert.deepEqual(wrong, [], 'operating the deck must not raise errors');
+    } finally {
+      await opBrowser.close();
+    }
+
+    const opLint = (file) => JSON.parse(runNode('scripts/lint.mjs', [file, '--json', '--motion=false']).stdout);
+    const opFine = opLint(opGood);
+    assert.ok(!opFine.errors.length && !opFine.warnings.some((w) => /control|text-collision/.test(w.type)), JSON.stringify([opFine.errors, opFine.warnings]));
+    const opBad = opLint(opDeck('bad', {
+      world: '<div class="fig" data-cast="bar"></div><div class="fig" data-cast="fixed"></div>',
+      setup: `figure('bar', (n) => \`<svg width="1000" height="300"><rect width="\${Math.min(900, n.w)}" height="200"/></svg>\`); figure('fixed', () => '<svg width="1000" height="300"><rect width="300" height="200"/></svg>');`,
+      beats: `{ id: 'cover', say: 'x', text: [head('h0', 'A deck whose controls go wrong')] },
+{ id: 'divide', say: 'x', values: { share: 50 }, cast: { bar: { x: 900, y: 500, draw: (v) => ({ w: v.share }) } }, text: [head('h1', (v) => \`Everybody gets \${(v.share / v.share).toFixed(1)} parts of the whole\`), { k: 's', at: 'left:110px;top:800px;width:600px', html: slider({ name: 'share', label: 'Share', min: 0, max: 100 }) }] },
+{ id: 'dead', say: 'x', values: { price: 10 }, cast: { fixed: { x: 900, y: 500 } }, text: [head('h2', 'A headline that never hears its slider'), { k: 's', at: 'left:110px;top:800px;width:600px', html: slider({ name: 'price', label: 'Price', min: 0, max: 100 }) }] },
+{ id: 'long', say: 'x', values: { who: 'a' }, text: [head('h3', (v) => (v.who === 'a' ? 'Short words fit on the page' : '<span style="white-space:nowrap">Words that are much too long for the page once somebody picks the other answer from the list</span>')), { k: 'c', at: 'left:110px;top:900px', html: choices({ name: 'who', options: [['a', 'First'], ['b', 'Second']] }) + ' <button class="tiny" data-set="who=a">x</button>' }] },
+{ id: 'none', say: 'x', values: { ghost: 1 }, text: [head('h4', 'Values that nothing on the page can set')] },
+{ id: 'wrong', say: 'x', values: { a: 1 }, text: [head('h5', (v) => \`A page whose button is wired wrong \${v.a}\`), { k: 'b', at: 'left:110px;top:700px', html: '<button data-set="b=2" style="font-size:40px;padding:20px">Set</button>' }] }`,
+    }));
+    const opSaw = (list, type, where) => list.some((w) => w.type === type && where.test(w.beat));
+    assert.ok(opSaw(opBad.errors, 'broken-value', /divide.*at share=0/), 'NaN at one end of a slider is an error');
+    assert.ok(opSaw(opBad.errors, 'overflow', /long.*at who=b/), 'a headline that overflows at another setting is an error');
+    assert.ok(opSaw(opBad.errors, 'runtime', /wrong.*at b=2/), 'a control for an unknown value is an error');
+    assert.ok(opSaw(opBad.warnings, 'dead-control', /dead/) && opSaw(opBad.warnings, 'dead-control', /none/), 'a control that changes nothing must be reported');
+    assert.equal(opBad.warnings.filter((w) => w.type === 'control-size').length, 1, 'a control too small for a finger is reported once');
+    const opStill = opDeck('still', { extra: ", format: 'deep'", beats: `{ id: 'a', say: 'x', text: [head('h', 'A deep deck with nothing to operate')] }, { id: 'b', say: 'x', text: [head('i', 'A second page that is just as still')] }` });
+    assert.ok(opLint(opStill).notes.some((n) => n.type === 'nothing-to-operate') && !opFine.notes.some((n) => n.type === 'nothing-to-operate'));
+    const opShots = path.join(opDir, 'shots');
+    assert.equal(runNode('scripts/snapshot.mjs', [opGood, '--beats', '2', '--out', opShots]).status, 0);
+    assert.deepEqual(fs.readdirSync(opShots).sort(), ['beat-02-price=0.png', 'beat-02-price=50.png', 'beat-02-shop=south.png', 'beat-02.png', 'contact-sheet.png'], 'snapshots show the ends of the range');
+    console.log('   Values, controls, keys, touch, runs, stills and the settings lint tries passed.');
+
     console.log('ALL E2E TESTS PASSED');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

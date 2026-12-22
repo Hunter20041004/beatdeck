@@ -6,7 +6,7 @@ export { parseBeatSelection };
 
 function printUsage() {
   console.error(
-    'Usage: node scripts/snapshot.mjs <deck.html> [--out dir] [--beats 1,3-5] [--cols 4] [--bare] [--sheet=false]\n' +
+    'Usage: node scripts/snapshot.mjs <deck.html> [--out dir] [--beats 1,3-5] [--cols 4] [--bare] [--sheet=false] [--values=false]\n' +
       '       node scripts/snapshot.mjs <hero.html> --raw [--out dir] [--wait 300]'
   );
 }
@@ -70,7 +70,7 @@ async function snapshotRaw(input, outDir, waitMs) {
 async function main() {
   const { positional, flags } = parseCliArgs(
     process.argv.slice(2),
-    new Set(['raw', 'bare', 'sheet'])
+    new Set(['raw', 'bare', 'sheet', 'values'])
   );
   if (positional.length === 0) {
     printUsage();
@@ -126,6 +126,16 @@ async function main() {
         file,
         dataUrl: `data:image/png;base64,${buf.toString('base64')}`,
       });
+      // A page people can operate: also what it looks like at the ends of its range.
+      const reach = flags.values === false || !beat.values ? [] : await page.evaluate(() => (window.__beatdeck.reach ? window.__beatdeck.reach() : []).filter((q) => Object.entries(q.set).some(([k, v]) => String(window.__beatdeck.values()[k]) !== String(v))));
+      const every = Math.max(1, Math.ceil(reach.length / 8));
+      for (const step of reach.filter((_, k) => k % every === 0)) {
+        await page.evaluate(([i, set]) => { window.__beatdeck.goTo(i); window.__beatdeck.set(set); }, [idx, step.set]);
+        await settleFrames(page);
+        const at = path.join(outDir, `beat-${String(idx + 1).padStart(pad, '0')}-${step.label.replace(/[^\p{L}\p{N}=.;-]+/gu, '_')}.png`);
+        const shot = await page.screenshot({ path: at, type: 'png' });
+        result.push({ beatNum: idx + 1, id: `${beat.id || ''} · ${step.label}`, chapter: '', pdfSkip: false, file: at, dataUrl: `data:image/png;base64,${shot.toString('base64')}` });
+      }
     }
 
     if (wantSheet && result.length > 0) {
