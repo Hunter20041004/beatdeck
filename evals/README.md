@@ -2,9 +2,9 @@
 
 A rule earns its place only if decks made with it beat decks made without the skill at all. Run this before merging a change to `SKILL.md`, `references/`, `templates/` or the lint. Nothing in this folder is loaded by the skill.
 
-1. Take `books.md`, `cups.md` and at least one brief of your own that the change was not written for. First search the skill for each brief's subject and numbers: if an example in the docs covers the same ground, the skill's deck has been handed the answer, and a win proves nothing.
-2. For each brief, make two decks in two fresh sessions with the same request, one with the skill and one without. Ask for the whole deck in one go ("you decide, don't ask me"), so nobody's answers steer it.
-3. Show both to people who have seen neither, in random order, without saying which is which. Ask three things: which is easier to follow without the speaker, which looks better, and which one they would pick.
+1. Take `books.md`, `cups.md` and at least one brief of your own that the change was not written for. For the `deep` and `read` formats a page of notes is not enough: give both sides the same folder of real data with a `brief.md` and notes on what is missing or was measured differently, and keep an answer key out of their sight. First search the skill for each brief's subject and numbers: if an example in the docs covers the same ground, the skill's deck has been handed the answer, and a win proves nothing.
+2. For each brief, make two decks in two fresh sessions with the same request and the same list of what they may use, one with the skill and one without. Ask for the whole deck in one go ("you decide, don't ask me"), so nobody's answers steer it.
+3. Show both to people who have seen neither, in random order, without saying which is which. Ask which is easier to follow, which looks better and which one they would pick; for a deep deck also which goes deeper, and have somebody recompute the figures on the pages of both.
 4. Keep the change only if the skill's deck wins on "easier to follow" and overall. If it loses, find the rule that caused it and change or delete that rule. Do not add another one on top.
 5. Write the result down below, losses included.
 
@@ -17,3 +17,16 @@ Four briefs (a course report, a club introduction, a pitch, a how-to talk), one 
 - What lost: pages that only set up the next one, a metaphor that had to be explained, and comparisons spread over several pages.
 - What changed: the fixed 30–60 characters of narration per beat and the "one spatial metaphor" rule, which had caused them, were replaced. The book-exchange example is gone from the docs. The sign-up funnel is still there, so do not use a funnel as a brief.
 - Not compared again yet.
+
+### 2026-12-22 · first version of the deep and read formats
+
+Four folders of data (a century of daily temperatures for a research talk, the records of one earthquake for a lecture, an invented chain of shops for an operating review, prices and trade data for a report to read), one deck per side, three fresh agents judging each pair blind: somebody from the audience, a specialist with the answer key, an information designer. **Narrowly ahead, not good enough:** 7 of 12 picks (research 3 of 3, review 2 of 3, lecture 1 of 3, report 1 of 3). The skill's deck was called deeper by all twelve and easier to follow by none; better looking by four.
+
+- What lost: small type (54px headlines, most text under 30px) and system fonts, both straight from the template; a column of short paragraphs beside every chart, straight from the guide; seventeen pages for twelve minutes; one question spread over five pages; no page where a class does anything; decisions without one figure each that adds up.
+- What won: every observation on the page, one change taken apart into two named parts that keep their colours, the rival explanation tested, a table that separates "missed", "met, but look closer" and "met".
+- Numbers: 605 and 701 statements recomputed for two pairs. The error rates were alike (skill 5 wrong and 15 misleading, no skill 2 and 13). The skill's mistakes were mostly "together" told as "because", and one quantity with two definitions.
+- Unfair to the skill: its builders were not told they could install packages, and the docs did not say where typefaces come from. The other side was told.
+- The invented review data and the guide were written by the same author, so that topic is the weakest evidence of the four.
+- What changed: the guide was rewritten around "depth is the work behind a page", the template has larger type and makes the typeface a decision, notes stand on the chart, the rest goes to an appendix.
+
+The guide has now been written looking at these four topics. A win on them shows that the faults are gone, not that it holds on a new one.
