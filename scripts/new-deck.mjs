@@ -68,17 +68,25 @@ function main() {
   if (!['cast', 'scenes'].includes(engine)) throw new Error(`Invalid --engine "${engine}" (cast or scenes).`);
   if (engine === 'cast') {
     // Persistent-cast deck: one stage, actors declared per beat (runtime/beatdeck-stage.js).
+    // Beat 1 is the cover; the rest move between three framings, so no composition runs on.
+    const FRAMINGS = [
+      { at: 'LEFT', hero: '{ x: 1700, y: 880, s: 0.6 }', crowd: 'grid(i, 1400, 460)' },
+      { at: 'WIDE', hero: '{ x: 960, y: 700, s: 1.6 }', crowd: 'grid(i, 960, 960, 24)' },
+      { at: 'RIGHT', hero: '{ x: 480, y: 700, s: 1.9 }', crowd: 'grid(i, 480, 260)' },
+    ];
     const castBeats = ids
-      .map(
-        (id, i) =>
-          `  { id: ${jsString(id)}, chapter: "${pad(i)} · TODO chapter", say: "TODO: one speakable line for this beat.",
-` +
-          `    cast: { hero: { x: 1320, y: 560 } },
-` +
-          `    groups: { crowd: (i) => ({ ...grid(i), cls: i < ${Math.max(1, 24 - i * 3)} ? '' : 'gray', d: i * 20 }) },
-` +
-          `    text: [chap(${jsString(`${pad(i)} · TODO chapter`)}), head(["TODO headline"], 1)] },`
-      )
+      .map((id, i) => {
+        if (i === 0) {
+          return `  { id: ${jsString(id)}, say: "TODO: who is speaking and what this is, in one line.",
+    cast: { hero: { x: 1480, y: 560, s: 2.4 } },
+    text: cover([${jsString(escapeHtml(title))}], "TODO: one line on what this is, and for whom") },`;
+        }
+        const f = FRAMINGS[(i - 1) % FRAMINGS.length];
+        return `  { id: ${jsString(id)}, chapter: "${String(i).padStart(2, '0')} · TODO chapter", say: "TODO: one speakable line for this beat.",
+    cast: { hero: ${f.hero} },
+    groups: { crowd: (i) => ({ ...${f.crowd}, cls: i < ${Math.max(1, 24 - i * 3)} ? '' : 'gray', d: i * 20 }) },
+    text: [head(["TODO: the point,", "in one plain sentence"], ${f.at})] },`;
+      })
       .join('\n');
     const html = fs
       .readFileSync(CAST_TEMPLATE, 'utf8')
@@ -98,7 +106,7 @@ function main() {
   const beatsJs = ids
     .map(
       (id, i) =>
-        `    { id: ${jsString(id)}, chapter: "${pad(i)} · TODO chapter", speaker: "Host", say: "TODO: one speakable line for this beat.", note: "", pdfSkip: false, cam: { x: 0, y: 0, scale: 1 } },`
+        `    { id: ${jsString(id)}, chapter: "${i === 0 ? '' : `${String(i).padStart(2, '0')} · TODO chapter`}", speaker: "Host", say: "TODO: one speakable line for this beat.", note: "", pdfSkip: false, cam: { x: 0, y: 0, scale: 1 } },`
     )
     .join('\n');
 
@@ -106,7 +114,7 @@ function main() {
     .map(
       (id, i) => `      <section class="scene" data-beat="${escapeHtml(id)}" data-beatdeck-skeleton>
         <h1 class="ph-title" data-expected-lines="1">${pad(i)} · ${escapeHtml(id)}</h1>
-        <p class="ph-note" data-expected-lines="1">Placeholder scene: replace with the chosen composition archetype.</p>
+        <p class="ph-note" data-expected-lines="1">${i === 0 ? 'Placeholder cover: the title, and one line on what this is.' : 'Placeholder scene: a headline that says the point, and the picture that proves it.'}</p>
       </section>`
     )
     .join('\n');

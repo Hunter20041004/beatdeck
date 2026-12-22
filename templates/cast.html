@@ -20,10 +20,11 @@ body{font-family:var(--text)}
 .member.gray{background:#CFC8BA}
 
 /* TYPE */
-.chap{font:600 22px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
-.head{font:400 84px/1.1 var(--display);color:var(--ink)}
-.num{font:400 200px/1 var(--display);color:var(--ink)}
-.unit{font:500 32px/1.3 var(--text);color:var(--muted);margin-top:12px}
+.title{font:400 132px/1.08 var(--display);color:var(--ink)}
+.head{font:400 84px/1.14 var(--display);color:var(--ink)}
+.body{font:400 38px/1.5 var(--text);color:var(--muted)}
+.fig b{display:block;font:400 150px/1 var(--display);color:var(--ink)}
+.fig span{display:block;font:500 34px/1.3 var(--text);color:var(--muted);margin-top:14px}
 </style>
 </head>
 <body>
@@ -44,10 +45,23 @@ body{font-family:var(--text)}
 const { spawn, lines, count } = Beatdeck;
 spawn('[data-group="crowd"]', 24, 'member');
 
-const grid = (i) => ({ x: 1320 + ((i % 6) - 2.5) * 64, y: 560 + (Math.floor(i / 6) - 1.5) * 64 });
-const chap = (label) => ({ k: 'chap', at: 'left:140px;top:96px', html: `<div class="chap">${label}</div>` });
-const head = (text, n) => ({ k: 'head', at: 'left:140px;top:150px;width:780px', html: `<div class="head" data-expected-lines="${n}">${lines(text)}</div>` });
-const stat = (n, unit) => ({ k: 'stat', at: 'left:140px;top:420px;width:760px', html: `<div class="num">${count(n)}</div><div class="unit">${unit}</div>` });
+// Three framings to move between: no framing holds for more than three beats.
+const LEFT = 'left:140px;top:150px;width:900px';    // text left, picture right
+const RIGHT = 'left:1000px;top:150px;width:780px';  // picture left, text right
+const WIDE = 'left:140px;top:120px;width:1640px';   // headline across the top, picture below
+
+const cover = (title, line) => [
+  { k: 'title', at: 'left:140px;top:320px;width:1040px', html: `<div class="title">${lines(title)}</div>` },
+  { k: 'line', at: 'left:140px;top:660px;width:900px', html: `<div class="body">${line}</div>`, d: 400 },
+];
+// The headline says the point of the page: one plain sentence, one string per line, two lines at most.
+// Its key is its own text, so the old headline leaves while the new one arrives.
+const head = (text, at = LEFT) => ({ k: `head:${text}`, at, html: `<div class="head" data-expected-lines="${text.length}">${lines(text)}</div>` });
+// A number is evidence for the headline. Put it next to the ones it is compared with, on the same page:
+//   text: [head(['The queue halved once people', 'could order ahead'], WIDE),
+//          fig('before', 12, 'minutes in May', 'left:140px;top:760px'), fig('after', 6, 'minutes in June', 'left:760px;top:760px')]
+const fig = (k, n, label, at) => ({ k, at, html: `<div class="fig"><b>${count(n)}</b><span>${label}</span></div>` });
+const grid = (i, cx, cy, cols = 6) => ({ x: cx + ((i % cols) - (cols - 1) / 2) * 64, y: cy + (Math.floor(i / cols) - (Math.ceil(24 / cols) - 1) / 2) * 64 });
 
 const beats = [
 /*BEATDECK:BEATS*/

@@ -73,7 +73,8 @@ Craft **warnings** (printed as `WARN`, fatal only with `--strict`):
 | `nested-card` | A boxed element sits inside another boxed element. |
 | `emoji` | Visible text contains an emoji pictograph (draw an SVG or typographic mark instead). |
 | `text-collision` | Glyph boxes from two different text nodes overlap (> 2px horizontally and > 35% of the smaller line height). |
-| `layout-repeat` | Two consecutive beats share the same boxed-layout fingerprint (≥ 2 boxes, 60px grid). |
+| `layout-repeat` | More than three beats in a row hold one composition (content and empty space sit in the same places), or two consecutive beats share the same boxed layout. |
+| `no-claim` | More than a quarter of the beats after the cover have no headline-size sentence (≥ 44px, at least 8 CJK characters or 5 words), only a number or a label (deck-level). |
 | `skeleton` | A `[data-beatdeck-skeleton]` placeholder from `new-deck.mjs` is still visible. |
 | `ai-gradient` / `gradient-text` | A CSS gradient with ≥ 2 saturated stops in the blue–violet–pink range (hue spread ≥ 25°), or gradient-filled text. |
 | `small-capture` | A raster `<img>` ≥ 600px wide shown below 40% of its pixel size. With `data-capture-dpr="N"` (the capture's deviceScaleFactor) it checks the UI's CSS scale exactly instead: below 110%, a 16px label lands under ~18px on stage. Crop tighter or enlarge. |

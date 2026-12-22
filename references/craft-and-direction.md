@@ -17,10 +17,10 @@ Before any visual decision, find what the subject *is* (§0.1–0.2) and how the
 | :--- | :--- |
 | A character | a product's mascot or assistant that does the work; a game's hero; the person the service is for |
 | A mechanism | the engine that decides, the machine that re-plans, the rule that protects |
-| An artifact | the map, the ledger, the device, the record that everything happens on |
+| An artifact | the map, the device, the document the subject really runs on |
 | A finding | the one result a study stands on |
 
-- If the subject has a named character, mascot or assistant, it is almost always the protagonist. Features are its supporting cast.
+- If the subject has a named character, mascot or assistant, it is almost always the protagonist. Features are its supporting cast. If you have to make something up to play the part, there is none.
 
 ### 0.2 Let it own the deck
 This section is for a deck that has a protagonist. With none, the section claims own the deck, and the signature moments are the claim's own subject at work (§2.5).
@@ -28,7 +28,7 @@ This section is for a deck that has a protagonist. With none, the section claims
 - **It is hero asset number one.** Build it at full fidelity from the subject's own assets (SVG, colours, proportions, expressions). A character must look and behave like itself, not like a chat panel or a logo.
 - **It drives the signatures.** At least one signature moment (§2.5) is the protagonist doing what the promise says, and where a beat change is its doing, the change is its gesture (§2.7).
 - **The world serves it.** The visual direction is the place the protagonist lives in, not a theme next to it.
-- **Cover test:** hide the protagonist in the beats where it appears. If they still make sense, it is decoration on a feature tour; give it a real part, or drop it and let the claims carry the deck.
+- **Hide-it test:** hide the protagonist in the beats where it appears. If they still make sense, it is decoration on a feature tour; give it a real part, or drop it and let the claims carry the deck.
 
 ### 0.3 The spine: confirm the logic before the look
 The promise and the protagonist say what the deck is about. The **spine** says how the talk gets this audience from where they are to that promise: which sections, in what order, and why each one follows the last. It is the deck maker's argument, so it is confirmed with them before any direction, asset or beat. Beats, visuals and motion can polish a sound spine; none of them can fix a wrong one, and after authoring a wrong order costs a rebuild.
@@ -44,9 +44,10 @@ The promise and the protagonist say what the deck is about. The **spine** says h
 | show a product working (demo) | task → done | someone's task → the protagonist doing it → what changed for them → how to start |
 | teach a skill (lecture, workshop) | can't → can | what you will be able to do → steps that each build on the last → try it |
 | tell a story (brand, documentary, game) | world → turn → new world | the world → what disrupts it → the struggle → the turn → the world after |
+| introduce a group, a place or a course | their questions → answers | the question they walk in with → one section per question, the most worrying first → how to join |
 | settle a decision (internal) | decision → recommendation | the decision needed → the options → what decides it → the recommendation and its cost |
 
-3. **Sections.** Three to six, each with a `chapter` name, **one claim** (a full sentence the audience would agree with after the section; read in order, the claims alone make the argument), what the protagonist does in it when it has a part there, and **why it follows the previous section**, named as a relation:
+3. **Sections.** Three to six, each with a `chapter` name in the audience's words (never one that only makes sense inside your picture), **one claim** (a full sentence the audience would agree with after the section; read in order, the claims alone make the argument), what the protagonist does in it when it has a part there, and **why it follows the previous section**, named as a relation:
 
 | Relation | It means | The beat change into it (§2.7) |
 | :--- | :--- | :--- |
@@ -64,7 +65,7 @@ The promise and the protagonist say what the deck is about. The **spine** says h
 **Check it before you show it.**
 - **Claim test:** the section claims alone, read in order, make the argument.
 - **Why test:** every *why* names a relation from the table; nothing joins with "and also".
-- **Start test:** the first section starts where the audience is: their situation, a human scene, a question they have. Not the team, the history or the agenda.
+- **Start test:** after the cover, the first section starts where the audience is: their situation, a human scene, a question they have. Not the team, the history or the agenda.
 - **End test:** the last section lands the promise kept, or the one thing to do next. Not a recap, not "thank you".
 - **Protagonist test** (a deck with one): the sections where the idea turns and is proved say what the protagonist does. Sections without it are normal; if it has no real part in any section, it is not the protagonist, and the deck may have none.
 - **Need-to-know test:** no section about how it was made, unless the audience is grading the making.
@@ -114,14 +115,14 @@ The spine orders the sections; it does not say what goes inside them. Without a 
 
 ## 1. Visual Direction: Questions First, Then One Direction
 
-Never jump straight into `BEATS` or CSS with a default aesthetic. Taste differs from one deck maker to the next, and a whole look offered as a bundle cannot be corrected: when it is turned down, nobody knows whether the colour, the picture or the motion was wrong. So the direction is settled in two rounds (SKILL.md step 3): single-topic questions, then one direction built from the answers.
+Taste differs from one deck maker to the next, and a whole look offered as a bundle cannot be corrected: when it is turned down, nobody knows whether the colour, the picture or the motion was wrong. So the direction is settled in two rounds (SKILL.md step 3): single-topic questions, then one direction built from the answers.
 
 ### Round 1: one topic per question
-Ask only what the material and earlier answers leave open: a reference they already like (a link, an earlier deck) · light or dark ground · colour character · what carries the picture (a character, the real product, illustrated objects, or type itself) · how it moves (smooth and crisp, the default; calmer and slower; livelier) · how much sits on a page · copy voice. Each question holds one topic and two to four options, described by what the audience will see, when it suits and what it costs, with a small real-size sample where words cannot carry the difference. A rejected answer then points at one thing. A brand's colours and type are givens, not questions (§3).
+The topics and how to phrase them are in SKILL.md step 3. Each question holds one topic, so a rejected answer points at one thing. A brand's colours and type are givens, not questions (§3).
 
 ### Round 2: one direction, a few options inside it
 Put the answers together into **one** overall direction, the place this spine (and its protagonist, when there is one) lives in, and make it concrete:
-1. **Spatial Metaphor**: What physical or mental space does the `1920x1080` stage represent? (e.g., an editorial light-table, a dispatch console, a folded architectural blueprint, an archival streetscape elevation, a sunlit studio wall, a broadcast control deck).
+1. **Place**: Where does the `1920x1080` stage stand? Look first at where the story really happens and at what the audience has held in their hands (a kitchen counter, a bus stop, a game's own corridor). Use a metaphor only if it reads at once: if the speaker would have to say what the red thing is, choose again.
 2. **Surface & Palette**: Exact paper/ground tone, primary ink contrast, and 1–2 purposeful accents derived from the topic's real artifacts.
 3. **Typography Voice**: Display/serif/sans/mono pairing tuned to the subject (with realistic CJK/Latin system fallbacks for offline headless rendering).
 4. **Visual Signature**: One recurring structural motif or camera move that belongs uniquely to this topic (e.g., a vertical day/night split line, a continuous ledger spine, a zooming microscope reticle).
@@ -134,9 +135,7 @@ Then show two or three variants of this one direction that differ only in what i
 ### Alignment Protocol
 - Build the direction only for a spine the deck maker has confirmed (§0.3). If they have not answered yet, say which spine it assumes.
 - Mark the variant you recommend with the reason drawn from the subject and the audience ("recommended: the judges see twenty decks that day; the timetable-as-stage reads from the back row"), and ask the deck maker to pick, combine or tweak before you start crafting hero assets. Each variant is a lettered option.
-- Keep the answers: reuse them on the next deck and ask "same as last time?" before asking again. When the same topic is turned down twice, stop proposing; ask for a reference, or split the question finer.
 - Skip asking only if the user explicitly tells you to decide for them or when running in a non-interactive headless pipeline—in that case, state the chosen direction, archetype, and register upfront in your plan/summary before writing HTML.
-- If the user may be away for hours (an async project thread, a queued task), send each round once and keep working on its recommended options while you wait; switch if their answer differs. A stalled thread costs more than a redone hero asset.
 
 ---
 
@@ -309,17 +308,17 @@ The decks this method was extracted from shared one mechanism, not one look:
 
 | Deck | Cast | What a click does |
 | :--- | :--- | :--- |
-| Social app pitch | 43 dots (one per real sign-up), a hero dot, event posters, a phone | Dots go gray as the funnel drains (43 → 37 → 32 → 16 → 14). The hero dot grows into the logo. The phone wipes to the next real screen. |
+| Social app pitch | 43 dots (one per real sign-up), a hero dot, event posters, a phone | Dots go gray as the funnel drains (43 → 37 → 32 → 16 → 14), then the page says what it means: one pair met. The phone wipes to the next real screen. |
 | Shopping assistant | 47 product tiles, 36 survey dots, one browser window | Tiles scatter, then line up, then 30 → 28 → 3 converge and enlarge. The window zooms to the part of the screenshot being discussed. |
-| AI explainer for beginners | One character, a memory card, a chip | Each new concept becomes a prop that attaches to the character, so its capabilities accumulate visibly. |
+| AI explainer for beginners | One character, a memory card, a chip | Each new concept becomes a prop that attaches to the character, which shrinks to a corner when a chat window or a side-by-side needs the room. |
 | Flood-risk pitch | A café cross-section on a real metric scale, a street, a water level | The water rises and falls between beats. The camera pushes from the street to the counter. |
 
-Layouts that swap a whole scene per beat lose this even when each scene is beautiful, and even with a camera pan between scenes. Before choosing palettes or fonts, decide who is on stage, and in which beats each one has a part.
+Layouts that swap a whole scene per beat lose this, even with a camera pan between them. Keeping the cast does not mean keeping the picture, though: the same machine in the same corner for ten clicks reads as one slide with a changing caption. Before choosing palettes or fonts, decide who is on stage, in which beats each one has a part, and how the framing moves with it.
 
 #### Choosing the cast
 
-- **Protagonist** (when the deck has one): the one thing the audience follows (a person-dot, a phone, a character, a water line). It is on stage for the beats where it has a part and leaves when it has none; kept in view only to stay visible, it reads as forced.
-- **Ensemble**: countable real things (users, products, respondents, stores, years). Use real counts. Show attrition by graying or dropping members, ranking by reordering them, and selection by converging and enlarging them.
+- **Protagonist** (when the deck has one): the one thing the audience follows (a person-dot, a phone, a character, a water line). See §0.2 for when it is on stage.
+- **Ensemble**: countable real things (users, products, respondents, stores, years). Use real counts, and put a number only beside a group with that many members. Show attrition by graying or dropping members, ranking by reordering them, and selection by converging and enlarging them.
 - **Props**: objects that attach to, enter, or transform the protagonist (a card on a character, a screenshot inside a phone, a gate in front of a shop).
 - **Topic-native over generic**: dots are right when the topic is people. Products should look like tiles or real product photos. Risk can be a level, and time can be a spine. A non-countable talk (an essay or concept) still needs something on stage that changes state: a figure that moves through a cross-section, or a single artifact that gets annotated, folded, or stamped.
 
@@ -327,18 +326,17 @@ Layouts that swap a whole scene per beat lose this even when each scene is beaut
 
 #### Beat grammar on the cast runtime
 
-A **beat** is one click: one idea and one visible change to the cast.
+A **beat** is one click: one point, stated on the page, and the change to the cast that shows it.
 
-- **One change per beat.** "43 signed up", "37 finished a profile" and "14 got a match" are three clicks, not one beat with three timed steps.
+- **One point per beat.** 43 signed up, 37 finished a profile, 14 got a match: that is one point, a funnel. Let the dots drain click by click if the room should watch it happen, but give each click its own claim against the whole ("Six of 43 never finished a profile"), and end on the page that says it: "Of 43 sign-ups, one pair met."
 - **Staggers are fine and timelines are rare.** Members of a group may start a few tens of milliseconds apart, with the whole group spread over 600ms or less. Text enters with the move, within about 300ms of it, as one block. Use `enter({ at })` only for moments that genuinely happen inside a beat, such as typing a query or a cursor clicking. A beat that needs four or more `at()` steps is probably several beats.
 - **Whole-picture changes only at chapter breaks** (`cut: true`: a quick fade to the paper color, the cast is rearranged out of sight, then the fade lifts). Inside a chapter, nothing should disappear and reappear as a whole picture.
 - **Text layer rules.**
   - Captions live outside `#world`, so they don't move with the camera.
   - Keep a running label, such as the chapter or a stat, on the same key `k` so it stays put while the cast moves.
   - Numbers roll on from their previous value.
-  - Spoken-length subtitles belong in `say` and the `#subtitle` track, not on the canvas.
-- **Bookend.** Open on a concrete person, moment, or friction. Close by returning to that same scene, changed by what the talk showed.
-- **Audience vocabulary.** Leave out internal repository names, file paths and implementation jargon unless the audience cares about them.
+  - The headline carries the point. Spoken-length subtitles belong in `say` and the `#subtitle` track, not on the canvas.
+- **Bookend.** After the cover, open on a concrete person, moment, or friction. Close by returning to that same scene, changed by what the talk showed, with the request as its headline.
 
 ---
 
@@ -359,7 +357,7 @@ A **beat** is one click: one idea and one visible change to the cast.
   - One beam actor is a hole in a dark layer, for example `box-shadow: 0 0 0 3200px rgba(0,0,0,.94)` on a round element.
   - Its `w`/`h` set the radius (0 means off) and `x`/`y` aim it.
   - The real image sits underneath as a separate actor that can change between beats.
-- **Sizes**: a character that carries a beat fills about a third to half of the stage height. Props that carry a beat's change should be at least about 150px. Check the `realtime.mjs` sheets from a distance: if a change is only visible zoomed in, scale it up.
+- **Framing and sizes**: a character that carries a beat fills about a third to half of the stage height, and shrinks to a corner on the beats where a screenshot, a table or a comparison needs the room. Move the headline to whichever side the picture leaves free, always at the top. No framing holds for more than three beats (`layout-repeat`). Props that carry a beat's change should be at least about 150px. Check the `realtime.mjs` sheets from a distance: if a change is only visible zoomed in, scale it up.
 
 ---
 
@@ -386,7 +384,7 @@ When the subject already has a brand or a design system (a website, a style guid
   - When `?still` is active, disable transitions so the camera snaps directly to each beat's settled transform for crisp screenshots and PDFs.
 - **Pick palette and typography with intent**:
   - Choose one dominant ground (warm paper, slate, deep charcoal, linen, newsprint), one crisp ink with high contrast, and at most one or two purposeful accents.
-  - Pair a display or editorial serif/sans for headlines with a clean body sans and monospace only where technical tokens genuinely belong.
+  - Pair a display or editorial serif/sans for headlines with a clean body sans and monospace only where technical tokens genuinely belong. A novelty face (pixel, brush, stencil) suits a few big digits, never words people have to read.
   - Include system font fallbacks (`'Noto Serif TC'`, `'Noto Sans TC'`, `system-ui`, `sans-serif`, `serif`) so offline or sandboxed renders retain balanced proportions.
 
 ### Ban the Default AI Slide-Card Shell
@@ -419,9 +417,9 @@ Reject this shell outright. Let content breathe directly on the canvas and vary 
 
 ---
 
-## 4. Mandatory Step 4: Hero Asset Craft & Fidelity Pass
+## 4. Hero Asset Craft & Fidelity Pass
 
-Insert a dedicated **Hero Asset Craft & Fidelity Pass** *between* the Outline Check (Step 3) and Full Deck Assembly (Step 5). **Never** draw hero visuals hastily inline while writing 2,500 lines of deck code—otherwise focal illustrations degrade into 10-line rectangles and circles.
+This is step 5 of the workflow, between the outline and authoring. **Never** draw hero visuals hastily inline while writing 2,500 lines of deck code—otherwise focal illustrations degrade into 10-line rectangles and circles.
 
 ### Choose Your Asset Route
 
@@ -502,13 +500,12 @@ All helpers arrive in `CHOREO[id](scene, helpers)`. Every one is `?still`-safe (
 
 ## 6. Beat-Driven Storytelling (`BEATS`)
 
-A **beat** is the smallest atomic unit of meaning: **one idea and one visual change**.
+A **beat** is a page worth stopping on: **one point, stated on the page and shown by the picture**.
 
 - **Beats live inside the spine** (§0.3). Each beat's `chapter` is one of `META.spine.sections`, chapters run in spine order and never come back, and each beat moves its section's claim one step. A beat that fits no section is either a missing section to confirm with the deck maker or a beat to cut.
-- **Start with a human scene**: Open Beat 1 with a recognizable person, moment, friction, or physical stake before showing KPIs, benchmarks, or architecture diagrams.
-- **One change per beat**: Do not introduce a new chart, a headline shift, and three callouts simultaneously. Let each beat advance either the argument or the camera focus cleanly.
-- **Audience-first vocabulary**: Omit internal repository names, implementation scaffolding, or engineering jargon unless the audience actually cares about those internals.
-- **Speakable `say` lines**: Write `say` as natural spoken prose—never copy-pasted slide bullets. Aim for ~15–30 English words or ~30–60 CJK characters per beat so narration paces smoothly.
+- **Cover, then a human scene**: Beat 1 names the subject: the title and one line on what this is, on the deck's own stage. Beat 2 opens on a recognizable person, moment, friction, or physical stake, before any KPIs, benchmarks, or architecture diagrams.
+- **The page stands alone**: Hide the narration and read the page. If the point is gone, it was only in `say`; move it into the headline. Put numbers that explain each other side by side.
+- **Speakable `say` lines**: Write `say` as natural spoken prose—never copy-pasted slide bullets. A beat takes as long as its point needs, usually ~15–60 English words or ~30–120 CJK characters. The points decide how many pages there are, not the clock.
 - **Use `pdfSkip: true` thoughtfully**: If two rapid beats exist purely for live-talk pacing or progressive reveal (e.g., step 1 highlight -> step 2 highlight on the same diagram), mark the intermediate state `pdfSkip: true` so static slide and storyboard PDFs stay uncluttered.
 
 Record the confirmed spine next to the beats, in `META`:
@@ -594,8 +591,4 @@ Uncontrolled line wrapping destroys visual balance—especially when mixing CJK 
 
 ## 10. Three-Lens Verification Gate Before Delivery
 
-Before marking a deck finished:
-
-1. **Automated Chromium Lint**: Run `node scripts/lint.mjs <deck.html> --strict`. Confirm zero runtime errors, zero broken `<img>` tags, zero text overflowing `1920x1080`, zero unexpected line wraps, and zero craft warnings (card shell, nested cards, emoji icons, text collisions, repeated layouts, leftover skeleton scenes) across every beat. Intentional exceptions get `data-lint-allow="<type>"` on the smallest enclosing element, never on `#stage`.
-2. **Audience Lens**: Run `node scripts/snapshot.mjs <deck.html>` and open `contact-sheet.png` first (archetype variety, rhythm, monotony at a glance), then any `beat-NN.png` that looks doubtful at full size, without reading speaker notes. Verify each visual change clearly communicates its beat, hero visuals satisfy the 3-layer craft bar, beats avoid repetitive bordered-card shells, and no jargon leaks onto the canvas.
-3. **Speaker & Fact Lens**: Read `script-export.mjs` output aloud at natural pace (`~3.6` CJK chars/s or `~2.5` Latin words/s), verify every claim and number against source material, and toggle `C` if the deck will be recorded with presenter PiP.
+Run SKILL.md steps 7 and 8: lint until clean, then the audience, motion, speaker and fact lenses. An intentional lint exception gets `data-lint-allow="<type>"` on the smallest enclosing element, never on `#stage`.

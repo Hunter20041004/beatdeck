@@ -20,32 +20,33 @@ A lint pass is necessary, not sufficient. No rule list can guarantee a deck "doe
 | Frosted-glass panels floating on blurred blobs | Applied everywhere by default; signals no layout idea | One material that belongs to the world (paper, film, steel, signage) | `glassmorphism` |
 | Bordered or shadowed card grids; card inside card; same layout on consecutive beats | The default "slide shell"; every beat looks the same | Rotate the five card-free archetypes (see craft-and-direction.md §3) | `card-shell`, `nested-card`, `layout-repeat` |
 | Emoji as icons or bullets (🚀 ✅ 💡 📈) | The cheapest possible icon; renders differently on every platform | Crisp inline SVG from one consistent drawing system, or typographic marks | `emoji` |
-| Walls of text, 6+ bullets, every slide a checklist | Models default to completeness and cover everything | One idea per beat; move detail into `say` | `text-density`, `bullet-stack` |
+| Walls of text, 6+ bullets, every slide a checklist | Models default to completeness and cover everything | One point per beat, stated in the headline; the detail goes in `say` | `text-density`, `bullet-stack` |
 | Headline is a topic label: "Agenda", "Overview", "Thank you", "Q&A", 「議程」「謝謝聆聽」 | Template filler; it states no claim | Assertion headlines: the sentence you want remembered | `label-headline` |
 | Text colliding, orphaned CJK characters, overflow | Generated in one pass without looking | Lock breaks with `<br>` + `data-expected-lines`; snapshot and look | `text-collision`, `line-wrap`, `overflow` |
 | Cream background + italic serif flourish + colored bar beside every text box | The current "tasteful" AI slide default | Make the accent mean something (one highlight per beat, tied to the claim) | review |
 | Generic 3D blobs, isometric people, glossy stock illustrations | Interchangeable across any topic | Real captures (Route A) or a crafted hero asset that clears the 3-layer fidelity bar (Route B) | review (hero gate) |
 | Icon style or background treatment drifting from beat to beat | Each slide generated in isolation | One visual system, decided in step 3, applied everywhere | review (contact sheet) |
 | Decorative fake dashboards: meaningless progress bars, KPIs, sparklines | Looks "data-driven" without data | Show real numbers or nothing | review (fact lens) |
+| A big number over a small label, page after page | Fills a page without saying anything about the number | Make the headline say what the number means; set the numbers it is compared with beside it | `no-claim` |
 | Everything centered and symmetric, identical rhythm on every beat | No hierarchy decision was made | Asymmetry, scale contrast, intentional empty space | review (contact sheet) |
 
 ---
 
 ### Motion tells
 
-Motion gives a deck away faster than any colour. Today the usual failure is not too little motion but too much: effects used as decoration read as cheap and pull eyes off the speaker. Watch the deck with `filmstrip.mjs`; `snapshot.mjs` only shows the last frame.
+Motion gives a deck away faster than any colour. Today the usual failure is not too little motion but too much: effects used as decoration read as cheap and pull eyes off the speaker. Watch the deck with `realtime.mjs`; `snapshot.mjs` only shows the last frame.
 
 | Tell | Why it reads as AI | Do instead | Lint |
 | :--- | :--- | :--- | :--- |
 | An effect on every beat: stamps, shakes, typed text, split letters | Effects applied because they exist | Pick the register first; most beats `rise`/`unveil`/`fade`, two or three signature moments (craft-and-direction §2.5) | `motion-accent-overuse` |
 | Three effects fighting inside one beat | Each helper added to make the beat "interesting" | One gesture per beat; fix the composition instead | `motion-busy` |
-| A different flashy transition at every click (iris, zoom, blur, cover…) | The transition menu used as a tour | `fade`, `cut`, `match`, `camera` for most changes; at most two showy types, each on a story turn | `transition-variety` |
+| A different flashy transition at every click (iris, zoom, blur, cover…) | The transition menu used as a tour | One designed change per kind of story turn, made from the subject's own material (craft-and-direction §2.7); inside a scene, `cut` with `carry`, `match` or `camera` | `transition-variety` |
 | Everything bounces | Springs and `snap` used as decoration | Critically damped springs and `ease.out`; overshoot only in a play register | `motion-bounce` |
 | Things fly in from off-stage | Large travel instead of a mask or camera | 8–40 px lift, `unveil` masks, `camera` for big moves | `motion-travel` |
-| Short, snappy 250 ms pops | Library defaults | 700–1100 ms entrances on a long deceleration, then hold | review (filmstrip) |
+| Short, snappy 250 ms pops | Library defaults | 700–1100 ms entrances on a long deceleration, then hold | review (`realtime.mjs`) |
 | Every number counts up, every line types itself | Effects applied because they exist | `countUp` for the one number that matters; `typewriter` only for things that are actually typed | `motion-accent-overuse` |
 | Endless decorative loops (pulsing dots, floating blobs) | "Make it feel alive" filler | At most one `ambient` loop that means something (a caret, a live indicator) | review |
-| Motion that starts after a blank pause on every beat | Long uniform delays | The first frame of each beat should already show something | review (filmstrip) |
+| Motion that starts after a blank pause on every beat | Long uniform delays | The first frame of each beat should already show something | review (`realtime.mjs`) |
 | A long deck where nothing ever stands out | Restraint mistaken for absence | Give the turn of the story one gesture of its own | `motion-no-signature` |
 
 ---
@@ -54,7 +55,7 @@ Motion gives a deck away faster than any colour. Today the usual failure is not 
 
 | Tell | Do instead | Lint |
 | :--- | :--- | :--- |
-| Agenda slide at the start, "Thank you / Questions?" at the end | Open on a human scene; close on the one action or sentence you want remembered | `label-headline` |
+| Agenda slide at the start, "Thank you / Questions?" at the end | A cover that names the subject, then a human scene; close on the one action or sentence you want remembered | `label-headline` |
 | Sections that follow only because they come next: feature 1, feature 2, feature 3; "another thing" / 「另外」「接著」 | A spine where each section says why it follows the last (*but*, *so*, *because*, *for example*), confirmed with the deck maker (craft-and-direction §0.3) | `spine` |
 | Narration that reads the slide aloud | Stage shows the evidence; `say` carries the argument | `read-aloud` |
 | Everything in threes: three pillars, three benefits, three adjectives | Use the real count. Two is fine, five is fine | review |
@@ -91,7 +92,7 @@ Lint type: `internal-process` (stage text and `say`; the presenter-only `note` f
 
 - **"Not X, but Y" framing** (`contrast-frame`, flagged on 2+ beats): *it's not just a tool, it's a partner*; *this isn't about X, it's about Y*; *…, not a Y*. The most persistent tell in current models. State the point directly.
 - **Metaphor equations** (`metaphor-frame`): *hiding is a gamble*, *growth is a journey*, *design is a dance*. They sound profound and carry no information. Say what actually happens: *if a monster sees you hide, it waits outside the door*.
-- **Slogan cadence** (`slogan-cadence`, deck-level: 4+ headlines and at least 40% of them): headlines built as two or three clipped sentences, e.g. *Three lenses. Zero broken frames.*, *Stop formatting slides. Start directing beats.* One can land; a deck full of them reads like ad copy. Short is not the problem: a strong headline is a noun phrase or a claim of two to eight words (*Industry insight*, *Five speakers from the industry*, *You pay NT$1,000*). The ad cadence is the clipped couplet closed with a full stop. Headlines that run past about 14 CJK characters or 10 words are flagged as `headline-length`; move the sentence into the narration.
+- **Slogan cadence** (`slogan-cadence`, deck-level: 4+ headlines and at least 40% of them): headlines built as two or three clipped sentences, e.g. *Three lenses. Zero broken frames.*, *Stop formatting slides. Start directing beats.* One can land; a deck full of them reads like ad copy. The tell is the clipped couplet closed with a full stop. Say the finding the way you would tell a friend: *The queue halved once people could order ahead*.
 - **Em dashes** (`em-dash`, more than one per four beats): the em dash is a legitimate mark and its presence proves nothing, but density is a tell. Prefer periods, commas, colons.
 - **Exclamation marks** (`exclamation`): hype by punctuation. Let the content carry the energy.
 - **Review only:** "Here's the thing:" and other rhetorical-question openers; "X: The Y of Z" colon titles; Title Case On Every Line; parenthetical asides in every sentence; every sentence the same length.
@@ -105,7 +106,7 @@ Lint type: `internal-process` (stage text and `say`; the presenter-only `note` f
 **句型：**
 
 - **比喻等式** (`metaphor-frame`)：「躲起來，是一場賭」「設計是一門藝術」「成長是一段旅程」「就像一場冒險」。聽起來有深度，其實沒有資訊。改成講實際會發生什麼：「被怪看見躲進衣櫃，牠會守在門口等你出來」。
-- **標語節奏** (`slogan-cadence`，整份簡報層級：4 個以上、且占標題 40% 以上)：「死一次，只賠一夜。」「每條規矩，都驗過。」「今晚，換你上山。」這種「短句，短句。」的兩拍標題，加上句號製造戲劇停頓。偶爾一個無妨，整份都是就像廣告文案。問題在「對仗＋句號」的廣告腔，不在短：好標題是一個名詞片語或 2–8 字的論點，例如「產業視野」「五位業界講者」「實付 1,000 元」，結尾不加句號。中文標題超過約 14 字會被 `headline-length` 提醒，完整的句子交給講稿。
+- **標語節奏** (`slogan-cadence`，整份簡報層級：4 個以上、且占標題 40% 以上)：「死一次，只賠一夜。」「每條規矩，都驗過。」「今晚，換你上山。」這種「短句，短句。」的兩拍標題，加上句號製造戲劇停頓。偶爾一個無妨，整份都是就像廣告文案。問題在「對仗＋句號」的廣告腔。改成平常會說的一句話，直接講出發現，例如「中午改成先點餐，排隊時間少了一半」，結尾不加句號。
 - **對比腔** (`contrast-frame`)：「不是…，而是…」「不僅…更…」「與其說…不如說…」。偶爾一次無妨，整份簡報反覆出現就是 AI 腔。直接講結論。
 - **制式轉折**（人工審查）：「首先、其次、最後」「從另一個角度來看」「更有意思的是」「老實說」。
 - **翻譯腔**（人工審查）：「進行…的動作」「做出…的決定」「對於…來說」「透過…的方式」「基於…」。改成直接的動詞。
@@ -161,15 +162,15 @@ The pattern behind every rewrite: **a concrete scene, a real number, or a decisi
 
 ## 6. Human Checklist (what lint cannot catch)
 
-Run this on the contact sheet (`snapshot.mjs`), the motion filmstrip (`filmstrip.mjs`) and the exported script (`script-export.mjs`):
+Run this on the contact sheet (`snapshot.mjs`), the real-speed sheets (`realtime.mjs --back`) and the exported script (`script-export.mjs`):
 
-0. **Cover test** (a deck with a protagonist, craft-and-direction §0): hide it in the beats where it appears. If they still make sense, it is decoration on a feature tour. A deck with no protagonist takes the spine test instead: the section claims and headlines, read in order, still make the argument.
+0. **Hide-it test** (a deck with a protagonist, craft-and-direction §0): hide it in the beats where it appears. If they still make sense, it is decoration on a feature tour. A deck with no protagonist rests on the claim test (5).
 1. **Swap test:** replace the product or topic name with a competitor's. If the deck still works, it says nothing specific. Rewrite until it breaks.
 2. **Source test:** point at every number. Can you name where it came from? If not, remove it or mark it `[missing]` and ask.
 3. **Speaker test:** read every `say` aloud. Would *this* speaker say it, in this room? Cut any sentence that sounds like a press release.
 4. **Glance test:** look at the contact sheet for five seconds. Do beats share one visual system *and* differ in composition? Any beat that looks like a template default?
 5. **Claim test:** read only the `META.spine` claims in order, then only the headlines. Each reading must make the argument the deck maker agreed to as claims, without the body text, start where the audience is and end on the promise kept or the ask. A section that joins with "and also" is a list item (craft-and-direction §0.3).
-6. **Motion test:** read `filmstrip.png` row by row. Does each motion help the audience read the beat in the right order, and would the beat be worse without it? Are there two or three moments where the content itself moves, and are they where the story turns? Does each beat change say how the two beats relate, without one effect repeating into a pattern? Does anything pass through a phone's bezel, a page's edge or another object mid-motion?
+6. **Motion test:** open every `change-*.png`. Does each motion help the audience read the beat in the right order, and would the beat be worse without it? Are there two or three moments where the content itself moves, and are they where the story turns? Does each beat change say how the two beats relate, without one effect repeating into a pattern? Does anything pass through a phone's bezel, a page's edge or another object mid-motion?
 7. **Need-to-know test:** for every fact on stage, ask whether this audience would understand or act differently without it. Revision history, review rounds, tooling, and submission notes almost never pass.
 
 ---

@@ -1108,8 +1108,8 @@ async function runTests() {
     assert.ok(spineScript.stdout.indexOf('## Story Spine') < spineScript.stdout.indexOf('## Script'), 'the spine comes before the script');
     console.log('   v1.10 checks passed.');
 
-    // 18) v1.12: designed beat changes, short headlines, steady edges, the kit, real-speed recording
-    console.log('18) Checking v1.12 headlines, edges, anchors, fades, relations, kit and realtime...');
+    // 18) v1.12: designed beat changes, steady edges, the kit, real-speed recording
+    console.log('18) Checking v1.12 edges, anchors, fades, relations, kit and realtime...');
     const v112 = (name, { edit = (x) => x, lint = true } = {}) => {
       const file = path.join(tmpDir, 'v112', name, 'deck.html');
       assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', file, '--ids', 'a,b,c,d,e,f', '--lang', 'zh-Hant']).status, 0);
@@ -1119,10 +1119,7 @@ async function runTests() {
     };
     const inScene = (src, id, html) => src.replace(new RegExp(`(<section class="scene" data-beat="${id}"[^>]*>)`), `$1${html}`);
     const big = (left, text) => `<h2 style="position:absolute;left:${left}px;top:300px;width:1100px;margin:0;font-size:120px;line-height:1.1;text-align:left">${text}</h2>`;
-    let r = v112('long-headline', { edit: (x) => inScene(x, 'a', big(140, '這是一個非常冗長而且像人工智慧寫出來的標題句子')) });
-    assert.ok(r.warnings.some((x) => x.type === 'headline-length' && x.beat.startsWith('beat 1')), `a 23-character headline must be flagged (${JSON.stringify(r.warnings.map((x) => x.type))})`);
-    assert.ok(!r.warnings.some((x) => x.type === 'headline-length' && !x.beat.startsWith('beat 1')), 'short placeholder titles must pass headline-length');
-    r = v112('drift', { edit: (x) => inScene(inScene(x, 'a', big(140, '先看問題')), 'b', big(164, '再看解法')) });
+    let r = v112('drift', { edit: (x) => inScene(inScene(x, 'a', big(140, '先看問題')), 'b', big(164, '再看解法')) });
     assert.ok(r.warnings.some((x) => x.type === 'edge-drift' && /140px/.test(x.message) && /164px/.test(x.message)), `headlines at 140px and 164px must be flagged (${JSON.stringify(r.warnings.filter((x) => x.type === 'edge-drift'))})`);
     r = v112('same-edge', { edit: (x) => inScene(inScene(x, 'a', big(140, '先看問題')), 'b', big(140, '再看解法')) });
     assert.ok(!r.warnings.some((x) => x.type === 'edge-drift'), 'headlines on one margin must pass edge-drift');
@@ -1429,6 +1426,9 @@ Beatdeck.stage({ beats: [
       fs.readFileSync(RUNTIME, 'utf8'),
       'new-deck must copy the cast runtime next to the deck'
     );
+    // Beat 1 is a cover with the title on stage and no chapter; the others ask for the point of the page.
+    assert.match(castHtml, /text: cover\(\["Cast \$&amp; test"\]/);
+    assert.equal((castHtml.match(/chapter: "/g) || []).length, 2, 'every beat but the cover belongs to a chapter');
     const castNewLint = runNode('scripts/lint.mjs', [castNew]);
     assert.equal(castNewLint.status, 0, castNewLint.stdout + castNewLint.stderr);
 
@@ -1463,6 +1463,53 @@ Beatdeck.stage({ beats: [
     assert.match(castUpgrade.stderr, /cast runtime/);
     assert.doesNotMatch(castUpgrade.stderr, /at .*upgrade-runtime\.mjs/);
     console.log('   v2.0 cast runtime checks passed.');
+
+    // 20) The page makes the point: claims on stage, comparisons, no composition that runs on.
+    console.log('20) Checking claims, repeated compositions and whole-headline reading...');
+    fs.mkdirSync(path.join(tmpDir, 'claims'), { recursive: true });
+    fs.copyFileSync(RUNTIME, path.join(tmpDir, 'claims', 'beatdeck-stage.js'));
+    const claimDeck = (name, beats, room = '') => {
+      const file = path.join(tmpDir, 'claims', `${name}.html`);
+      fs.writeFileSync(file, `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${name}</title>
+<style>.box{width:600px;height:600px;background:#264}.num{font-size:260px;line-height:1}.lab{font-size:54px}.head{font-size:84px;line-height:1.2}.sign{font-size:60px;transform:scale(.4)}</style></head><body>
+<div id="viewport"><div id="stage"><div id="world">${room}<div data-cast="a" class="box"><div class="sign">想丟的教科書都可以放上來</div></div></div></div></div>
+<script src="beatdeck-stage.js"></script>
+<script>
+const at = (x) => \`left:\${x}px;top:200px;width:820px\`;
+const num = (n, label, x = 140) => ({ k: 'n', at: at(x), html: \`<div class="lab">第二週</div><div class="num">\${n}<span style="font-size:100px">本</span></div><div class="lab">\${label}</div>\` });
+const head = (a, b, x = 140) => ({ k: 'h', at: at(x), html: \`<div class="head" data-expected-lines="2">\${Beatdeck.lines([a, b])}</div>\` });
+Beatdeck.stage({ meta: { title: 'T', lang: 'zh-Hant' }, beats: [${beats}] });
+</script></body></html>`, 'utf8');
+      return JSON.parse(runNode('scripts/lint.mjs', [file, '--json', '--motion=false']).stdout).warnings;
+    };
+    const L = "{ say: 'x', cast: { a: { x: 1400, y: 560 } }, text: [", R = "{ say: 'x', cast: { a: { x: 440, y: 560 } }, text: [";
+    const cover = `${R}head('校園二手', '教科書交換', 960)] }`;
+    // Five pages of a number over a label, all framed alike. The small print on the prop does not count as a claim.
+    let cw = claimDeck('numbers', [cover, ...[9, 28, 74, 52, 22].map((n) => `${L}num(${n}, '上架')] }`)].join(','));
+    assert.ok(cw.some((x) => x.type === 'no-claim' && /5 of 6 pages/.test(x.message) && /beats 2, 3, 4, 5, 6/.test(x.message)), `number-only pages must be flagged (${JSON.stringify(cw)})`);
+    assert.ok(cw.some((x) => x.type === 'layout-repeat' && /beats 2–6 hold one composition for 5 pages/.test(x.message)), `one framing for five pages must be flagged (${JSON.stringify(cw)})`);
+    // The same facts as sentences, with the framing changing after two pages. A long headline is fine.
+    const claims = [cover,
+      `${L}head('在系學會群組發了書單照片之後，', '上架的書才多起來')] }`, `${L}head('五週上架的七十四本書裡，', '有五十二本被同學拿走')] }`,
+      `${R}head('沒被拿走的書，', '多半是用不到的舊版', 960)] }`, `${R}head('所以下學期上架時，', '我們會先標註版次', 960)] }`].join(',');
+    // In a room whose lit wall and floor fill every page, only what stands in it counts as the composition.
+    const room = '<div style="position:absolute;left:0;top:0;width:1920px;height:900px;background:linear-gradient(100deg,#eef3ea,#c4d3c8)"></div><div style="position:absolute;left:0;top:900px;width:1920px;height:180px;background:linear-gradient(#8a9c90,#6d7f74)"></div>';
+    for (const [name, scenery] of [['claims', ''], ['claims-room', room]]) {
+      cw = claimDeck(name, claims, scenery);
+      assert.deepEqual(cw.filter((x) => ['no-claim', 'layout-repeat', 'line-wrap'].includes(x.type)), [], `${name}: pages that say their point, in changing framings, must pass`);
+    }
+    cw = claimDeck('numbers-room', [cover, ...[9, 28, 74, 52, 22].map((n) => `${L}num(${n}, '上架')] }`)].join(','), room);
+    assert.ok(cw.some((x) => x.type === 'layout-repeat' && /beats 2–6/.test(x.message)), `one framing for five pages must be flagged in a room too (${JSON.stringify(cw)})`);
+    // A headline set as masked lines is read whole, not only its first line.
+    cw = claimDeck('slogans', [cover, ...['一次點擊。|一個變化。', '一份檔案。|五種輸出。', '一個舞台。|一組演員。', '少一點字。|多一點戲。'].map((t, i) => `${i % 2 ? L : R}head('${t.split('|')[0]}', '${t.split('|')[1]}', ${i % 2 ? 140 : 960})] }`)].join(','));
+    assert.ok(cw.some((x) => x.type === 'slogan-cadence' && /4 of 5/.test(x.message)), `two-line slogans on the cast runtime must be flagged (${JSON.stringify(cw)})`);
+    // The recorder allows the runtime's own move time, and still flags a page that keeps assembling after it.
+    claimDeck('late', [cover, `${L}head('第一句先到，', '方塊跟著到')] }`, "{ say: 'x', cast: { a: { x: 440, y: 560, d: 1800 } }, text: [head('第二句先到，', '方塊兩秒後才動', 960)] }"].join(','));
+    const lateRun = runNode('scripts/realtime.mjs', [path.join(tmpDir, 'claims', 'late.html'), '--out', path.join(tmpDir, 'claims', 'late-rt')]);
+    assert.equal(lateRun.status, 0, lateRun.stderr);
+    const late = JSON.parse(fs.readFileSync(path.join(tmpDir, 'claims', 'late-rt', 'realtime.json'), 'utf8')).map((c) => c.issues.map((i) => i.type));
+    assert.deepEqual(late, [[], ['late-settle']], `only the late actor must be flagged (${JSON.stringify(late)})`);
+    console.log('   Claim and composition checks passed.');
 
     console.log('ALL E2E TESTS PASSED');
   } finally {

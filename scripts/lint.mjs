@@ -401,6 +401,7 @@ async function inspectActiveBeat(page) {
     let latinWords = 0;
     let topFont = 0;
     let topEl = null;
+    const sizedText = [];
     const segWalker = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
     let sn;
     while ((sn = segWalker.nextNode())) {
@@ -417,8 +418,12 @@ async function inspectActiveBeat(page) {
         cjkCount += (v.match(/[㐀-鿿぀-ヿ]/g) || []).length;
         latinWords += (v.replace(/[㐀-鿿぀-ヿ]/g, ' ').match(/[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*/g) || []).length;
       }
-      const fs = parseFloat(getComputedStyle(p).fontSize) || 0;
-      if (fs > topFont) { topFont = fs; topEl = p; }
+      if (!p.closest('[aria-hidden="true"]')) {
+        // Size as seen: a sign on a prop may be set large and then scaled down.
+        const shown = p.offsetWidth ? p.getBoundingClientRect().width / p.offsetWidth / scale : 1;
+        sizedText.push({ el: p, font: logicalFont * shown, text: v });
+      }
+      if (logicalFont > topFont) { topFont = logicalFont; topEl = p; }
     }
     const load = latinWords + cjkCount / 2;
     if (load > 80) {
@@ -431,24 +436,48 @@ async function inspectActiveBeat(page) {
     if (lis.length >= 6) {
       warnings.push({ type: 'bullet-stack', message: `${lis.length} visible bullet points on one beat` });
     }
+    // A headline set as separate masked lines (Beatdeck.lines(), one block per line) or split into letters is
+    // still one headline.
+    const blockOf = (el) => {
+      let b = el;
+      const joins = (x) => {
+        const display = getComputedStyle(x).display;
+        return display === 'inline' || (/^inline/.test(display) && (x.textContent || '').trim().length <= 2);
+      };
+      while (b.parentElement && b !== stage && joins(b)) b = b.parentElement;
+      const line = b.closest('.bd-ln');
+      return (line && line.parentElement) || b;
+    };
+    const textOf = (el) => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
     let headline = '';
-    let headlineText = '';
     let headlineBox = null;
     const sr = stage.getBoundingClientRect();
     const k = sr.width / 1920 || 1;
     if (topEl) {
-      let block = topEl;
-      while (block.parentElement && block !== stage && getComputedStyle(block).display === 'inline') block = block.parentElement;
-      headlineText = (block.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!allows(block, 'label-headline')) headline = headlineText;
+      const block = blockOf(topEl);
+      const text = textOf(block);
+      if (!allows(block, 'label-headline')) headline = text;
       const br = block.getBoundingClientRect();
       const align = getComputedStyle(block).textAlign;
       // Only blocks set left (not centred titles) share a left edge with the rest of the deck.
       if (!allows(block, 'edge-drift') && ['left', 'start', 'justify'].includes(align) && br.width < 1700) {
         headlineBox = { left: Math.round((br.left - sr.left) / k), top: Math.round((br.top - sr.top) / k) };
       }
-      if (allows(block, 'headline-length')) headlineText = '';
     }
+    // Does the page say something? A headline-size sentence, as opposed to a number, a unit or a topic label.
+    // Words of one size in one block read as one line; "平均", "6", "分鐘" and "排隊" at four sizes do not.
+    const readTogether = new Map();
+    for (const t of sizedText.filter((x) => x.font >= 44)) {
+      const block = blockOf(t.el);
+      if (allows(block, 'no-claim')) readTogether.set(block, 'allowed by the author, on purpose');
+      const key = Array.from(readTogether.keys()).find((k) => k.block === block && Math.abs(k.font / t.font - 1) < 0.15) || { block, font: t.font };
+      readTogether.set(key, `${readTogether.get(key) || ''} ${t.text}`);
+    }
+    const hasClaim = Array.from(readTogether.values()).some((v) => {
+      const cjk = (v.match(/[㐀-鿿぀-ヿ]/g) || []).length;
+      const words = (v.replace(/[㐀-鿿぀-ヿ]/g, ' ').match(/\p{L}[\p{L}'’-]*/gu) || []).length;
+      return cjk >= 8 || words >= 5;
+    });
     // Things that recur across beats (the protagonist, data-match pairs): where each one sits on this beat.
     const anchors = [];
     stage.querySelectorAll('[data-protagonist], [data-match]').forEach((el) => {
@@ -525,8 +554,62 @@ async function inspectActiveBeat(page) {
       fonts.local = Array.from(local);
     } catch (_) { /* canvas unavailable: skip */ }
 
-    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineText, headlineBox, anchors, fonts };
+    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineBox, hasClaim, anchors, fonts };
   });
+}
+
+/**
+ * Which cells of a 96x54 grid hold content rather than scenery, each grown by one cell so a line of different
+ * length still counts as the same block. Scenery is any large, even area that reaches the edge of the page: a
+ * plain ground, a lit wall, a floor, a desk. Read from pixels, so it works on any engine.
+ * @param {import('playwright').Page} page
+ * @param {import('playwright').Page} inkPage  a blank page to decode the screenshot in
+ * @returns {Promise<boolean[]>}
+ */
+async function filledAreas(page, inkPage) {
+  const shot = (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64');
+  return inkPage.evaluate(async (b64) => {
+    const W = 96;
+    const H = 54;
+    const img = new Image();
+    img.src = `data:image/jpeg;base64,${b64}`;
+    await img.decode();
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(img, 0, 0, W, H);
+    const d = cx.getImageData(0, 0, W, H).data;
+    const even = (a, b) => Math.max(Math.abs(d[a * 4] - d[b * 4]), Math.abs(d[a * 4 + 1] - d[b * 4 + 1]), Math.abs(d[a * 4 + 2] - d[b * 4 + 2])) <= 12;
+    const around = (i) => [i % W > 0 ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W, i + W].filter((j) => j >= 0 && j < W * H);
+    const ink = new Array(W * H).fill(true);
+    const seen = new Array(W * H).fill(false);
+    for (let start = 0; start < W * H; start += 1) {
+      if (seen[start]) continue;
+      seen[start] = true;
+      const area = [start];
+      let atEdge = false;
+      for (let q = 0; q < area.length; q += 1) {
+        const i = area[q];
+        atEdge = atEdge || around(i).length < 4;
+        around(i).forEach((j) => { if (!seen[j] && even(i, j)) { seen[j] = true; area.push(j); } });
+      }
+      if (atEdge && area.length >= W * H * 0.03) area.forEach((i) => { ink[i] = false; });
+    }
+    return ink.map((on, i) => on || around(i).some((j) => ink[j]));
+  }, shot);
+}
+
+/**
+ * How far two pages place content and empty space alike: 1 = the same, 0 = no more than two unrelated pages would
+ * (Cohen's kappa, so two pages that are both nearly full do not count as alike for that alone).
+ */
+function sameLayout(a, b) {
+  const share = (g) => g.filter(Boolean).length / g.length;
+  const agree = a.filter((on, i) => on === b[i]).length / a.length;
+  const chance = share(a) * share(b) + (1 - share(a)) * (1 - share(b));
+  return chance < 1 ? (agree - chance) / (1 - chance) : 1;
 }
 
 // Viewports that are not 16:9: a host pane (Claude artifact viewer, iframe, preview) rarely is.
@@ -1021,7 +1104,8 @@ async function main() {
       const lang = apiInfo.lang;
       const sayAllowed = (type) => apiInfo.lintAllow.includes(type);
       const deckTally = { contrast: [], emDash: 0, exclaim: 0, slogans: [], headlines: 0 };
-      const perBeat = []; // { headlineBox, anchors } for the cross-beat consistency checks
+      const perBeat = []; // { headlineBox, anchors, hasClaim, filled } for the cross-beat checks
+      const inkPage = await page.context().newPage();
 
       for (let i = 0; i < total; i += 1) {
         const beat = apiInfo.beats[i];
@@ -1063,21 +1147,12 @@ async function main() {
           if (apiInfo.brand && BRAND_MATERIALS.has(w.type)) continue;
           warnings.push({ beat: currentBeatLabel, ...w });
         }
-        perBeat[i] = { headlineBox: inspected.headlineBox, anchors: inspected.anchors || [] };
-        // Headlines are short and strong: a noun phrase or a claim of a few words; the sentence goes in `say`.
-        if (inspected.headlineText && !sayAllowed('headline-length')) {
-          const cjk = (inspected.headlineText.match(/[㐀-鿿]/g) || []).length;
-          const words = inspected.headlineText.replace(/[㐀-鿿]/g, ' ').split(/\s+/).filter((x) => /[A-Za-z]/.test(x)).length;
-          const longCjk = cjk > 14;
-          const longLatin = cjk < 4 && words > 10;
-          if (longCjk || longLatin) {
-            warnings.push({
-              beat: currentBeatLabel,
-              type: 'headline-length',
-              message: `Headline "${inspected.headlineText}" runs ${longCjk ? `${cjk} characters` : `${words} words`}; keep it to a noun phrase or a short claim (about ${longCjk ? '2–14 characters' : '2–8 words'}) and move the sentence into the narration`,
-            });
-          }
-        }
+        perBeat[i] = {
+          headlineBox: inspected.headlineBox,
+          anchors: inspected.anchors || [],
+          hasClaim: inspected.hasClaim,
+          filled: await filledAreas(page, inkPage),
+        };
         for (const ch of inspected.fonts?.missing || []) fontMissing.add(ch);
         for (const f of inspected.fonts?.local || []) fontLocal.add(f);
         if (
@@ -1143,6 +1218,35 @@ async function main() {
         }
       }
 
+      await inkPage.close();
+      const isSkeleton = warnings.some((w) => w.type === 'skeleton');
+
+      // Someone who opens the deck without the speaker has only the pages. Beat 1 is the cover.
+      const silent = perBeat.map((b, i) => (i > 0 && b && !b.hasClaim ? i + 1 : 0)).filter(Boolean);
+      if (!sayAllowed('no-claim') && !isSkeleton && silent.length > Math.max(1, Math.floor((total - 1) / 4))) {
+        warnings.push({
+          beat: 'deck',
+          type: 'no-claim',
+          message: `${silent.length} of ${total} pages show a number or a label but no sentence that says what it means (beats ${silent.join(', ')}); put the point on the page as the headline and keep the number as its evidence`,
+        });
+      }
+
+      // One composition held page after page reads as one slide with a changing caption.
+      if (!sayAllowed('layout-repeat') && !isSkeleton) {
+        for (let start = 0; start < total; ) {
+          let end = start + 1;
+          while (end < total && perBeat[start] && perBeat[end] && sameLayout(perBeat[start].filled, perBeat[end].filled) >= 0.55) end += 1;
+          if (end - start > 3) {
+            warnings.push({
+              beat: 'deck',
+              type: 'layout-repeat',
+              message: `beats ${start + 1}–${end} hold one composition for ${end - start} pages; after three, change the picture (camera distance, which side it sits on, how large the main actor is) and leave the headline at the top`,
+            });
+          }
+          start = end;
+        }
+      }
+
       if (deckTally.contrast.length >= 2) {
         warnings.push({
           beat: 'deck',
@@ -1158,7 +1262,7 @@ async function main() {
         warnings.push({
           beat: 'deck',
           type: 'slogan-cadence',
-          message: `${deckTally.slogans.length} of ${deckTally.headlines} headlines use the same clipped slogan cadence closed with a full stop (beats ${deckTally.slogans.join(', ')}); keep headlines short, but as a noun phrase or a plain claim rather than an advertising couplet`,
+          message: `${deckTally.slogans.length} of ${deckTally.headlines} headlines use the same clipped slogan cadence closed with a full stop (beats ${deckTally.slogans.join(', ')}); say each finding as one plain sentence instead of an advertising couplet`,
         });
       }
       // Left edges that almost match (130 here, 160 there) read as a wobble when the pages change.

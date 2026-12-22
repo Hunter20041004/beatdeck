@@ -348,7 +348,7 @@
   // A real deck should not copy its density: see references/craft-and-direction.md §2.
   const META = { title: "Beatdeck 動態目錄", subtitle: "十二種換頁與動作，各自適合的時機", lang: "zh-Hant", width: 1920, height: 1080, speechRate: 3.6, lintAllow: ["motion-accent-overuse", "motion-busy", "motion-bounce", "motion-travel", "transition-variety", "transition-fade", "transition-monotone", "protagonist", "spine"] };
 
-  // One idea + one visual change per beat. `cam` positions the #world camera (logical px + zoom).
+  // One point per beat, stated on the page. `cam` positions the #world camera (logical px + zoom).
   const BEATS = [
     { id: "same-move", chapter: "01 · 問題", speaker: "Host", say: "先看問題。每一頁都淡入、往上浮二十像素，觀眾很快就摸清節奏，注意力也跟著掉。後面每頁換一種做法。", note: "第十二格縮放變紅時停一下。", cam: { x: 0, y: 0, scale: 1 } },
     { id: "verdict", chapter: "02 · 硬切", speaker: "Host", say: "換頁不一定要過場。劇情急轉的地方直接切過來，讓印章帶著一點震動落下，觀眾會感覺到重量。", transition: "cut", cam: { x: 0, y: 0, scale: 1 } },
