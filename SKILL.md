@@ -82,7 +82,7 @@ Follow this order; each step gates the next.
    - When a signature moment needs the product's own UI to move (a timetable re-planning, a list re-sorting), rebuild *that one component* in the DOM from the product's real data, colours and type, and show a real capture of the same state nearby. That is a faithful rebuild, not a wireframe.
    - Each asset must clear the **3-layer fidelity bar**: accurate silhouette, materiality/shading, and secondary micro-details.
    - **Gate:** put the asset in its own HTML page, run `snapshot.mjs <hero.html> --raw`, and inspect the PNG before moving on.
-6. **Scaffold and author.** Run `new-deck.mjs <deck.html> --title "…" --lang … --ids a,b,c` (plus `--format deep` or `--format read`) to get a contract-complete, style-free start. On either engine, beat 1 is the cover (no `chapter`), and every other beat's `chapter` is a section of `META.spine`, in spine order.
+6. **Scaffold and author.** Run `new-deck.mjs <deck.html> --title "…" --lang … --ids a,b,c` (plus `--format deep` or `--format read`) to get a contract-complete, style-free start. On either engine, beat 1 is the cover (no `chapter`), and every other beat's `chapter` is a section of `META.spine`, in spine order (appendix pages have none).
    - The default `--engine cast` writes a cast deck plus `beatdeck-stage.js` next to it.
      - Design the actors in `#world`. Mark `data-stay` only on actors that should hold their place through beats that do not mention them. With no protagonist, delete the template's `#hero` actor and its `cast` entries and leave `spine.protagonist` empty.
      - Write each beat as actor states plus keyed `text`, and fill `META.spine`.
@@ -92,7 +92,7 @@ Follow this order; each step gates the next.
    - Fill `BEATS` with speakable `say` lines, using `pdfSkip: true` on intermediate micro-steps.
    - Give beats a `transition` where the story turns, continues, or goes deeper, and write each beat's choreography in `CHOREO[id]` with the helpers in craft-and-direction §5 (`rise`, `unveil`, `focus` for the quiet default). `examples/motion-gallery/deck.html` shows each one.
    - Lock intended line breaks with `<br>` / `data-expected-lines="K"`.
-   - Choose typefaces that sound like the subject and embed them: `fonts.mjs <deck.html> --font "Noto Serif TC:900" --font "Barlow:600"` fetches any Google Fonts family by name, cuts it to the characters the deck uses and links `fonts/fonts.css`. Without it, lint, snapshots and every viewer render whatever font that machine happens to have; lint reports this as a `font-fallback` note. Re-run it after editing copy.
+   - Choose typefaces that sound like the subject and embed them: `fonts.mjs <deck.html> --font "Noto Serif TC:900" --font "Barlow:600"` fetches any Google Fonts family by name, cuts it to the characters the deck uses and links `fonts/fonts.css`. Without it, lint, snapshots and every viewer render whatever font that machine happens to have; lint reports this as a `font-fallback` note. After editing copy, run it again with the deck alone.
    - **Headlines state the finding,** in one plain sentence of up to two lines: 「中午改成先點餐，排隊時間少了一半」, not 「排隊 6 分鐘」. The point is never only in `say`; the narration adds the story and the nuance. Avoid topic labels, metaphor equations, and the clipped two-beat slogan rhythm.
    - Every number needs a source; mark anything missing as `[missing: …]` and ask the user instead of inventing it, with the candidates you found and their sources. Set `META.lang` (e.g. `zh-Hant`) so the language-specific checks run.
 7. **Lint until clean.** Run `lint.mjs <deck.html> --strict`; use `--json` when parsing the output. Errors cover overflow, unexpected wraps, broken images, runtime errors, and contract violations. Craft warnings cover:
@@ -111,7 +111,7 @@ Follow this order; each step gates the next.
    - **Fact & layout:** every number is sourced, and lint is clean. A `[missing: …]` mark on stage fails `--strict`, so nothing ships with a gap unnoticed.
    - Then run the human checklist in [references/ai-tells.md](references/ai-tells.md) §6 (swap, source, speaker, glance, claim, motion, need-to-know). Lint cannot judge whether a deck says something specific.
 9. **Hand over one file that opens anywhere.** `deck.html` needs its scripts and fonts beside it and breaks when mailed alone, so always run `bundle-share.mjs <deck.html> --out <title>.html`, open the result once, and give the user that file; the folder stays the editable copy. Then export what else was asked for (table below). See [references/export-and-recording.md](references/export-and-recording.md).
-10. **Revise.** When the user asks for changes after delivery, edit the deck file, never an export. Then re-run only what the change touches: `fonts.mjs` if copy changed; `lint.mjs --strict` always; `snapshot.mjs --beats <changed>` and `realtime.mjs --beats <changed> --back` for the beats you touched; and every export you delivered before, so no PDF, script or share file goes stale. Say which beats changed when you hand it back. When a revision request can be read more than one way ("make it punchier"), offer two or three concrete readings with the recommended one, and start on it.
+10. **Revise.** When the user asks for changes after delivery, edit the deck file, never an export. Then re-run only what the change touches: `fonts.mjs <deck.html>` if copy changed; `lint.mjs --strict` always; `snapshot.mjs --beats <changed>` and `realtime.mjs --beats <changed> --back` for the beats you touched; and every export you delivered before, so no PDF, script or share file goes stale. Say which beats changed when you hand it back. When a revision request can be read more than one way ("make it punchier"), offer two or three concrete readings with the recommended one, and start on it.
 
 ## Beat Data (single source of truth)
 
@@ -178,7 +178,7 @@ Speaker notes (`P` opens them in a window of their own, `N` as a drawer over the
 | Purpose | Command |
 | :--- | :--- |
 | Scaffold a deck (cast runtime by default) | `new-deck.mjs <deck.html> [--engine cast\|scenes] [--title T] [--lang en] [--beats 6 \| --ids a,b,c] [--force]` |
-| Fetch and embed typefaces | `fonts.mjs <deck.html> --font "Family:weight" [--font "Family:weight=path"] [--out dir] [--extra chars] [--link=false]` |
+| Fetch and embed typefaces | `fonts.mjs <deck.html> --font "Family:weight" [--font "Family:weight=path"] [--out dir] [--extra chars] [--link=false]`; later `fonts.mjs <deck.html>` alone |
 | Layout, contract, craft & motion lint | `lint.mjs <deck.html> [--strict] [--json] [--motion=false]` |
 | Beat PNGs + contact sheet / hero check | `snapshot.mjs <deck.html> [--beats 1,3-5] [--cols 4] [--bare] [--out dir]` · `snapshot.mjs <hero.html> --raw` |
 | Real-speed beat-change check (contact sheet per change) | `realtime.mjs <deck.html> [--beats 2-5] [--back] [--width 844] [--hold 2600] [--strict] [--out dir]` |

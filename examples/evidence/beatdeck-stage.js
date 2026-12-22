@@ -20,7 +20,7 @@
 :root{--bd-ease:cubic-bezier(.16,1,.3,1);--bd-move:1.4s;--bd-fade:.9s;--bd-cam:1.6s;--bd-accent:#E8452C;--bd-paper:#FFFFFF;--bd-ink:#15171A;--bd-chrome-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0F11)}
 #viewport{position:fixed;inset:0;overflow:hidden}
-#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;background:var(--bd-paper);color:var(--bd-ink);transition:background-color .45s ease}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;background:var(--bd-paper);color:var(--bd-ink);transition:background-color .2s ease}
 #world{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0;transition:transform var(--bd-cam) var(--bd-ease);will-change:transform}
 .cast{position:absolute;left:0;top:0;opacity:var(--bd-o,0);
   transform:translate(var(--bd-x,960px),var(--bd-y,540px)) translate(-50%,-50%) rotate(var(--bd-r,0deg)) scale(var(--bd-s,1));
@@ -33,6 +33,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0
   will-change:transform,opacity}
 #bd-text,#bd-text-out{position:absolute;inset:0;pointer-events:none}
 .bd-tx [data-goto]{pointer-events:auto;cursor:pointer}
+#bd-text-out [data-goto]{pointer-events:none}
 .bd-tx{position:absolute;transition:left var(--bd-move) var(--bd-ease),top var(--bd-move) var(--bd-ease),opacity .5s ease}
 .bd-tx.bd-enter{animation:bd-rise .9s var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms))}
 .bd-tx.bd-enter:has(.bd-ln),.bd-tx.bd-enter:has(.fig),body.bd-steady .bd-tx.bd-enter{animation-name:bd-fade}
@@ -70,7 +71,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0
 @page{size:A4 landscape;margin:10mm}
 @media print{
   html,body{height:auto!important;overflow:visible!important;background:#fff!important}
-  body>*:not(#bd-sheets){display:none!important}
+  /* Hidden but still there: gradients and clip paths are found by id in the original. */
+  body>*:not(#bd-sheets){position:absolute!important;left:0;top:0;width:0!important;height:0!important;overflow:hidden!important;visibility:hidden!important}
   #bd-sheets{display:block}
   .bd-paper{height:188mm;display:flex;align-items:center;justify-content:center;break-inside:avoid;break-after:page}
   .bd-paper:last-child{break-after:auto}
@@ -275,10 +277,10 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         const b = beats[k];
         const next = new Map();
         actors.forEach((el, id) => {
-          const pv = { ...prev.get(id), seen: prev.get(id).seen || prev.get(id).o > 0, from: undefined, over: undefined };
+          const pv = { ...prev.get(id), seen: prev.get(id).seen || prev.get(id).o > 0, from: undefined, over: undefined, stays: false };
           const st = specFor(b, id);
           if (st === null) {
-            next.set(id, { ...pv, o: 0, d: 0 }); // explicit exit, even when the group is kept
+            next.set(id, { ...pv, o: 0, d: 0, stays: true }); // explicit exit, even when the group is kept
           } else if (st) {
             next.set(id, {
               x: st.x ?? pv.x, y: st.y ?? pv.y,
@@ -291,7 +293,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
           } else if (keeps(b, id) || stays(id)) {
             next.set(id, { ...pv, d: 0 });
           } else {
-            next.set(id, { ...pv, o: 0, d: 0 }); // exit in place; re-enters from here later
+            next.set(id, { ...pv, o: 0, d: 0, stays: true }); // exit in place; re-enters from here later
           }
         });
         prev = next;
@@ -341,9 +343,10 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       cancelAnimationFrame(running.get(id));
       const now = shown.get(id);
       const to = st.draw;
-      if (instant || MODE.still || !now || (wasHidden && !(forward && st.from))) { drawFigure(id, to); return; }
-      const start = { ...(wasHidden ? to : now), ...(forward ? st.from : null) };
-      if (JSON.stringify(start) === JSON.stringify(to)) { if (wasHidden) drawFigure(id, to); return; }
+      const entersMoving = forward && Boolean(st.from);
+      if (instant || MODE.still || ((!now || wasHidden) && !entersMoving)) { drawFigure(id, to); return; }
+      const start = { ...(!now || wasHidden ? to : now), ...(entersMoving ? st.from : null) };
+      if (JSON.stringify(start) === JSON.stringify(to)) { if (!now || wasHidden) drawFigure(id, to); return; }
       const timed = forward && st.over > 0; // `over` seconds at an even pace: a process running to scale
       const ms = timed ? st.over * 1000 : 1400;
       const t0 = performance.now();
@@ -376,6 +379,8 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       });
       if (placed.length) { void stageEl.offsetWidth; placed.forEach((el) => el.classList.remove('bd-place')); }
       states.forEach((st, id) => {
+        const was = onStage.get(id);
+        if (st.stays && was && was.o > 0 && !instant) st = { ...was, o: 0, d: 0 };
         applyActor(actors.get(id), st);
         if (figures.has(id) && st.o > 0) moveFigure(id, st, forward, hidden.has(id));
         onStage.set(id, st);
@@ -614,7 +619,8 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         doWorld();
         finish();
       }
-      progress.style.transform = `scaleX(${beats.length > 1 ? n / (beats.length - 1) : 1})`;
+      const talk = beats.filter((x) => !x.appendix).length; // the appendix is not part of the way to go
+      progress.style.transform = `scaleX(${talk > 1 ? Math.min(1, n / (talk - 1)) : 1})`;
       renderNotes(n);
       cur = n;
       if (LIVE) {
@@ -700,11 +706,13 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         beats.forEach((b, i) => {
           if (b.pdfSkip) return;
           render(i);
-          const sheet = make('div', { class: 'bd-sheet', 'data-ground': stageEl.dataset.ground }, make('div', { class: 'bd-paper' }, sheets));
+          const sheet = make('div', { class: `bd-sheet ${stageEl.className}`, 'data-ground': stageEl.dataset.ground, style: `font-family:${getComputedStyle(stageEl).fontFamily.replace(/"/g, "'")}` }, make('div', { class: 'bd-paper' }, sheets));
           [world, textLayer].forEach((layer) => {
             const copy = layer.cloneNode(true);
             copy.style.cssText = layer === world ? `position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0;transform:${world.style.transform}` : 'position:absolute;inset:0';
             sheet.appendChild(copy);
+            const drawn = layer.querySelectorAll('canvas');
+            copy.querySelectorAll('canvas').forEach((c, k) => { if (drawn[k].width && drawn[k].height) c.getContext('2d').drawImage(drawn[k], 0, 0); });
           });
         });
         MODE.still = false;

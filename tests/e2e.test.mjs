@@ -1673,6 +1673,41 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
       await figBrowser.close();
     }
 
+    const first = figDeck('first', {
+      world: '<div data-cast="clock"></div><div data-cast="pin" class="pin"></div><div data-cast="pic"><svg width="200" height="200"><defs><linearGradient id="warm"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#ff0"/></linearGradient></defs><rect width="200" height="200" fill="url(#warm)"/></svg><canvas width="40" height="40"></canvas></div>',
+      setup: "window.calls = []; Beatdeck.figure('clock', (s) => { window.calls.push(s.t); return `<svg width=\"300\" height=\"100\"><rect width=\"${s.t * 10}\" height=\"50\"/></svg>`; }); const cx = document.querySelector('canvas').getContext('2d'); cx.fillStyle = 'rgb(0,128,0)'; cx.fillRect(0, 0, 40, 40);",
+      beats: `{ id: 'a', say: 'x', cast: { clock: { x: 960, y: 500, draw: { t: 10 }, from: { t: 0 }, over: 1 }, pic: { x: 400, y: 700 } }, text: [head('A clock that starts on the cover'), body('<span data-goto="c">to the third page</span>', 400)] },
+  { id: 'b', say: 'x', cast: { pin: { x: 1500, y: 300 } }, text: [head('A pin far to the right')] },
+  { id: 'c', say: 'x', text: [head('The page that closes the talk')] },
+  { id: 'd', appendix: true, say: '', text: [head('A table for later')] }`,
+    });
+    const firstBrowser = await launchBrowser();
+    try {
+      const page = await (await firstBrowser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+      await page.goto(pathToFileURL(first).href);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      await page.waitForFunction(() => window.calls[window.calls.length - 1] === 10);
+      const run = await page.evaluate(() => window.calls);
+      assert.ok(run[0] < 2 && run.length > 5, `a run with \`from\` must play the first time its figure appears, on the cover too (${JSON.stringify(run.slice(0, 5))})`);
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#bd-text-out [data-goto]')).pointerEvents), 'none', 'a link on a page that is leaving is no longer a link');
+      await page.waitForTimeout(1600);
+      await page.keyboard.press('ArrowLeft');
+      await page.waitForTimeout(250);
+      const pinX = await page.evaluate(() => { const r = document.querySelector('.pin').getBoundingClientRect(); return Math.round(r.x + r.width / 2); });
+      assert.equal(pinX, 1500, 'stepping back past its first page, an actor fades where it stands instead of sliding to the middle');
+      await page.keyboard.press('End');
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await page.evaluate(() => document.querySelector('#bd-progress').style.transform), 'scaleX(1)', 'the way to go ends at the close, not after the appendix');
+      await page.emulateMedia({ media: 'print' });
+      const paper = await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); const c = document.querySelector('.bd-sheet canvas'); return { display: getComputedStyle(document.querySelector('#viewport')).display, seen: getComputedStyle(document.querySelector('#viewport')).visibility, pixel: [...c.getContext('2d').getImageData(20, 20, 1, 1).data] }; });
+      assert.notEqual(paper.display, 'none', 'gradients found by id need the original to stay in the document while printing');
+      assert.equal(paper.seen, 'hidden');
+      assert.deepEqual(paper.pixel, [0, 128, 0, 255], 'canvas pictures are printed too');
+    } finally {
+      await firstBrowser.close();
+    }
+
     const script = runNode('scripts/script-export.mjs', [figDeck('timed', { meta: ", targetMinutes: 1, spine: { promise: 'P', from: 'F', to: 'T', shape: 'question → answer', sections: [{ chapter: 'One', claim: 'It rained more.', why: 'starts there' }] }",
       beats: `{ id: 'a', say: '${'word '.repeat(40).trim()}', text: [head('The cover of the talk')] }, { id: 'b', chapter: 'One', say: '${'word '.repeat(40).trim()}', text: [head('It rained more than before')] }, { id: 'c', appendix: true, say: '${'word '.repeat(400).trim()}', text: [head('Every month in one table')] }` })]);
     assert.equal(script.status, 0, script.stderr);
@@ -1694,6 +1729,12 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
     assert.ok(!typesOf(table).includes('text-density'), 'a table is an exhibit in a deep deck');
     const lead = lintOf(figDeck('lead', { css: '.lead{display:block;font-weight:700}', beats: "{ id: 'a', say: 'x', text: [head('A note with a lead-in of its own'), body('<span class=\"lead\">What follows</span>first line of the note<br>second line of the note')] }" }));
     assert.ok(!lead.errors.some((e) => e.type === 'line-wrap'), 'a block lead-in is not one of the lines a <br> counts');
+    const paragraph = lintOf(figDeck('paragraph', { meta: ", format: 'read'", beats: "{ id: 'a', say: '', text: [head('A paragraph that is meant to wrap'), { k: 'p', at: 'left:110px;top:300px;width:500px', html: '<div class=\"body\"><b>What follows.</b><br>A sentence long enough to take three lines in a column as narrow as this one is.</div>' }] }" }));
+    assert.ok(!paragraph.errors.some((e) => e.type === 'line-wrap'), 'in a report a paragraph may wrap after its lead-in');
+    const missing = JSON.parse(runNode('scripts/lint.mjs', [path.join(figDir, 'not-there.html'), '--json']).stdout);
+    assert.ok(missing.pass === false && missing.errors.length === 1, 'a deck that does not load must report an error in the usual place');
+    assert.ok(!checkText('一個點是一種算法', { lang: 'zh-Hant' }).some((w) => w.type === 'metaphor-frame'), 'explaining the marks of a chart is not a metaphor');
+    assert.ok(checkText('躲起來是一場賭注', { lang: 'zh-Hant' }).some((w) => w.type === 'metaphor-frame'));
     for (const [t, flagged] of [['用算法排行程', true], ['換 8 種算法都一樣', false], ['算法同第 12 頁', false], ['提升產品質量', true], ['提升質量', true], ['質量守恆', false]]) {
       assert.equal(checkText(t, { lang: 'zh-Hant' }).some((w) => w.type === 'zh-term'), flagged, `${t} ${flagged ? 'must' : 'must not'} be flagged`);
     }
@@ -1705,6 +1746,18 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
       const named = spawnSync(process.execPath, [path.join(ROOT, 'scripts/fonts.mjs'), tank, '--font', 'Fixture Face:600'], { encoding: 'utf8', env: { ...process.env, TMPDIR: figDir } });
       assert.equal(named.status, 0, named.stderr);
       assert.match(fs.readFileSync(path.join(figDir, 'fonts', 'fonts.css'), 'utf8'), /font-family:'Fixture Face'.*font-weight:600/, 'a family name alone must be enough');
+      const env = { ...process.env, TMPDIR: figDir };
+      const edit = (letter) => fs.writeFileSync(tank, fs.readFileSync(tank, 'utf8').replace("head('", `head('${letter} `), 'utf8');
+      const isStale = () => lintOf(tank).warnings.some((w) => w.type === 'font-stale');
+      assert.ok(!isStale(), 'freshly embedded fonts hold every character on the pages');
+      edit('Ω');
+      assert.ok(isStale(), 'a letter added after the fonts were embedded must be reported');
+      assert.equal(spawnSync(process.execPath, [path.join(ROOT, 'scripts/fonts.mjs'), tank], { encoding: 'utf8', env }).status, 0, 'fonts.mjs must remember the faces of the deck');
+      assert.ok(!isStale());
+      edit('Ж');
+      const packed = spawnSync(process.execPath, [path.join(ROOT, 'scripts/bundle-share.mjs'), tank], { encoding: 'utf8', env });
+      assert.ok(packed.status === 0 && /1 new character\(s\) added.*Ж/.test(packed.stdout), `bundle-share must cut the fonts again when the copy has changed (${packed.stdout}${packed.stderr})`);
+      assert.notEqual(runNode('scripts/fonts.mjs', [figDeck('no-faces', { beats: "{ id: 'a', say: 'x', text: [head('A deck without faces')] }" })]).status, 0, 'without a record a face must be named');
     }
     console.log('   Figure, ground, appendix, print and live-error checks passed.');
 

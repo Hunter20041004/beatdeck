@@ -5,11 +5,15 @@
  *
  * Collects every character the deck can show (stage text, BEATS lines, chrome) from the HTML, subsets
  * each source font to those characters, writes woff2 files plus a fonts.css with @font-face rules, and
- * links fonts.css from the deck's <head> if it is not linked yet. Re-run it after editing copy.
+ * links fonts.css from the deck's <head> if it is not linked yet.
+ *
+ * After editing copy, run it again with the deck alone: it remembers the faces (fonts/subset.json). Lint
+ * says when that is needed, and bundle-share.mjs does it by itself.
  *
  * Usage:
  *   node scripts/fonts.mjs <deck.html> --font "Noto Sans TC:400 900=/path/NotoSansTC[wght].ttf" \
  *        [--font "Outfit:600=/path/Outfit-SemiBold.ttf"] [--out <deck-dir>/fonts] [--extra "…"] [--link=false]
+ *   node scripts/fonts.mjs <deck.html>          the same faces again, for the text as it is now
  *
  * --font  Family:weight=path. weight is one value (400) or a variable range (400 900); repeat per face.
  *         Sources: .ttf, .otf, .woff or .woff2 (not .ttc collections).
@@ -21,6 +25,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import subsetFont from 'subset-font';
+import { deckCharacters, readSubset, SUBSET_FILE } from './lib/font-chars.mjs';
 
 function usage(msg) {
   if (msg) console.error(`fonts.mjs: ${msg}`);
@@ -54,26 +59,21 @@ for (let i = 0; i < argv.length; i += 1) {
   else usage(`unknown flag --${name}`);
 }
 if (!input) usage('no deck given');
-if (!fonts.length) usage('give at least one --font "Family:weight=path"');
 if (!fs.existsSync(input)) usage(`deck not found: ${input}`);
+if (!fonts.length) {
+  const saved = readSubset(input);
+  if (!saved) usage('give at least one --font "Family:weight"');
+  fonts.push(...saved.faces);
+  outDir = outDir || saved.dir;
+  extra += saved.extra;
+  link = link && saved.link;
+}
 
 const deckDir = path.dirname(path.resolve(input));
 outDir = path.resolve(outDir || path.join(deckDir, 'fonts'));
 const html = fs.readFileSync(input, 'utf8');
-
-// Every character the deck can display: the whole file minus <style> blocks (BEATS strings live in the
-// script, stage copy in the markup), entity-decoded, plus printable ASCII and common CJK punctuation so
-// countUp digits, the HUD and small copy edits keep rendering in the same face.
-function decodeEntities(s) {
-  return s
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-    .replace(/&(nbsp|amp|lt|gt|quot|apos);/g, (_, n) => ({ nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[n]);
-}
-const text = decodeEntities(html.replace(/<style[\s\S]*?<\/style>/gi, ' ')) + extra;
-const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
-const punct = '，。、；：？！「」『』（）《》〈〉—–…·・‧％＋－×÷→←↑↓　';
-const chars = new Set(Array.from(ascii + punct + text).filter((c) => c.codePointAt(0) >= 32));
+// The copy may have changed since: the characters are read again on every run.
+const chars = deckCharacters(input, extra);
 const charString = Array.from(chars).join('');
 
 /** A Google Fonts face from npm: download the package once per machine, unpack only the weight asked for. */
@@ -132,6 +132,8 @@ for (const f of faces) {
 }
 const cssPath = path.join(outDir, 'fonts.css');
 fs.writeFileSync(cssPath, `${rules.join('\n')}\n`, 'utf8');
+const specs = faces.map((f, i) => (fonts[i].includes('=') ? `${f.family}:${f.weight}=${path.resolve(f.file)}` : fonts[i]));
+fs.writeFileSync(path.join(outDir, SUBSET_FILE), `${JSON.stringify({ faces: specs, extra, link, characters: charString }, null, 1)}\n`, 'utf8');
 
 let linked = '';
 if (link) {

@@ -34,7 +34,7 @@ Finish with a list of findings, strongest first, each with its number, its evide
 - **Line under it:** what the exhibit shows: measure, unit, period, and the base it is compared with.
 - **Exhibit:** one, sometimes two or three on a shared scale, filling the stage from edge to edge.
 - **The explanation stands on the exhibit,** large, beside the mark it explains: the name at the end of the line, the size of the difference (`gap`), the stretch that matters (`zone`), the reason where the line turns. "The rule changed here" is a reason too. A chart with a column of small paragraphs next to it is a page from a report; in a talk, say those sentences instead.
-- **Last line, small:** source, period, n, and what was left out.
+- **Last line, small:** source, period, n, and what was left out. Open it with 「資料：」 or "Source:"; lint looks for the word.
 
 Show the observations and not only their average: in research and reviews, every one of them under one strong summary line; in a lecture, the three to five cases that make the point. Draw how sure you are (a band, an interval, dashes for an estimate, hollow marks for provisional figures) and say which of these it is. Draw in what to compare with: last year, the target, the usual range. Every axis has its scale; bars start at zero, and an axis that does not says so. Where lines cross, one or two are strong and the others grey, each named at its end. Round to what the data can bear.
 
@@ -57,7 +57,19 @@ Choose the form from the question, and change it when the question changes:
 
 Quiet does not mean pale, small or the same on every page. Decide these before the first page:
 
-- **Two typefaces that sound like the subject,** embedded. `fonts.mjs deck.html --font "Family:weight"` fetches any Google Fonts family by name. Traditional Chinese: Noto Sans TC and Noto Serif TC (up to 900), Chiron GoRound TC (rounded), Huninn (soft, friendly), LXGW WenKai TC (brush), Iansui (handwritten). A Latin face with good figures (Barlow, Archivo, IBM Plex Sans) in front of it carries the numbers.
+- **Two typefaces that sound like the subject,** embedded: `fonts.mjs deck.html --font "Family:weight"` fetches any Google Fonts family by name. Four decks on four subjects made with this guide all took the rounded face, so start from the subject:
+
+  | Traditional Chinese face | Sounds like |
+  | :--- | :--- |
+  | Noto Sans TC 900 | news, science, public service: plain and strong |
+  | Noto Serif TC 900 | history, law, money, books: weight and care |
+  | Chiron GoRound TC 900 | food, children, health: round and warm |
+  | WDXL Lubrifont TC 400 | a poster, a shop sign, machines: tall and narrow, for headlines only |
+  | LXGW WenKai TC 700 | teaching, letters, culture: brush strokes |
+  | LXGW Marker Gothic 400 | a market, a match, a hand-painted sign |
+  | Huninn 400, Iansui 400 | a soft voice; a note in pencil (small doses) |
+
+  The text face stays plain (Noto Sans TC 500 and 700). A Latin face with good figures (Barlow, Archivo, IBM Plex Sans) in front of it carries the numbers.
 - **The subject's own colour at full strength.** `field: true` fills the stage with it for the few pages that carry the talk: the cover, the question, a task for the audience, the decision, the close. Evidence pages stay on white or near white, with saturated marks for what the headline is about. One colour means one thing through the whole deck.
 - **Large.**
 
@@ -106,7 +118,7 @@ This is what a live deck can do and a printed one cannot. Use it where it carrie
 - On every page three to five sentences say what the picture cannot: the definition, the cause, the exception. Each paragraph opens with its own conclusion in bold, so that skimming the bold words tells the story; a tall column of plain text is skipped. Vary where the text stands, and explain a measure where it first appears.
 - **Give readers their own case:** a table or a rule in which they find the thing they buy, earn or use, and the names they know.
 - Before the end, what may happen next and what it would mean for the reader, what is still unknown and when it will be known. The method, what is missing in the data and the sources come last; only a gap that changes an answer stands on the page of that answer.
-- `say` stays empty; export a PDF as well.
+- `say` stays empty. Hand over the one HTML file; add a PDF only for readers who will print it or file it.
 
 ## 7. Check it
 

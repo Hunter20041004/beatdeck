@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { deckCharacters, readSubset, staleCharacters } from './lib/font-chars.mjs';
 import { isInsideLocalRoots, outsideFilesAllowed, parseCliArgs } from './lib/browser.mjs';
 
 function printUsage() {
@@ -305,6 +308,15 @@ function main() {
   const parsed = path.parse(inputPath);
   const defaultOut = path.join(parsed.dir, `${parsed.name}-share.html`);
   const outPath = path.resolve(String(flags.out || defaultOut));
+
+  // Copy edited after the fonts were embedded: cut them again, so no word travels in another typeface.
+  const subset = fs.existsSync(inputPath) ? readSubset(inputPath) : null;
+  const added = subset ? staleCharacters(subset, deckCharacters(inputPath)) : [];
+  if (added.length) {
+    const again = spawnSync(process.execPath, [fileURLToPath(new URL('./fonts.mjs', import.meta.url)), inputPath], { encoding: 'utf8' });
+    if (again.status === 0) console.log(`  ${added.length} new character(s) added to the embedded fonts: ${added.slice(0, 16).join('')}`);
+    else console.warn(`WARN (fonts) ${added.length} character(s) are missing from the embedded fonts (${added.slice(0, 16).join('')}) and could not be added: ${String(again.stderr || again.error || '').trim().split('\n')[0]}`);
+  }
 
   let bundled;
   try {

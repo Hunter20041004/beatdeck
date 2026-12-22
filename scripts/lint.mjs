@@ -1,5 +1,7 @@
+import fs from 'node:fs';
 import { parseCliArgs, resolveDeckUrl, variableClockInitScript, waitForDeckReady, withPage } from './lib/browser.mjs';
 import { checkSpine, namesProtagonist } from './lib/spine.mjs';
+import { readSubset, staleCharacters } from './lib/font-chars.mjs';
 import {
   checkText,
   countContrastFrames,
@@ -142,6 +144,8 @@ async function inspectActiveBeat(page, format) {
       const hasLintAttr = el.hasAttribute('data-lint-lines');
       const directBrs = Array.from(el.children).filter((c) => c.tagName === 'BR').length;
       if (!hasExpectedAttr && !hasLintAttr && directBrs === 0) continue;
+      // In a deep deck a <br> inside a paragraph sets off its lead-in; the paragraph itself is meant to wrap.
+      if (!hasExpectedAttr && !hasLintAttr && format !== 'talk' && (parseFloat(getComputedStyle(el).fontSize) || 0) < 48) continue;
       if (!isVisibleInStage(el)) continue;
 
       // Skip elements positioned completely offscreen (e.g. off-viewport inactive elements)
@@ -577,7 +581,7 @@ async function inspectActiveBeat(page, format) {
     // Does an evidence page say where its numbers come from?
     const onStage = segments.map((x) => x.text).join(' ');
     const numbers = (onStage.match(/\d[\d,.]*/g) || []).length;
-    const hasSource = /來源|出處|資料[:：]|\bsources?\b|\bdata:|\bn\s*=\s*\d/i.test(onStage);
+    const hasSource = /來源|出處|出自|引自|資料[:：]|資料(?:取自|來自)|同(?:上|前)一?頁|\bsources?\b|\bdata(?::| from\b)|\bn\s*=\s*\d/i.test(onStage);
 
     return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineBox, hasClaim, anchors, fonts, numbers, hasSource, smallShare };
   }, format);
@@ -1127,6 +1131,7 @@ async function main() {
       const warnings = [];
       const notes = [];
       const fontMissing = new Set();
+      const shown = new Set(); // every character seen on stage
       const fontLocal = new Set();
       let prevFingerprint = null;
       const total = apiInfo.beats.length;
@@ -1186,6 +1191,7 @@ async function main() {
           filled: await filledAreas(page, inkPage),
         };
         for (const ch of inspected.fonts?.missing || []) fontMissing.add(ch);
+        for (const seg of inspected.segments) if (!seg.allow.includes('font-fallback')) for (const ch of seg.text) shown.add(ch);
         for (const f of inspected.fonts?.local || []) fontLocal.add(f);
         if (
           prevFingerprint &&
@@ -1272,7 +1278,7 @@ async function main() {
           warnings.push({
             beat: 'deck',
             type: 'no-source',
-            message: `${open.length} of ${evidence} pages with numbers do not say where they come from (beats ${open.join(', ')}); add one line with source, period and sample in the same place on every such page`,
+            message: `${open.length} of ${evidence} pages with numbers do not say where they come from (beats ${open.join(', ')}); add one line with source, period and sample in the same place on every such page, opening with a word like 「資料：」 or "Source:"`,
           });
         }
       }
@@ -1401,6 +1407,14 @@ async function main() {
           message: 'the typefaces are still TODO in the style block; choose two that sound like this subject and embed them, e.g. fonts.mjs <deck.html> --font "Noto Serif TC:900" --font "Barlow:600"',
         });
       }
+      const added = fs.existsSync(input) ? staleCharacters(readSubset(input), shown) : [];
+      if (added.length) {
+        warnings.push({
+          beat: 'deck',
+          type: 'font-stale',
+          message: `${added.length} character(s) came in after the fonts were embedded and render in another typeface: ${added.slice(0, 16).join('')}; run fonts.mjs <deck.html> again (it remembers the faces)`,
+        });
+      }
       if (fontMissing.size) {
         const sample = Array.from(fontMissing).slice(0, 16).join('');
         notes.push({
@@ -1471,7 +1485,7 @@ async function main() {
 
 main().catch((err) => {
   if (process.argv.includes('--json')) {
-    process.stdout.write(`${JSON.stringify({ pass: false, fatal: err.message }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ pass: false, fatal: err.message, errors: [{ beat: 'deck', type: 'fatal', message: err.message }], warnings: [], notes: [] }, null, 2)}\n`);
   } else {
     console.error(`LINT ERROR: ${err.message}`);
   }
