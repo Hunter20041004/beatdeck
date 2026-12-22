@@ -74,7 +74,7 @@ Craft **warnings** (printed as `WARN`, fatal only with `--strict`):
 | `card-shell` | ≥ 4 visible text-bearing boxes with a full border (or shadow + radius + fill), each 1.5–60% of the stage, on one beat. |
 | `nested-card` | A boxed element sits inside another boxed element. |
 | `emoji` | Visible text contains an emoji pictograph (draw an SVG or typographic mark instead). |
-| `text-collision` | Glyph boxes from two different text nodes overlap (> 2px horizontally and > 35% of the smaller line height). |
+| `text-collision` | The letters of two different text nodes overlap by more than 2px each way, or text lies under a control. Line boxes that only cross in their empty space do not count. |
 | `layout-repeat` | More than three beats in a row (eight in a `deep` or `read` deck) hold one composition (content and empty space sit in the same places), or two consecutive beats share the same boxed layout. |
 | `no-claim` | More than a quarter of the beats after the cover have no headline-size sentence (≥ 44px, at least 8 CJK characters or 5 words), only a number or a label (deck-level). |
 | `no-source` | Deep decks and reports: more than a third of the pages with four or more numbers have no line saying where they come from. |
@@ -161,7 +161,7 @@ Temporary frame images are cleaned up automatically after PDF rendering.
 ## 4. Self-Contained Share Bundler (`scripts/bundle-share.mjs`)
 
 ```bash
-node <skill-dir>/scripts/bundle-share.mjs <deck.html> [--out deck-share.html]
+node <skill-dir>/scripts/bundle-share.mjs <deck.html> [--out deck-share.html] [--pictures=false]
 ```
 
 Default `--out` when omitted: `<deckDir>/<name>-share.html` alongside the source deck.
@@ -173,6 +173,7 @@ Produces a single portable HTML file that works offline or via email/file-share.
 - Resolves relative `<link rel="stylesheet" href="...">`, `<script src="...">`, `<img src="...">`, `<video poster="...">`, SVG `<image href/xlink:href>`, `srcset`, and CSS `@import` / `url(...)` references (leaving `http://`, `https://`, `data:`, and `#` untouched).
 - Inlines local stylesheets and scripts and base64-encodes binary assets (`png`, `jpg`, `webp`, `svg`, `woff2`, `mp3`, etc.).
 - Verifies no unresolved local asset paths remain and errors clearly if a referenced file is missing.
+- Adds a picture of every page inside `<noscript>`. A browser never shows them; a chat app or a phone's file preview that runs no scripts shows them one under another instead of an empty page. They add about 100 KB a page; `--pictures=false` leaves them out.
 
 ---
 

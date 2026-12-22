@@ -4,10 +4,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { deckCharacters, readSubset, staleCharacters } from './lib/font-chars.mjs';
-import { isInsideLocalRoots, outsideFilesAllowed, parseCliArgs } from './lib/browser.mjs';
+import { isInsideLocalRoots, outsideFilesAllowed, parseCliArgs, resolveDeckUrl, withPage } from './lib/browser.mjs';
 
 function printUsage() {
-  console.error('Usage: node scripts/bundle-share.mjs <deck.html> [--out deck-share.html]');
+  console.error('Usage: node scripts/bundle-share.mjs <deck.html> [--out deck-share.html] [--pictures=false]');
 }
 
 const MIME_MAP = {
@@ -297,8 +297,38 @@ function bundleDeck(inputPath) {
   return html;
 }
 
-function main() {
-  const { positional, flags } = parseCliArgs(process.argv.slice(2));
+// A file opened from a chat or a phone's own file preview often runs no scripts, and then a deck is an empty page.
+// So the share file also carries a picture of every page, which only shows where scripts are off.
+const PICTURE_NOTE = {
+  'zh-hans': '这里看到的是图片版，往下滑可以看完每一页。用浏览器打开这个文件，才能翻页、播放动画和操作页面。',
+  zh: '這裡看到的是圖片版，往下滑可以看完每一頁。用瀏覽器打開這個檔案，才能翻頁、播放動畫和操作頁面。',
+  en: 'These are pictures of the pages; scroll down to see them all. Open this file in a web browser to turn the pages, play the motion and use the controls.',
+};
+async function addPictures(bundledPath) {
+  const { lang, shots } = await withPage(resolveDeckUrl(bundledPath, { still: true, bare: true, p: 1 }), { viewport: { width: 1440, height: 810 } }, async (page) => {
+    const info = await page.evaluate(() => ({ lang: document.documentElement.lang || '', keep: window.__beatdeck.list().map((b, i) => (b.pdfSkip ? -1 : i)).filter((i) => i >= 0) }));
+    const pictures = [];
+    for (const i of info.keep) {
+      await page.evaluate((k) => new Promise((done) => { window.__beatdeck.goTo(k); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 60))); }), i);
+      pictures.push((await page.screenshot({ type: 'jpeg', quality: 72 })).toString('base64'));
+    }
+    return { lang: info.lang.toLowerCase(), shots: pictures };
+  });
+  const note = PICTURE_NOTE[/^zh-(hans|cn|sg)/.test(lang) ? 'zh-hans' : lang.startsWith('zh') ? 'zh' : 'en'];
+  const block = '<noscript><style>body{margin:0!important;height:auto!important;overflow:auto!important;background:#1b1b1d!important}body>*:not(noscript){display:none!important}</style>'
+    + `<p style="margin:0;padding:18px 20px;font:17px/1.6 sans-serif;color:#fff">${note}</p>`
+    + shots.map((b64, k) => `<img src="data:image/jpeg;base64,${b64}" width="1440" height="810" alt="${k + 1} / ${shots.length}" style="display:block;width:100%;height:auto;margin:0 0 10px">`).join('')
+    + '</noscript>';
+  const html = fs.readFileSync(bundledPath, 'utf8');
+  const body = /<body\b[^>]*>/i.exec(html.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/gi, (skip) => ' '.repeat(skip.length)));
+  if (!body) throw new Error('no <body> tag to put them in');
+  const at = body.index + body[0].length;
+  fs.writeFileSync(bundledPath, html.slice(0, at) + block + html.slice(at), 'utf8');
+  return shots.length;
+}
+
+async function main() {
+  const { positional, flags } = parseCliArgs(process.argv.slice(2), new Set(['pictures']));
   if (positional.length === 0) {
     printUsage();
     process.exit(1);
@@ -328,8 +358,20 @@ function main() {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, bundled, 'utf8');
 
-  const sizeKB = (Buffer.byteLength(bundled, 'utf8') / 1024).toFixed(1);
-  console.log(`BUNDLE PASS (${sizeKB} KB self-contained HTML) -> ${outPath}`);
+  let pictures = 0;
+  if (flags.pictures !== false && !/<noscript[^>]*>[^]*?<img/i.test(bundled)) { // a deck that brings its own pictures keeps them
+    try {
+      pictures = await addPictures(outPath);
+    } catch (error) {
+      console.warn(`WARN (pictures) the file works in a browser, but previews that run no scripts will show an empty page: ${error.message.split('\n')[0]}`);
+    }
+  }
+
+  const sizeKB = (fs.statSync(outPath).size / 1024).toFixed(1);
+  console.log(`BUNDLE PASS (${sizeKB} KB self-contained HTML${pictures ? `, with ${pictures} page pictures for previews that run no scripts` : ''}) -> ${outPath}`);
 }
 
-main();
+main().catch((error) => {
+  console.error(`BUNDLE FAIL: ${error.message}`);
+  process.exit(1);
+});

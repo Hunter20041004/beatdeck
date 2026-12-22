@@ -135,12 +135,12 @@ async function main() {
   }
   lines.push('');
 
-  // The slot the talk has to fit (META.targetMinutes): warn when it runs over, or fills less than half of it.
+  // The slot the talk has to fit (META.targetMinutes): warn when it runs over, or leaves more than 30% of it empty.
   const target = Number(meta.targetMinutes);
   if (target > 0) {
     const off = totalSec / 60 - target;
-    if (off > target * 0.15 || off < -target * 0.5) {
-      console.warn(`WARN (length) estimated ${(totalSec / 60).toFixed(1)} min against a ${target} min slot: ${off > 0 ? 'cut beats or tighten say lines' : 'the talk ends early; that is fine if questions, exercises or a demo fill the rest'}.`);
+    if (off > target * 0.15 || off < -target * 0.3) {
+      console.warn(`WARN (length) estimated ${(totalSec / 60).toFixed(1)} min against a ${target} min slot: ${off > 0 ? 'cut beats or tighten say lines' : 'the lines end early. Fine if questions, exercises, a demo or pages people operate fill the rest; otherwise say more on the pages that carry the talk'}.`);
     }
   }
 

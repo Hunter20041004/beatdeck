@@ -90,8 +90,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0
 @page{size:A4 landscape;margin:10mm}
 @media print{
   html,body{height:auto!important;overflow:visible!important;background:#fff!important}
-  /* Hidden but still there: gradients and clip paths are found by id in the original. */
-  body>*:not(#bd-sheets){position:absolute!important;left:0;top:0;width:0!important;height:0!important;overflow:hidden!important;visibility:hidden!important}
+  /* No size, but still there and not hidden: gradients and clip paths are found by id in the original, and a hidden clip path
+     clips everything away. Contained, or the stage's own width makes the browser shrink every sheet. */
+  body>*:not(#bd-sheets){position:absolute!important;left:0!important;top:0!important;width:0!important;height:0!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;box-shadow:none!important;overflow:hidden!important;contain:strict!important}
   #bd-sheets{display:block}
   .bd-paper{height:188mm;display:flex;align-items:center;justify-content:center;break-inside:avoid;break-after:page}
   .bd-paper:last-child{break-after:auto}
@@ -154,9 +155,9 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
 
   const attr = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const decimals = (step) => (String(step).split('.')[1] || '').length;
-  /** A slider for one of the page's `values`. `low` and `high` name its two ends. */
-  function slider({ name, label, min, max, step = 1, unit = '', low = '', high = '' }) {
-    return `<label class="bd-slider"><span>${label}</span><output data-out="${attr(name)}" data-dec="${decimals(step)}" data-unit="${attr(unit)}"></output>`
+  /** A slider for one of the page's `values`. `low` and `high` name its two ends. A range of years prints 2005, not 2,005. */
+  function slider({ name, label, min, max, step = 1, unit = '', low = '', high = '', plain = min >= 1000 && max < 3000 }) {
+    return `<label class="bd-slider"><span>${label}</span><output data-out="${attr(name)}" data-dec="${decimals(step)}" data-unit="${attr(unit)}"${plain ? ' data-plain="1"' : ''}></output>`
       + `<input type="range" data-bind="${attr(name)}" min="${min}" max="${max}" step="${step}" aria-label="${attr(String(label).replace(/<[^>]*>/g, ''))}">${low || high ? `<small><span>${low}</span><span>${high}</span></small>` : ''}</label>`;
   }
   /** Two to five answers side by side, for one of the page's `values`: options [[value, 'words'], …]. */
@@ -394,9 +395,10 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       const to = st.draw;
       const entersMoving = forward && Boolean(st.from);
       if (instant || MODE.still || ((!now || wasHidden) && !entersMoving)) { drawFigure(id, to); return; }
-      const start = { ...(!now || wasHidden ? to : now), ...(entersMoving ? st.from : null) };
-      if (JSON.stringify(start) === JSON.stringify(to)) { if (!now || wasHidden) drawFigure(id, to); return; }
       const timed = forward && st.over > 0; // `over` seconds at an even pace: a process running to scale
+      const clock = timed && entersMoving; // with a start named, only what `from` names runs; the rest is as this page says at once
+      const start = { ...(!now || wasHidden || clock ? to : now), ...(entersMoving ? st.from : null) };
+      if (JSON.stringify(start) === JSON.stringify(to)) { if (!now || wasHidden || clock) drawFigure(id, to); return; }
       const ms = timed ? (st.over * 1000) / speed : glide;
       const t0 = performance.now();
       const step = () => {
@@ -465,7 +467,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       });
       root.querySelectorAll('[data-out]').forEach((el) => {
         const v = live[el.dataset.out];
-        if (v !== undefined && !el.closest('.bd-off,#bd-text-out')) el.textContent = `${typeof v === 'number' ? format(v, Number(el.dataset.dec || 0)) : v}${el.dataset.unit || ''}`;
+        if (v !== undefined && !el.closest('.bd-off,#bd-text-out')) el.textContent = `${typeof v === 'number' ? format(v, Number(el.dataset.dec || 0), Boolean(el.dataset.plain)) : v}${el.dataset.unit || ''}`;
       });
     }
     const pairsOf = (el) => el.dataset.set.split(';').filter(Boolean).map((q) => { const i = q.indexOf('='); return [q.slice(0, i).trim(), q.slice(i + 1).trim()]; });

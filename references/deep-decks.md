@@ -2,7 +2,7 @@
 
 Read this when the material is data, a mechanism or a set of metrics, when the talk runs past about eight minutes, or when people will read the deck on their own. Where it differs from the other files, this one wins.
 
-Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in ten pages, two of which can be operated; copy its method, not its look. SKILL.md, this file and ai-tells §3 to §6 (wording, and the checklist for the end) are all you need to read; look things up in stage-contract §8 (engine) and craft-and-direction §0.3 (spine) when a question comes up. Skip workflow step 5 and the motion sample gate.
+Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in ten pages, two of which can be operated; copy its method, not its look. Read this file, ai-tells §3 to §6 (wording, and the checklist for the end) and, before drawing, "A picture drawn from numbers" and "Pages people can operate" in stage-contract §8; the spine is in craft-and-direction §0.3. In SKILL.md, what is said about heroes, props and scenes is for talks. Skip workflow step 5 and the motion sample gate, but run every check of steps 7 and 8.
 
 **Depth is the work behind a page, not the amount on it.** Small print, seventeen pages in twelve minutes and five pages of figures where one picture would do make a deck deep and hard to follow. Do the work in §1 in full, then show the shortest chain that convinces this audience, large.
 

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
+import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { allowLocalRoot, getBrowserExecutablePath, launchBrowser, parseCliArgs } from '../scripts/lib/browser.mjs';
 import { checkText, isSloganHeadline } from '../scripts/lib/copy-rules.mjs';
@@ -32,6 +33,20 @@ const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
   'base64'
 );
+
+/** How large Chromium drew the first sheet of a PDF: 1, or less when it shrank the page to fit something too wide. */
+function printScale(pdf) {
+  for (let i = pdf.indexOf('stream'); i >= 0; i = pdf.indexOf('stream', i + 6)) {
+    if (pdf.subarray(i - 3, i).toString() === 'end') continue;
+    let from = i + 6;
+    while (pdf[from] === 13 || pdf[from] === 10) from += 1;
+    let drawn = '';
+    try { drawn = zlib.inflateSync(pdf.subarray(from, pdf.indexOf('endstream', from))).toString('latin1'); } catch { continue; } // fonts and pictures packed another way
+    const scale = /cm\s+q\s+([\d.]+) 0 0 [\d.]+ [\d.]+ [\d.]+ cm/.exec(drawn);
+    if (scale) return Math.round((Number(scale[1]) / (300 / 96)) * 100) / 100;
+  }
+  return 0;
+}
 
 function runNode(scriptRelPath, args = []) {
   const scriptPath = path.join(ROOT, scriptRelPath);
@@ -414,6 +429,20 @@ async function runTests() {
       0,
       `Bundled share HTML failed lint.mjs:\n${lintShare.stdout}\n${lintShare.stderr}`
     );
+    const picturesBrowser = await launchBrowser();
+    try {
+      for (const [javaScriptEnabled, seen] of [[false, 12], [true, 0]]) {
+        const page = await (await picturesBrowser.newContext({ javaScriptEnabled, viewport: { width: 390, height: 844 } })).newPage();
+        await page.goto(pathToFileURL(shareOut).href);
+        assert.equal(await page.locator('img[src^="data:image/jpeg"]:visible').count(), seen, 'where scripts are blocked the share file shows a picture of every page, and only there');
+        assert.equal(await page.locator('#viewport').isVisible(), javaScriptEnabled);
+      }
+    } finally {
+      await picturesBrowser.close();
+    }
+    const lightOut = path.join(tmpDir, 'light-share.html');
+    assert.equal(runNode('scripts/bundle-share.mjs', [DEMO_DECK, '--out', lightOut, '--pictures=false']).status, 0);
+    assert.ok(!fs.readFileSync(lightOut, 'utf8').includes('<noscript>') && fs.statSync(lightOut).size < fs.statSync(shareOut).size / 2, '--pictures=false leaves the pictures out');
     console.log('   ', bundleRes.stdout.trim());
 
     // 7) Run record-video.mjs on a quick 2-beat 4-second plan at 30fps, slow=2
@@ -1524,6 +1553,10 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'zh-Hant' }, beats: [${beats}] });
       const fresh = lintOf(file);
       assert.equal(fresh.errors.length, 0, `a fresh ${format} deck must lint without errors: ${JSON.stringify(fresh.errors)}`);
     }
+    const back = path.join(deepDir, 'back', 'deck.html');
+    assert.equal(runNode('scripts/new-deck.mjs', [back, '--format', 'deep', '--title', 'T', '--ids', 'cover,first,a-early,close,table']).status, 0);
+    assert.deepEqual([...fs.readFileSync(back, 'utf8').matchAll(/^page\("([^"]+)".*$/gm)].map((m) => [m[1], /appendix: true/.test(m[0])]), [['first', false], ['a-early', true], ['close', false], ['table', true]], 'what follows the close, or is called a-…, is an appendix page');
+    assert.equal(lintOf(back).errors.length, 0);
     assert.notEqual(runNode('scripts/new-deck.mjs', [path.join(deepDir, 'x.html'), '--format', 'read', '--engine', 'scenes']).status, 0, 'reports run on the cast engine only');
     assert.notEqual(runNode('scripts/new-deck.mjs', [path.join(deepDir, 'y.html'), '--format', 'slides']).status, 0, 'an unknown format must be refused');
 
@@ -1674,12 +1707,12 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
     }
 
     const first = figDeck('first', {
-      world: '<div data-cast="clock"></div><div data-cast="pin" class="pin"></div><div data-cast="pic"><svg width="200" height="200"><defs><linearGradient id="warm"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#ff0"/></linearGradient></defs><rect width="200" height="200" fill="url(#warm)"/></svg><canvas width="40" height="40"></canvas></div>',
+      world: '<div data-cast="clock"></div><div data-cast="pin" class="pin"></div><div data-cast="pic"><svg width="200" height="200"><defs><linearGradient id="warm"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#ff0"/></linearGradient></defs><rect width="200" height="200" fill="url(#warm)"/></svg><canvas width="40" height="40"></canvas></div><div data-cast="half"><svg class="cut" width="200" height="200"><defs><clipPath id="left"><rect width="100" height="200"/></clipPath></defs><rect width="200" height="200" fill="#00f" clip-path="url(#left)"/></svg></div>',
       setup: "window.calls = []; Beatdeck.figure('clock', (s) => { window.calls.push(s.t); return `<svg width=\"300\" height=\"100\"><rect width=\"${s.t * 10}\" height=\"50\"/></svg>`; }); const cx = document.querySelector('canvas').getContext('2d'); cx.fillStyle = 'rgb(0,128,0)'; cx.fillRect(0, 0, 40, 40);",
-      beats: `{ id: 'a', say: 'x', cast: { clock: { x: 960, y: 500, draw: { t: 10 }, from: { t: 0 }, over: 1 }, pic: { x: 400, y: 700 } }, text: [head('A clock that starts on the cover'), body('<span data-goto="c">to the third page</span>', 400)] },
+      beats: `{ id: 'a', say: 'x', cast: { clock: { x: 960, y: 500, draw: { t: 10 }, from: { t: 0 }, over: 1 }, pic: { x: 400, y: 700 }, half: { x: 800, y: 800 } }, text: [head('A clock that starts on the cover'), body('<span data-goto="c">to the third page</span>', 400)] },
   { id: 'b', say: 'x', cast: { pin: { x: 1500, y: 300 } }, text: [head('A pin far to the right')] },
   { id: 'c', say: 'x', text: [head('The page that closes the talk')] },
-  { id: 'd', appendix: true, say: '', text: [head('A table for later')] }`,
+  { id: 'd', appendix: true, say: '', text: [head('A table for later'), { k: 'foot', at: 'left:1690px;top:1018px;width:120px', html: '<div class="body">4</div>' }] }`,
     });
     const firstBrowser = await launchBrowser();
     try {
@@ -1700,19 +1733,51 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
       await page.keyboard.press('ArrowLeft');
       assert.equal(await page.evaluate(() => document.querySelector('#bd-progress').style.transform), 'scaleX(1)', 'the way to go ends at the close, not after the appendix');
       await page.emulateMedia({ media: 'print' });
-      const paper = await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); const c = document.querySelector('.bd-sheet canvas'); return { display: getComputedStyle(document.querySelector('#viewport')).display, seen: getComputedStyle(document.querySelector('#viewport')).visibility, pixel: [...c.getContext('2d').getImageData(20, 20, 1, 1).data] }; });
+      const paper = await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); const c = document.querySelector('.bd-sheet canvas'); return { display: getComputedStyle(document.querySelector('#viewport')).display, box: document.querySelector('#viewport').getBoundingClientRect().width, pixel: [...c.getContext('2d').getImageData(20, 20, 1, 1).data] }; });
       assert.notEqual(paper.display, 'none', 'gradients found by id need the original to stay in the document while printing');
-      assert.equal(paper.seen, 'hidden');
+      assert.equal(paper.box, 0, 'the original takes no room on paper');
       assert.deepEqual(paper.pixel, [0, 128, 0, 255], 'canvas pictures are printed too');
+      // The real thing: Chromium shrinks every sheet when something in the document is wider than the paper, here a page number that is just leaving.
+      await page.emulateMedia({ media: null });
+      await page.setViewportSize({ width: 1280, height: 720 });
+      assert.equal(printScale(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 1, 'printed sheets fill the paper');
+      // A shape cut with a clip path found by id: on paper as on the screen, the right half is gone.
+      await page.emulateMedia({ media: 'print' });
+      await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+      const box = await page.evaluate(() => { const r = document.querySelector('.bd-sheet .cut').getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }; });
+      const half = await page.evaluate(async (png) => { const im = new Image(); im.src = `data:image/png;base64,${png}`; await im.decode(); const c = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }); const x = c.getContext('2d'); x.drawImage(im, 0, 0); return [0.25, 0.75].map((q) => [...x.getImageData(Math.round(im.width * q), Math.round(im.height / 2), 1, 1).data].slice(0, 3)); }, (await page.screenshot({ clip: box, fullPage: true })).toString('base64'));
+      assert.deepEqual(half, [[0, 0, 255], [255, 255, 255]], 'a clip path found by id still clips, and does not clip everything away');
     } finally {
       await firstBrowser.close();
     }
 
-    const script = runNode('scripts/script-export.mjs', [figDeck('timed', { meta: ", targetMinutes: 1, spine: { promise: 'P', from: 'F', to: 'T', shape: 'question → answer', sections: [{ chapter: 'One', claim: 'It rained more.', why: 'starts there' }] }",
-      beats: `{ id: 'a', say: '${'word '.repeat(40).trim()}', text: [head('The cover of the talk')] }, { id: 'b', chapter: 'One', say: '${'word '.repeat(40).trim()}', text: [head('It rained more than before')] }, { id: 'c', appendix: true, say: '${'word '.repeat(400).trim()}', text: [head('Every month in one table')] }` })]);
+    const clock = figDeck('clock', {
+      world: '<div data-cast="wave"></div>',
+      setup: "window.calls = []; Beatdeck.figure('wave', (s) => { window.calls.push([s.t, s.end]); return `<svg width=\"900\" height=\"300\"><rect width=\"${s.t * 20}\" height=\"50\"/></svg>`; });",
+      beats: `{ id: 'a', say: 'x', cast: { wave: { x: 960, y: 600, draw: { t: 5, end: 5 } } }, text: [head('Five years into the record')] },
+  { id: 'b', say: 'x', cast: { wave: { x: 960, y: 600, draw: { t: 10, end: 10 }, from: { t: 5 }, over: 1 } }, text: [head('Ten years into the record')] }`,
+    });
+    const clockBrowser = await launchBrowser();
+    try {
+      const page = await (await clockBrowser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+      await page.goto(pathToFileURL(clock).href);
+      await page.waitForFunction(() => document.body.dataset.ready === '1' && window.calls.length > 0);
+      await page.evaluate(() => { window.calls.length = 0; });
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(() => window.calls.at(-1)?.[0] === 10);
+      const calls = await page.evaluate(() => window.calls);
+      assert.ok(calls[0][0] < 6 && calls.length > 5 && calls.every(([, end]) => end === 10), `in a run only the numbers in \`from\` run; the rest are set at once (${JSON.stringify(calls.slice(0, 4))})`);
+    } finally {
+      await clockBrowser.close();
+    }
+
+    const timed = (n) => runNode('scripts/script-export.mjs', [figDeck('timed', { meta: ", targetMinutes: 1, spine: { promise: 'P', from: 'F', to: 'T', shape: 'question → answer', sections: [{ chapter: 'One', claim: 'It rained more.', why: 'starts there' }] }",
+      beats: `{ id: 'a', say: '${'word '.repeat(n).trim()}', text: [head('The cover of the talk')] }, { id: 'b', chapter: 'One', say: '${'word '.repeat(n).trim()}', text: [head('It rained more than before')] }, { id: 'c', appendix: true, say: '${'word '.repeat(400).trim()}', text: [head('Every month in one table')] }` })]);
+    const script = timed(40);
     assert.equal(script.status, 0, script.stderr);
     assert.match(script.stdout, /Estimated Duration\*\*: 00:32/, 'an appendix page takes no time from the talk');
-    assert.doesNotMatch(script.stderr, /WARN \(length\)/);
+    assert.match(script.stderr, /WARN \(length\)/, 'half a minute of lines leaves too much of a one-minute slot empty');
+    assert.doesNotMatch(timed(60).stderr, /WARN \(length\)/, 'lines for four fifths of the slot leave room for questions and pauses');
 
     const spoken = (say) => Number(/Estimated Duration\*\*: 00:(\d+\.\d)/.exec(runNode('scripts/script-export.mjs', [figDeck('spoken', { beats: `{ id: 'a', say: '${say}', text: [head('The year in question')] }` })]).stdout)[1]);
     assert.ok(spoken('從一九五一年到二零二五年的夏天') === spoken('從1951年到2025年的夏天'), 'digits in Chinese speech take the time they take to say');
@@ -1922,6 +1987,18 @@ figure('clock', (n) => { window.times.push(n.t); return \`<svg width="1000" heig
     assert.ok(opSaw(opBad.errors, 'runtime', /wrong.*at b=2/), 'a control for an unknown value is an error');
     assert.ok(opSaw(opBad.warnings, 'dead-control', /dead/) && opSaw(opBad.warnings, 'dead-control', /none/), 'a control that changes nothing must be reported');
     assert.equal(opBad.warnings.filter((w) => w.type === 'control-size').length, 1, 'a control too small for a finger is reported once');
+    // Years without a comma; big digits close above a small label, and a number of the deck's own just above a slider, are not collisions.
+    const near = (gap) => opDeck(`near${gap}`, { beats: `{ id: 'cover', say: 'x', text: [head('h0', 'A deck with a slider over years')] },
+{ id: 'born', say: 'x', values: { born: 2005, price: 1500 }, text: [head('h1', (v) => \`Born in \${v.born}, paying \${v.price}\`),
+  { k: 'big', at: 'left:110px;top:300px;width:600px', html: '<div style="font:700 140px serif">2005</div>' }, { k: 'small', at: 'left:110px;top:${300 + gap}px;width:600px', html: '<div style="font:30px sans-serif">people born that year</div>' },
+  { k: 'own', at: 'left:900px;top:560px;width:300px', html: '<div style="font:700 60px sans-serif" data-out="born" data-plain="1"></div>' },
+  { k: 's', at: 'left:110px;top:560px;width:1100px', html: slider({ name: 'born', label: 'Born', min: 1952, max: 2008 }) },
+  { k: 't', at: 'left:110px;top:800px;width:1100px', html: slider({ name: 'price', label: 'Price', min: 0, max: 5000, step: 100 }) }] }` });
+    const nearFile = near(136);
+    const readings = await (async () => { const b = await launchBrowser(); try { const page = await b.newPage(); await page.goto(`${pathToFileURL(nearFile).href}?still&p=2`); await page.waitForFunction(() => document.body.dataset.ready === '1'); return await page.evaluate(() => [...document.querySelectorAll('output')].map((o) => o.textContent)); } finally { await b.close(); } })();
+    assert.deepEqual(readings, ['2005', '1,500'], 'a year has no thousands separator, other numbers keep it');
+    assert.deepEqual(opLint(nearFile).warnings.filter((w) => w.type === 'text-collision'), [], 'line boxes that cross in their empty space are no collision');
+    assert.ok(opLint(near(70)).warnings.some((w) => w.type === 'text-collision'), 'letters that touch still are');
     const opStill = opDeck('still', { extra: ", format: 'deep'", beats: `{ id: 'a', say: 'x', text: [head('h', 'A deep deck with nothing to operate')] }, { id: 'b', say: 'x', text: [head('i', 'A second page that is just as still')] }` });
     assert.ok(opLint(opStill).notes.some((n) => n.type === 'nothing-to-operate') && !opFine.notes.some((n) => n.type === 'nothing-to-operate'));
     const opShots = path.join(opDir, 'shots');

@@ -361,6 +361,18 @@ async function inspectActiveBeat(page, format) {
         textBoxes.push({ node: t2, el: p, l: r.left, t: r.top, r: r.right, b: r.bottom, h: r.height });
       }
     }
+    // A line box is much taller than its letters (1.45 em in Noto Serif TC), so a near miss is settled by the letters themselves.
+    const pen = document.createElement('canvas').getContext('2d');
+    const inkOf = (q) => {
+      if (q.ink) return q.ink;
+      const cs = getComputedStyle(q.el);
+      pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const m = pen.measureText(q.node.nodeValue.trim());
+      const k = q.h / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent || q.h);
+      const line = q.t + m.fontBoundingBoxAscent * k;
+      q.ink = [line - m.actualBoundingBoxAscent * k, line + m.actualBoundingBoxDescent * k];
+      return q.ink;
+    };
     const reported = new Set();
     for (let i = 0; i < textBoxes.length && warnings.length < 40; i += 1) {
       const a = textBoxes[i];
@@ -370,6 +382,7 @@ async function inspectActiveBeat(page, format) {
         const ox = Math.min(a.r, b.r) - Math.max(a.l, b.l);
         const oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
         if (ox <= 2 * scale || oy <= Math.min(a.h, b.h) * 0.35) continue;
+        if (Math.min(inkOf(a)[1], inkOf(b)[1]) - Math.max(inkOf(a)[0], inkOf(b)[0]) <= 2 * scale) continue;
         const key = `${describeEl(a.el)}|${describeEl(b.el)}`;
         if (reported.has(key)) continue;
         reported.add(key);
@@ -389,9 +402,11 @@ async function inspectActiveBeat(page, format) {
     const nameless = controls.find((el) => /^(INPUT|SELECT)$/.test(el.tagName) && !el.getAttribute('aria-label') && !el.closest('label'));
     if (nameless) warnings.push({ type: 'control-label', message: `${describeEl(nameless)} has no label; say in words what it changes` });
     for (const el of controls) {
-      const box = (el.closest('.bd-slider') || el).getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const spare = el.type === 'range' ? Math.max(0, (r.height - 56 * scale) / 2) : 0; // what shows of a slider is its thumb; the rest of its height is for fingers
+      const box = { left: r.left, right: r.right, top: r.top + spare, bottom: r.bottom - spare };
       const under = textBoxes.find((q) => !el.contains(q.el) && !(el.closest('.bd-slider,.bd-choices,label') || el).contains(q.el) && !q.el.closest('[data-set],[data-run]')
-        && Math.min(q.r, box.right) - Math.max(q.l, box.left) > 4 * scale && Math.min(q.b, box.bottom) - Math.max(q.t, box.top) > q.h * 0.35);
+        && Math.min(q.r, box.right) - Math.max(q.l, box.left) > 4 * scale && Math.min(inkOf(q)[1], box.bottom) - Math.max(inkOf(q)[0], box.top) > 4 * scale);
       if (under && !allows(el, 'text-collision') && el instanceof HTMLElement) { warnings.push({ type: 'text-collision', message: `Text runs under a control: ${describeEl(under.el)} ↔ ${describeEl(el)}` }); break; }
     }
 

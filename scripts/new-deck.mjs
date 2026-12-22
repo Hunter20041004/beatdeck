@@ -98,6 +98,9 @@ function main() {
       })
       .join('\n');
     // Deep decks and reports: evidence pages with a finding, an exhibit and a source line (references/deep-decks.md).
+    // What comes after `close`, or is called a-something, is an appendix page: outside the count, no chapter, nothing to say.
+    const close = ids.indexOf('close');
+    const isAppendix = (id, i) => /^(a-|appendix)/.test(id) || (close > 0 && i > close);
     const evidencePages = ids
       .map((id, i) => (i === 0
         ? `beats.push({ id: ${jsString(id)}, ground: 'field', say: ${format === 'read' ? '""' : '"TODO: who is speaking and what this answers, in one line."'}, text: [
@@ -105,7 +108,7 @@ function main() {
   { k: 'title', at: at(110, 150, 1500), html: \`<div class="title">\${lines([${jsString(escapeHtml(title))}])}</div>\` },
   { k: 'line', at: at(110, 480, 1300), html: '<div class="body">TODO: the question this answers, from what data, for whom</div>' }] });`
         : id === 'contents' ? `page('contents', '', { head: ["TODO: what this report covers"] });`
-          : `page(${jsString(id)}, "TODO chapter", {${format === 'read' ? '' : ' say: "TODO: what the speaker adds to this page.",'}
+          : `page(${jsString(id)}, ${isAppendix(id, i) ? '"TODO label: Appendix", { appendix: true,' : `"TODO chapter", {${format === 'read' ? '' : ' say: "TODO: what the speaker adds to this page.",'}`}
   head: ["TODO: the finding, in one sentence with its number"], sub: 'TODO: what the exhibit shows (measure, unit, period)', src: 'TODO: source, period, n',
   text: [/* the exhibit, its notes, and what follows from it */] });`))
       .join('\n');
