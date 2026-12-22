@@ -1195,7 +1195,7 @@ async function runTests() {
         page.evaluate(() =>
           Array.from(document.querySelectorAll('.cast')).map((el) => [
             el.dataset.cast || el.dataset.member,
-            ['--x', '--y', '--s', '--o'].map((v) => el.style.getPropertyValue(v)).join(','),
+            ['--bd-x', '--bd-y', '--bd-s', '--bd-o'].map((v) => el.style.getPropertyValue(v)).join(','),
             el.style.width,
             el.className,
           ].join('|'))
@@ -1296,8 +1296,8 @@ Beatdeck.stage({ beats: [
         return {
           width: a.style.width,
           ownClassKept: a.classList.contains('mine'),
-          g0: document.querySelector('[data-member="g.0"]').style.getPropertyValue('--o'),
-          g1: document.querySelector('[data-member="g.1"]').style.getPropertyValue('--o'),
+          g0: document.querySelector('[data-member="g.0"]').style.getPropertyValue('--bd-o'),
+          g1: document.querySelector('[data-member="g.1"]').style.getPropertyValue('--bd-o'),
           dupNodes: document.querySelectorAll('#bd-text [data-k="dup"]').length,
           dupText: document.querySelector('#bd-text [data-k="dup"]').textContent,
         };
@@ -1346,7 +1346,7 @@ Beatdeck.stage({ beats: [
 <script>
 const N = (n, label) => ({ k: 'n', at: 'left:100px;top:100px', html: '<div><b>' + label + '</b>' + Beatdeck.count(n) + '</div>' });
 Beatdeck.stage({ beats: [
-  { say: '0', cast: { hero: { x: 400, vars: { '--beam': '100px', '--o': '0.2' } }, prop: { x: 600 } }, groups: { kit: () => ({ x: 800 }) }, text: [N(10, 'A')] },
+  { say: '0', cast: { hero: { x: 400, vars: { '--beam': '100px', '--bd-o': '0.2' } }, prop: { x: 600 } }, groups: { kit: () => ({ x: 800 }) }, text: [N(10, 'A')] },
   { say: '1', text: [N(20, 'A')] },
   { say: '2', cast: { hero: { x: 500, vars: { '--beam': null } } }, groups: { kit: (i) => (i === 0 ? null : undefined) }, text: [N(20, 'B')] },
 ] });
@@ -1361,7 +1361,7 @@ Beatdeck.stage({ beats: [
       await stay.waitForTimeout(450);
       const mid = await stay.evaluate(() => {
         const el = document.querySelector('#bd-text [data-k="n"]');
-        const o = (sel) => document.querySelector(sel).style.getPropertyValue('--o');
+        const o = (sel) => document.querySelector(sel).style.getPropertyValue('--bd-o');
         return {
           cls: el.className,
           value: Number(el.querySelector('[data-count]').textContent),
@@ -1373,8 +1373,8 @@ Beatdeck.stage({ beats: [
       });
       assert.ok(/bd-stay/.test(mid.cls) && !/bd-swap/.test(mid.cls), `number-only change must not swap/fade the block (class: ${mid.cls})`);
       assert.ok(mid.value > 10 && mid.value < 20, `number must roll on from 10 toward 20 (saw ${mid.value} mid-roll)`);
-      assert.equal(mid.heroO, '1', 'a data-stay actor must hold its state when a beat does not mention it (and vars must not override --o)');
-      assert.ok(stayErrors.some((t) => /vars cannot set the engine's own "--o"/.test(t)), 'reserved vars must be reported');
+      assert.equal(mid.heroO, '1', 'a data-stay actor must hold its state when a beat does not mention it (and vars must not override --bd-o)');
+      assert.ok(stayErrors.some((t) => /vars cannot set the engine's own "--bd-o"/.test(t)), 'reserved vars must be reported');
       assert.equal(mid.heroBeam, '100px', 'vars must carry over to the next beat');
       assert.equal(mid.propO, '0', 'an actor without data-stay must exit when not mentioned');
       assert.equal(mid.kitO, '1', 'members of a data-stay group must hold their state');
@@ -1382,8 +1382,8 @@ Beatdeck.stage({ beats: [
         window.__beatdeck.goTo(2);
         return {
           beam: document.querySelector('[data-cast="hero"]').style.getPropertyValue('--beam'),
-          kit0: document.querySelector('[data-member="kit.0"]').style.getPropertyValue('--o'),
-          kit1: document.querySelector('[data-member="kit.1"]').style.getPropertyValue('--o'),
+          kit0: document.querySelector('[data-member="kit.0"]').style.getPropertyValue('--bd-o'),
+          kit1: document.querySelector('[data-member="kit.1"]').style.getPropertyValue('--bd-o'),
           swapped: document.querySelector('#bd-text [data-k="n"]').className,
         };
       });
@@ -1594,6 +1594,119 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en', format: '${format}', lintAllow:
       await deepBrowser.close();
     }
     console.log('   Deep deck checks passed.');
+
+    // 22) Figures drawn from numbers, grounds, appendix pages, print and swipe, and errors that only show while playing.
+    console.log('22) Checking number-driven figures, grounds, appendix, print, swipe and live errors...');
+    const figDir = path.join(tmpDir, 'figure');
+    fs.mkdirSync(figDir, { recursive: true });
+    for (const f of ['beatdeck-stage.js', 'beatdeck-figures.js']) fs.copyFileSync(path.join(ROOT, 'runtime', f), path.join(figDir, f));
+    const figDeck = (name, { css = '', world = '', setup = '', meta: extra = '', beats }) => {
+      const file = path.join(figDir, `${name}.html`);
+      fs.writeFileSync(file, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title><style>.head{font-size:60px;line-height:1.2;font-weight:700}.body{font-size:34px;line-height:1.5}
+:root{--s:#c33}.pin{width:60px;height:60px;background:var(--s)}[data-ground=paper]{--bd-paper:#fff;--ink:#111}[data-ground=field]{--bd-paper:#123;--ink:#fff}.bd-tx{color:var(--ink)}${css}</style></head><body>
+<div id="viewport"><div id="stage"><div id="world">${world}</div></div></div>
+<script src="beatdeck-stage.js"></script><script src="beatdeck-figures.js"></script><script>
+const head = (t) => ({ k: 'h' + t, at: 'left:110px;top:70px;width:1700px', html: \`<div class="head">\${t}</div>\` });
+const body = (t, top = 300) => ({ k: 'b' + top, at: \`left:110px;top:\${top}px;width:1500px\`, html: \`<div class="body">\${t}</div>\` });
+${setup}
+Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
+</script></body></html>`, 'utf8');
+      return file;
+    };
+    const tank = figDeck('tank', {
+      world: '<div data-cast="tank"></div><div data-cast="pin" class="pin"></div><div data-cast="late" class="pin" data-x="100" data-y="1000"></div>',
+      setup: "window.calls = []; Beatdeck.figure('tank', (s) => { window.calls.push(s); return `<svg width=\"900\" height=\"300\"><circle cx=\"${100 + s.t * 20}\" cy=\"150\" r=\"${s.r}\"/></svg>`; });",
+      beats: `{ id: 'a', say: 'x', cast: { tank: { x: 960, y: 600, draw: { t: 0, r: 10 } }, pin: { x: 300, y: 300 } }, text: [head('An empty tank before the tap opens')] },
+  { id: 'b', say: 'x', ground: 'field', cast: { tank: { x: 960, y: 600, draw: { t: 20 }, over: 2 } }, text: [head('Twenty minutes at an even pace')] },
+  { id: 'c', say: 'x', cast: { tank: { x: 960, y: 600, draw: { r: 40 } }, pin: { x: 1500, y: 300 }, late: { x: 1700, y: 900 } }, text: [head('A wider pipe from here on')] },
+  { id: 'd', appendix: true, say: '', text: [head('The whole table, for when somebody asks')] }`,
+    });
+    const figBrowser = await launchBrowser();
+    try {
+      const context = await figBrowser.newContext({ viewport: { width: 1920, height: 1080 } });
+      const page = await context.newPage();
+      const complaints = [];
+      page.on('console', (m) => { if (m.type() === 'error') complaints.push(m.text()); });
+      page.on('pageerror', (e) => complaints.push(e.message));
+      await page.goto(pathToFileURL(tank).href);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      const last = () => page.evaluate(() => window.calls[window.calls.length - 1]);
+      const at = (id) => page.evaluate((k) => { const r = document.querySelector(`[data-cast=${k}]`).getBoundingClientRect(); return Math.round(r.x + r.width / 2); }, id);
+      assert.deepEqual(await last(), { t: 0, r: 10 });
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.pin')).backgroundColor), 'rgb(204, 51, 51)', "a deck's own --s must not collide with the engine");
+      await page.keyboard.press('ArrowRight');
+      assert.deepEqual(await page.evaluate(() => [document.querySelector('#stage').dataset.ground, document.querySelector('#bd-text-out').dataset.ground]), ['field', 'paper'], 'leaving text keeps the ground it was set on');
+      await page.waitForTimeout(1000);
+      const mid = await last();
+      assert.ok(mid.t > 6 && mid.t < 14 && mid.r === 10, `half way through a 2 s run the clock stands near the middle (${JSON.stringify(mid)})`);
+      await page.waitForFunction(() => window.calls[window.calls.length - 1].t === 20);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(80);
+      assert.equal(await at('pin'), 1500, 'an actor that comes back appears where it belongs');
+      assert.ok((await at('late')) < 1690, 'an actor with a start of its own travels in from it');
+      await page.waitForFunction(() => window.calls[window.calls.length - 1].r === 40);
+      const before = await page.evaluate(() => window.calls.length);
+      await page.keyboard.press('ArrowLeft');
+      await page.waitForFunction(() => window.calls[window.calls.length - 1].r === 10);
+      assert.ok(await page.evaluate((n) => window.calls.slice(n).every((s) => s.t === 20), before), 'going back must not run the clock again');
+      assert.deepEqual(await page.evaluate(() => window.__beatdeck.list().map((b) => [b.runs, b.appendix])), [[0, false], [2, false], [0, false], [0, true]]);
+      await page.goto(`${pathToFileURL(tank).href}?still&p=2`);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      assert.deepEqual(await last(), { t: 20, r: 10 }, '?still lands on the end state');
+
+      await page.goto(`${pathToFileURL(tank).href}?p=2`);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      const sheets = await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); return { n: document.querySelectorAll('.bd-sheet').length, heads: [...document.querySelectorAll('.bd-sheet .head')].map((h) => h.textContent), at: window.__beatdeck.current(), r: document.querySelectorAll('.bd-sheet')[2].querySelector('circle').getAttribute('r') }; });
+      assert.equal(sheets.n, 4, 'one sheet of paper per page');
+      assert.equal(sheets.heads[2], 'A wider pipe from here on');
+      assert.equal(sheets.r, '40', 'figures print in their settled state');
+      assert.equal(sheets.at, 1, 'printing leaves the reader on the same page');
+      const swipe = (dx) => page.evaluate((d) => {
+        const t = (x) => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
+        document.body.dispatchEvent(new TouchEvent('touchstart', { touches: [t(400)], changedTouches: [t(400)], bubbles: true }));
+        document.body.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(400 + d)], bubbles: true }));
+        return window.__beatdeck.current();
+      }, dx);
+      assert.deepEqual([await swipe(-150), await swipe(150), await swipe(-20)], [2, 1, 1], 'a swipe turns the page, a small move does not');
+      assert.deepEqual(complaints, [], 'no console errors');
+    } finally {
+      await figBrowser.close();
+    }
+
+    const script = runNode('scripts/script-export.mjs', [figDeck('timed', { meta: ", targetMinutes: 1, spine: { promise: 'P', from: 'F', to: 'T', shape: 'question → answer', sections: [{ chapter: 'One', claim: 'It rained more.', why: 'starts there' }] }",
+      beats: `{ id: 'a', say: '${'word '.repeat(40).trim()}', text: [head('The cover of the talk')] }, { id: 'b', chapter: 'One', say: '${'word '.repeat(40).trim()}', text: [head('It rained more than before')] }, { id: 'c', appendix: true, say: '${'word '.repeat(400).trim()}', text: [head('Every month in one table')] }` })]);
+    assert.equal(script.status, 0, script.stderr);
+    assert.match(script.stdout, /Estimated Duration\*\*: 00:32/, 'an appendix page takes no time from the talk');
+    assert.doesNotMatch(script.stderr, /WARN \(length\)/);
+
+    const spoken = (say) => Number(/Estimated Duration\*\*: 00:(\d+\.\d)/.exec(runNode('scripts/script-export.mjs', [figDeck('spoken', { beats: `{ id: 'a', say: '${say}', text: [head('The year in question')] }` })]).stdout)[1]);
+    assert.ok(spoken('從一九五一年到二零二五年的夏天') === spoken('從1951年到2025年的夏天'), 'digits in Chinese speech take the time they take to say');
+    const broken = figDeck('broken', { beats: "{ id: 'a', say: 'x', text: [head('A first page that is fine')] }, { id: 'b', say: 'x', enter: ({ at }) => at(200, () => { nothingHere.go(); }, { liveOnly: true }), text: [head('A second page that breaks while it plays')] }" });
+    const live = JSON.parse(runNode('scripts/lint.mjs', [broken, '--json']).stdout);
+    assert.ok(live.errors.some((e) => e.type === 'runtime' && /nothingHere/.test(e.message)), `an error that only shows while playing must fail lint (${JSON.stringify(live.errors)})`);
+
+    const small = (size, appendix = '') => figDeck(`small-${size}${appendix ? '-a' : ''}`, { css: `.body{font-size:${size}px}`, meta: ", format: 'deep', lintAllow: ['layout-repeat']",
+      beats: ['a', 'b', 'c', 'd'].map((id, i) => `{ id: '${id}', say: 'x'${i ? appendix : ''}, text: [head('Rain fell on more days in the ${i + 5}0s'), body('It rained on most days of the week in every one of the towns by the sea, and on few of them further inland, year after year.', ${300 + i * 20})] }`).join(',') });
+    assert.ok(typesOf(small(26)).includes('small-text'), 'pages made mostly of 26px text cannot be read from the back row');
+    assert.ok(!typesOf(small(34)).includes('small-text'));
+    assert.ok(!typesOf(small(26, ', appendix: true')).includes('small-text'), 'an appendix may be small');
+    const table = figDeck('table', { css: 'td{font-size:32px}', meta: ", format: 'deep'", beats: `{ id: 'a', say: 'x', text: [head('Every measure of the year in one table'), { k: 't', at: 'left:110px;top:260px;width:1700px', html: '<table>${'<tr><td>rain days</td><td>12 of 30</td><td>better than last year</td><td>north and south alike</td></tr>'.repeat(14)}</table>' }] }` });
+    assert.ok(!typesOf(table).includes('text-density'), 'a table is an exhibit in a deep deck');
+    const lead = lintOf(figDeck('lead', { css: '.lead{display:block;font-weight:700}', beats: "{ id: 'a', say: 'x', text: [head('A note with a lead-in of its own'), body('<span class=\"lead\">What follows</span>first line of the note<br>second line of the note')] }" }));
+    assert.ok(!lead.errors.some((e) => e.type === 'line-wrap'), 'a block lead-in is not one of the lines a <br> counts');
+    for (const [t, flagged] of [['用算法排行程', true], ['換 8 種算法都一樣', false], ['算法同第 12 頁', false], ['提升產品質量', true], ['提升質量', true], ['質量守恆', false]]) {
+      assert.equal(checkText(t, { lang: 'zh-Hant' }).some((w) => w.type === 'zh-term'), flagged, `${t} ${flagged ? 'must' : 'must not'} be flagged`);
+    }
+    const anyTtf = ['/usr/share/fonts/truetype', '/usr/share/fonts', '/Library/Fonts'].filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d, { recursive: true }).map((f) => path.join(d, String(f)))).find((f) => /\.ttf$/i.test(f));
+    if (anyTtf) {
+      const cache = path.join(figDir, 'beatdeck-fonts', 'fixture-face');
+      fs.mkdirSync(cache, { recursive: true });
+      fs.copyFileSync(anyTtf, path.join(cache, 'FixtureFace_600SemiBold.ttf'));
+      const named = spawnSync(process.execPath, [path.join(ROOT, 'scripts/fonts.mjs'), tank, '--font', 'Fixture Face:600'], { encoding: 'utf8', env: { ...process.env, TMPDIR: figDir } });
+      assert.equal(named.status, 0, named.stderr);
+      assert.match(fs.readFileSync(path.join(figDir, 'fonts', 'fonts.css'), 'utf8'), /font-family:'Fixture Face'.*font-weight:600/, 'a family name alone must be enough');
+    }
+    console.log('   Figure, ground, appendix, print and live-error checks passed.');
 
     console.log('ALL E2E TESTS PASSED');
   } finally {

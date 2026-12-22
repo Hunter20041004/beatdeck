@@ -43,11 +43,11 @@ Lint keeps warning (`skeleton`) until every placeholder scene is replaced, so a 
 ## 0b. Embedded Fonts (`scripts/fonts.mjs`)
 
 ```bash
-node <skill-dir>/scripts/fonts.mjs <deck.html> --font "Noto Sans TC:400 900=/path/NotoSansTC[wght].ttf" \
-     [--font "Outfit:600=/path/Outfit-SemiBold.ttf"] [--out <deck-dir>/fonts] [--extra "chars"] [--link=false]
+node <skill-dir>/scripts/fonts.mjs <deck.html> --font "Noto Serif TC:900" --font "Barlow:600" \
+     [--font "House Sans:400 900=/path/HouseSans[wght].ttf"] [--out <deck-dir>/fonts] [--extra "chars"] [--link=false]
 ```
 
-A deck that names fonts it does not ship renders in whatever the machine has: the headless Chromium behind lint and snapshots, the presenter's laptop and a viewer's phone can each pick a different face, with different widths and line breaks. `fonts.mjs` collects every character the deck can show (stage markup and the `BEATS` strings, plus printable ASCII and common CJK punctuation), subsets each `--font` source to them with HarfBuzz, writes `<Family>-<weight>.woff2` and a `fonts.css` of `@font-face` rules, and links `fonts.css` from the deck's `<head>` unless `--link=false`. A CJK face usually lands at 60–150 KB. `--font` takes `Family:weight=path`, where weight is one value (`400`) or a variable range (`400 900`); sources are `.ttf`, `.otf`, `.woff` or `.woff2` (extract one face from a `.ttc` first). Re-run it after editing copy; `bundle-share.mjs` inlines the result.
+A deck that names fonts it does not ship renders in whatever the machine has: the headless Chromium behind lint and snapshots, the presenter's laptop and a viewer's phone can each pick a different face, with different widths and line breaks. `fonts.mjs` collects every character the deck can show (stage markup and the `BEATS` strings, plus printable ASCII and common CJK punctuation), subsets each `--font` source to them with HarfBuzz, writes `<Family>-<weight>.woff2` and a `fonts.css` of `@font-face` rules, and links `fonts.css` from the deck's `<head>` unless `--link=false`. A CJK face usually lands at 60–150 KB. `--font "Family:weight"` takes any Google Fonts family by name, from its npm package (`@expo-google-fonts/<family>`, open licences; the download is kept in the temp folder). `--font "Family:weight=path"` takes a file: weight is one value (`400`) or a variable range (`400 900`), sources are `.ttf`, `.otf`, `.woff` or `.woff2` (extract one face from a `.ttc` first). Re-run it after editing copy; `bundle-share.mjs` inlines the result.
 
 Lint reports what is left as a `font-fallback` **note**: characters no named family provides on this machine, and named families that render only because they are installed locally. Notes print as `NOTE` and appear under `notes` in `--json`; they never fail lint, because the answer depends on the machine, so read them on the machine you will present from.
 
@@ -82,7 +82,8 @@ Craft **warnings** (printed as `WARN`, fatal only with `--strict`):
 | `ai-gradient` / `gradient-text` | A CSS gradient with ≥ 2 saturated stops in the blue–violet–pink range (hue spread ≥ 25°), or gradient-filled text. |
 | `small-capture` | A raster `<img>` ≥ 600px wide shown below 40% of its pixel size. With `data-capture-dpr="N"` (the capture's deviceScaleFactor) it checks the UI's CSS scale exactly instead: below 110%, a 16px label lands under ~18px on stage. Crop tighter or enlarge. |
 | `glassmorphism` | ≥ 2 `backdrop-filter: blur()` panels on one beat. |
-| `text-density` | > 80 word-equivalents on stage, 150 with `META.format: "deep"`, 260 with `"read"` (Latin words + CJK chars ÷ 2; ignores SVG art, `aria-hidden="true"` decoration such as a deck-wide axis or spine, and text under 14px). |
+| `small-text` | On a deck with `META.format: "deep"`, more than a third of the pages carry most of their text under 30px. Appendix pages, the source line and the page number do not count. |
+| `text-density` | > 80 word-equivalents on stage, 150 with `META.format: "deep"`, 260 with `"read"` (Latin words + CJK chars ÷ 2; ignores SVG art, tables in a deep or read deck, `aria-hidden="true"` decoration such as a deck-wide axis or spine, and text under 14px). |
 | `bullet-stack` | ≥ 6 visible `<li>` on one beat. |
 | `label-headline` | The largest text on the beat is a topic label (Agenda, Overview, Thank you, Q&A, 議程, 謝謝聆聽…). |
 | `ai-phrase` | Stock LLM phrasing in stage text or `say` (English and Chinese lists in `scripts/lib/copy-rules.mjs`). |
@@ -165,7 +166,7 @@ node <skill-dir>/scripts/bundle-share.mjs <deck.html> [--out deck-share.html]
 
 Default `--out` when omitted: `<deckDir>/<name>-share.html` alongside the source deck.
 
-Produces a single portable HTML file that works offline or via email/file-share:
+Produces a single portable HTML file that works offline or via email/file-share. This is what the user gets by default (SKILL.md step 9): on a phone it pages with a swipe, and the browser's own Print puts every page on a sheet of A4.
 
 - Bundles only files inside the deck's own folder. A reference that resolves outside it (`../`, an absolute path, a symlink pointing out) stops the run with `BUNDLE FAIL: Refusing to bundle …` and writes nothing, because a share file is made to be passed on and must not carry other files from this machine. The headless tools (lint, snapshots, PDF, video) block the same references and print `BLOCKED local file outside the deck folder`. For a deck you wrote that keeps assets in a parent folder, move them next to the deck or run with `BEATDECK_ALLOW_OUTSIDE_FILES=1`.
 

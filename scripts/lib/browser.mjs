@@ -296,8 +296,12 @@ export function estimateBeatSeconds(beat, rate = 3.6) {
   const say = typeof beat?.say === 'string' ? beat.say.trim() : '';
   if (!say) return 1.5;
 
-  const cjkChars = (say.match(/[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff]/g) || []).length;
-  const withoutCjk = say.replace(/[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff]/g, ' ');
+  let cjkChars = (say.match(/[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff]/g) || []).length;
+  let withoutCjk = say.replace(/[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff]/g, ' ');
+  if (cjkChars) { // a number inside Chinese or Japanese is read out digit by digit or nearly so: 1951 is four syllables
+    cjkChars += (withoutCjk.match(/\d/g) || []).length;
+    withoutCjk = withoutCjk.replace(/\d+(?:[.,]\d+)*/g, ' ');
+  }
   const latinWords = (withoutCjk.match(/[A-Za-z0-9]+(?:[._'-][A-Za-z0-9]+)*/g) || []).length;
   const effectiveRate = Number.isFinite(rate) && rate > 0 ? rate : 3.6;
   const raw = cjkChars / effectiveRate + latinWords / 2.5;

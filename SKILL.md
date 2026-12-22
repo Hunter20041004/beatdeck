@@ -17,7 +17,7 @@ A deck is a short directed film on one `1920×1080` stage. Every deck invents it
 2. **Every page is worth stopping on.** Someone who opens the deck alone, with no speaker, learns one thing from each page and can follow the whole.
    - The headline says the point in a plain sentence and the picture is its evidence. A big number over a small label is not a point yet: say what it means. When the talk promises three things, each headline says which one it is.
    - What only makes sense side by side shares a page: before and after, what was asked and what came back, part and whole, this option and that one.
-   - No page only sets up the next. A blank to be filled in later, a question without its answer and a "coming soon" belong on the page that completes them. Spread a point over several clicks only when watching it happen is the point, as when a count drains away, and give every click its own finding.
+   - No page only sets up the next. A blank to be filled in later, a question without its answer and a "coming soon" belong on the page that completes them (a lecture may stop on a task for the students). Spread a point over several clicks only when watching it happen is the point, as when a count drains away, and give every click its own finding.
    - Beat 1 is a cover on the deck's own stage: the title, and one line on what this is. The first scene, a concrete person or friction, comes right after it. If the talk asks for something, the last headline is the request itself.
    - Write for the audience, never for the makers. Leave out internal process: revision or iteration counts (「調整了幾次」「第二版」), review rounds, which agents or tools built it, bug-fix tallies, resubmission notes (「補交」), commit hashes, file paths, ticket IDs, and internal jargon.
    - Show the result in the audience's terms. Facts only the speaker needs go in the beat's `note`.
@@ -92,14 +92,14 @@ Follow this order; each step gates the next.
    - Fill `BEATS` with speakable `say` lines, using `pdfSkip: true` on intermediate micro-steps.
    - Give beats a `transition` where the story turns, continues, or goes deeper, and write each beat's choreography in `CHOREO[id]` with the helpers in craft-and-direction §5 (`rise`, `unveil`, `focus` for the quiet default). `examples/motion-gallery/deck.html` shows each one.
    - Lock intended line breaks with `<br>` / `data-expected-lines="K"`.
-   - Embed the deck's fonts with `fonts.mjs` (it subsets each face to the characters the deck uses and links `fonts/fonts.css`). Without it, lint, snapshots and every viewer render whatever font that machine happens to have; lint reports this as a `font-fallback` note. Re-run it after editing copy.
+   - Choose typefaces that sound like the subject and embed them: `fonts.mjs <deck.html> --font "Noto Serif TC:900" --font "Barlow:600"` fetches any Google Fonts family by name, cuts it to the characters the deck uses and links `fonts/fonts.css`. Without it, lint, snapshots and every viewer render whatever font that machine happens to have; lint reports this as a `font-fallback` note. Re-run it after editing copy.
    - **Headlines state the finding,** in one plain sentence of up to two lines: 「中午改成先點餐，排隊時間少了一半」, not 「排隊 6 分鐘」. The point is never only in `say`; the narration adds the story and the nuance. Avoid topic labels, metaphor equations, and the clipped two-beat slogan rhythm.
    - Every number needs a source; mark anything missing as `[missing: …]` and ask the user instead of inventing it, with the candidates you found and their sources. Set `META.lang` (e.g. `zh-Hant`) so the language-specific checks run.
 7. **Lint until clean.** Run `lint.mjs <deck.html> --strict`; use `--json` when parsing the output. Errors cover overflow, unexpected wraps, broken images, runtime errors, and contract violations. Craft warnings cover:
    - **Structure:** a missing or incomplete `META.spine`, a section joined by "and also", and beats whose chapters stray from the spine, skip a section or come back to one (`spine`).
    - **Headlines:** pages that show a number or a label but no sentence saying what it means (`no-claim`), headline left edges that drift a few pixels between beats (`edge-drift`), and a protagonist or matched element that jumps between beats (`anchor-jump`).
    - **Layout:** the card shell, nested cards, text collisions, one composition held for more than three beats, or eight in a deep deck (`layout-repeat`), screenshots shrunk too small to read, and leftover skeleton scenes.
-   - **AI-tell visuals:** AI gradients, gradient text, frosted glass, text density, bullet stacks, and label headlines.
+   - **AI-tell visuals:** AI gradients, gradient text, frosted glass, text density, bullet stacks, and label headlines; in a deep deck, pages made mostly of small print (`small-text`).
    - **Motion:** too many accents, competing effects, bounce or long travel (`motion-*`), fades, showy stock changes and designed changes that miss their relation (`transition-*`, scene decks only), something drawn across a phone's or page's frame mid-motion (`frame-crossing`), a protagonist the spine names that nothing marks, or a marked one that never shows (`protagonist`), and a long deck with no signature moment (`motion-no-signature`).
    - **AI-tell wording,** checked on stage *and* in `say`: stock phrases, contrast frames, metaphor equations (「X 是一場 Y」), slogan-cadence headlines (「短句，短句。」), em dashes, exclamation marks, placeholders, internal process details, narration that repeats the slide, and 簡體字, 大陸用語 and half-width punctuation in Chinese.
 
@@ -110,14 +110,14 @@ Follow this order; each step gates the next.
    - **Speaker:** read the `say` lines aloud at 3.6 CJK chars/s or 2.5 Latin words/s, and toggle `C` to confirm the PiP corner stays clear.
    - **Fact & layout:** every number is sourced, and lint is clean. A `[missing: …]` mark on stage fails `--strict`, so nothing ships with a gap unnoticed.
    - Then run the human checklist in [references/ai-tells.md](references/ai-tells.md) §6 (swap, source, speaker, glance, claim, motion, need-to-know). Lint cannot judge whether a deck says something specific.
-9. **Export** what was asked for (table below). See [references/export-and-recording.md](references/export-and-recording.md).
+9. **Hand over one file that opens anywhere.** `deck.html` needs its scripts and fonts beside it and breaks when mailed alone, so always run `bundle-share.mjs <deck.html> --out <title>.html`, open the result once, and give the user that file; the folder stays the editable copy. Then export what else was asked for (table below). See [references/export-and-recording.md](references/export-and-recording.md).
 10. **Revise.** When the user asks for changes after delivery, edit the deck file, never an export. Then re-run only what the change touches: `fonts.mjs` if copy changed; `lint.mjs --strict` always; `snapshot.mjs --beats <changed>` and `realtime.mjs --beats <changed> --back` for the beats you touched; and every export you delivered before, so no PDF, script or share file goes stale. Say which beats changed when you hand it back. When a revision request can be read more than one way ("make it punchier"), offer two or three concrete readings with the recommended one, and start on it.
 
 ## Beat Data (single source of truth)
 
 ```js
 { id: "opening", chapter: "01 · Friction", speaker: "Host",
-  say: "What the speaker says here, as long as the point needs (~15–60 English words or ~30–120 CJK chars).",
+  say: "What the speaker says here, as long as the point needs (~15–60 English words or ~30–120 CJK chars; up to twice that on a page of a deep deck).",
   duration: 5.5,          // optional seconds override
   note: "Presenter-only cue.",
   pdfSkip: false,         // true = skip in PDF exports
@@ -171,14 +171,14 @@ Speaker notes (`P` opens them in a window of their own, `N` as a drawer over the
   - Previous: `←` / `PageUp` / `Backspace` / clicking the left 25%.
   - `Home` / `End` jump to the ends; `F` fullscreen; `P` speaker window (cast engine); `N` notes over the stage; `C` toggles the `400×300` bottom-right PiP safe zone.
 
-`runtime/beatdeck-stage.js` (the cast runtime) implements all of this, plus persistent actors, a keyed text layer whose numbers roll on, `data-stay`, and `B` for a blank screen. `templates/skeleton.html` (scenes) implements all of this, plus beat changes (`MOTION.transition` / `beat.transition`, `MOTION.bridges`, `MOTION.relations`, the `brush` / `card` / `dive` kit), `data-match` shared elements, `data-persist` UI that stays through changes, `data-dive` targets, `data-depth` parallax, and the motion helpers. The full spec is in [references/stage-contract.md](references/stage-contract.md), and complete crafted examples are [examples/cast-intro/deck.html](examples/cast-intro/deck.html) (cast runtime) and [examples/beatdeck-intro/deck.html](examples/beatdeck-intro/deck.html) (scenes).
+`runtime/beatdeck-stage.js` (the cast runtime) implements all of this, plus persistent actors, a keyed text layer whose numbers roll on, pictures drawn from numbers (`figure`), `data-stay`, and `B` for a blank screen. `templates/skeleton.html` (scenes) implements all of this, plus beat changes (`MOTION.transition` / `beat.transition`, `MOTION.bridges`, `MOTION.relations`, the `brush` / `card` / `dive` kit), `data-match` shared elements, `data-persist` UI that stays through changes, `data-dive` targets, `data-depth` parallax, and the motion helpers. The full spec is in [references/stage-contract.md](references/stage-contract.md), and complete crafted examples are [examples/cast-intro/deck.html](examples/cast-intro/deck.html) (cast runtime) and [examples/beatdeck-intro/deck.html](examples/beatdeck-intro/deck.html) (scenes).
 
 ## CLI Tooling
 
 | Purpose | Command |
 | :--- | :--- |
 | Scaffold a deck (cast runtime by default) | `new-deck.mjs <deck.html> [--engine cast\|scenes] [--title T] [--lang en] [--beats 6 \| --ids a,b,c] [--force]` |
-| Embed subset web fonts | `fonts.mjs <deck.html> --font "Family:weight=path" [--font …] [--out dir] [--extra chars] [--link=false]` |
+| Fetch and embed typefaces | `fonts.mjs <deck.html> --font "Family:weight" [--font "Family:weight=path"] [--out dir] [--extra chars] [--link=false]` |
 | Layout, contract, craft & motion lint | `lint.mjs <deck.html> [--strict] [--json] [--motion=false]` |
 | Beat PNGs + contact sheet / hero check | `snapshot.mjs <deck.html> [--beats 1,3-5] [--cols 4] [--bare] [--out dir]` · `snapshot.mjs <hero.html> --raw` |
 | Real-speed beat-change check (contact sheet per change) | `realtime.mjs <deck.html> [--beats 2-5] [--back] [--width 844] [--hold 2600] [--strict] [--out dir]` |

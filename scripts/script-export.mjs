@@ -58,9 +58,9 @@ async function main() {
 
   for (let i = 0; i < beats.length; i += 1) {
     const beat = beats[i];
-    const sec = estimateBeatSeconds(beat, rate);
+    const sec = beat.appendix ? 0 : estimateBeatSeconds(beat, rate); // an appendix page is only opened when somebody asks
     const speaker = (beat.speaker && String(beat.speaker).trim()) || 'Presenter';
-    const chapter = (beat.chapter && String(beat.chapter).trim()) || '-';
+    const chapter = beat.appendix ? 'appendix' : (beat.chapter && String(beat.chapter).trim()) || '-';
     const say = (beat.say && String(beat.say).trim()) || '';
     const note = (beat.note && String(beat.note).trim()) || '';
     const lineBase = say || '(visual beat)';
@@ -135,12 +135,12 @@ async function main() {
   }
   lines.push('');
 
-  // The slot the talk has to fit (META.targetMinutes): warn when the spoken estimate misses it by over 25%.
+  // The slot the talk has to fit (META.targetMinutes): warn when it runs over, or fills less than half of it.
   const target = Number(meta.targetMinutes);
   if (target > 0) {
     const off = totalSec / 60 - target;
-    if (Math.abs(off) > target * 0.25) {
-      console.warn(`WARN (length) estimated ${(totalSec / 60).toFixed(1)} min against a ${target} min slot: ${off > 0 ? 'cut beats or tighten say lines' : 'the talk will finish early; add the missing evidence or slow the pace'}.`);
+    if (off > target * 0.15 || off < -target * 0.5) {
+      console.warn(`WARN (length) estimated ${(totalSec / 60).toFixed(1)} min against a ${target} min slot: ${off > 0 ? 'cut beats or tighten say lines' : 'the talk ends early; that is fine if questions, exercises or a demo fill the rest'}.`);
     }
   }
 

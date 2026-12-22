@@ -48,7 +48,7 @@ async function main() {
     page.on('pageerror', (e) => errors.push(String(e.message || e)));
     await page.goto(resolveDeckUrl(input, { bare: true, p: 1 }), { waitUntil: 'domcontentloaded' });
     await waitForDeckReady(page);
-    const beats = await page.evaluate(() => window.__beatdeck.list().map((b) => ({ id: b.id, transition: b.transition, cut: Boolean(b.cut) })));
+    const beats = await page.evaluate(() => window.__beatdeck.list().map((b) => ({ id: b.id, transition: b.transition, cut: Boolean(b.cut), runs: b.runs || 0 })));
     const total = beats.length;
     const targets = (flags.beats ? parseBeatSelection(String(flags.beats), total) : beats.map((_, i) => i)).filter((i) => i >= 1);
     const plan = targets.map((i) => ({ from: i - 1, to: i }));
@@ -66,7 +66,7 @@ async function main() {
     for (const [k, { from, to }] of plan.entries()) {
       // Settle on the starting beat first, then click and record.
       await page.evaluate((i) => window.__beatdeck.goTo(i), from);
-      await page.waitForTimeout(from === 0 && k === 0 ? 900 : 2400);
+      await page.waitForTimeout(2400); // the first one too: a page that has just loaded drops frames and looks frozen
       frames = frames.slice(-1); // a still page sends no frames, so keep the one it settled on
       await page.waitForTimeout(150);
       const t0 = await page.evaluate((i) => {
@@ -144,7 +144,9 @@ async function main() {
       if (flat.length) issues.push({ type: 'flat-frame', message: `a colour from neither page fills the stage at ${flat.map((m) => `${m.ms}ms`).slice(0, 4).join(', ')}; cross the two pages over before a zoom blows one shape up to full screen` });
       let settle = pick[pick.length - 1].ms;
       for (let i = metrics.length - 1; i >= 0; i -= 1) { if (metrics[i].diff > 3) break; settle = pick[i].ms; }
-      if (settle > changeMs + (cast ? 600 : 1200)) issues.push({ type: 'late-settle', message: `the new page keeps assembling until ~${settle}ms, ${Math.round(settle - changeMs)}ms after the change ends; start its content as the change lands` });
+      // A figure told to run for some seconds (`over`) is meant to keep moving after the change.
+      const runs = dir === 'fwd' && beats[to] ? beats[to].runs : 0;
+      if (!(runs && settle < runs * 1000 + 600) && settle > changeMs + (cast ? 600 : 1200)) issues.push({ type: 'late-settle', message: `the new page keeps assembling until ~${settle}ms, ${Math.round(settle - changeMs)}ms after the change ends; start its content as the change lands` });
       report.push({ change: name, from: from + 1, to: to + 1, transition: beats[dir === 'fwd' ? to : from].transition || null, changeMs: Math.round(changeMs), settleMs: settle, sheet: file, issues, frames: metrics.map((m, i) => ({ ms: pick[i].ms, sd: Math.round(m.sd * 10) / 10, mean: Math.round(m.mean), flat: Math.round(m.flat * 100) / 100, diff: Math.round(m.diff * 10) / 10 })) });
     }
     await cdp.send('Page.stopScreencast').catch(() => {});

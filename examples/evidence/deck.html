@@ -4,22 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>342 penguins and one line that points the wrong way</title>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root{ --bg:#F7F9FB; --ink:#13202C; --muted:#526270; --rule:#C9D3DB; --adelie:#D9730D; --chinstrap:#7A4FB5; --gentoo:#0B8A6A; --all:#13202C;
-  --fig-paper:var(--bg); --fig-ink:var(--ink); --fig-muted:var(--muted); --fig-rule:var(--rule);
-  --bd-paper:var(--bg); --bd-ink:var(--ink); --bd-accent:var(--adelie); --bd-viewport:#0E151B; --bd-move:1.3s }
-body{font-family:"Helvetica Neue",Arial,"Noto Sans",sans-serif}
-/* One dot is one bird, from the first page to the last. Colour means species and nothing else. */
-.bird{width:13px;height:13px;border-radius:50%;background:#7B8B98}
+/* Type: Archivo for the words, in three weights. Colour: the dark water of the cover is the deck's own; a hue means a species and nothing else. */
+:root{ --bd-accent:#E06F00; --bd-viewport:#0B151C; --bd-move:1.3s }
+[data-ground=paper]{ --bg:#FFFFFF; --ink:#0F1E29; --muted:#52636F; --rule:#D5DDE3; --adelie:#E06F00; --chinstrap:#7B45C4; --gentoo:#008C6A; --all:#0F1E29 }
+[data-ground=field]{ --bg:#0F2A38; --ink:#FFFFFF; --muted:#C3D2DB; --rule:#33505F; --adelie:#FF9A3D; --chinstrap:#B792F0; --gentoo:#2FC79E; --all:#FFFFFF }
+[data-ground]{ --fig-paper:var(--bg); --fig-ink:var(--ink); --fig-muted:var(--muted); --fig-rule:var(--rule); --bd-paper:var(--bg); --bd-ink:var(--ink) }
+body{font-family:Archivo,"Helvetica Neue",Arial,sans-serif}
+/* One dot is one bird, from the first page to the last. */
+.bird{width:14px;height:14px;border-radius:50%;background:#8295A2}
 .bird.k0{--k:var(--adelie)} .bird.k1{--k:var(--chinstrap)} .bird.k2{--k:var(--gentoo)}
 .bird[class*=" k"]{background:var(--k)} .bird.f{background:var(--bg);box-shadow:inset 0 0 0 3px var(--k)} /* hollow = female */
-.sheet{width:1220px;height:700px}
-.title{font-weight:700;font-size:104px;line-height:1.08;color:var(--ink);letter-spacing:-.02em}
-.head{font-weight:700;font-size:62px;line-height:1.16;color:var(--ink);letter-spacing:-.01em}
-.body{font-size:38px;line-height:1.42;color:var(--muted)}
-.note{font-size:32px;line-height:1.4;color:var(--ink)} .note p{margin:0 0 .7em} .note b{font-weight:700} .tag{font-weight:700;font-size:32px;text-shadow:0 0 8px var(--bg),0 0 8px var(--bg),0 0 8px var(--bg)}
-.src{font-size:24px;line-height:1.4;color:var(--muted)}
+.sheet{width:1700px;height:720px}
+.title{font-weight:800;font-size:124px;line-height:1.04;letter-spacing:-.025em;color:var(--ink)}
+.head{font-weight:800;font-size:66px;line-height:1.14;letter-spacing:-.012em;color:var(--ink)}
+.body{font-size:42px;line-height:1.4;color:var(--muted)}
+.say{font-weight:600;font-size:36px;line-height:1.35;color:var(--ink)} .say b{font-weight:800} .say small{display:block;font-size:30px;font-weight:400;color:var(--muted);line-height:1.4;margin-top:6px}
+.say big{font-size:64px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.src{font-size:23px;line-height:1.4;color:var(--muted)}
 .k0t{color:var(--adelie)} .k1t{color:var(--chinstrap)} .k2t{color:var(--gentoo)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:70px} .three .say{border-top:4px solid var(--ink);padding-top:22px}
 </style>
 </head>
 <body>
@@ -84,8 +89,8 @@ const SEXED = BIRDS.filter((b) => b[3]).length; const CLEAR = SPLIT.flat().filte
 const f = (v, d = 2) => (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(d);
 
 // ---------- one plot for every scatter page: the axes never move, and birds and lines share its scales ----------
-const p = plot({ w: 1220, h: 700, x: { domain: [31, 60], ticks: [35, 40, 45, 50, 55], label: 'Bill length, mm' }, y: { domain: [13, 22], ticks: [14, 16, 18, 20], label: 'Bill depth, mm' }, pad: { l: 80, r: 60, t: 50, b: 96 } });
-const LEFT = 130; const TOP = 270; // where the plot stands on the stage
+const p = plot({ w: 1700, h: 720, x: { domain: [31, 62], ticks: [35, 40, 45, 50, 55, 60], label: 'Bill length, mm' }, y: { domain: [13, 22], ticks: [14, 16, 18, 20], label: 'Bill depth, mm' }, pad: { l: 70, r: 40, t: 50, b: 96 } });
+const LEFT = 120; const TOP = 268; // where the plot stands on the stage
 const X = (v) => LEFT + p.X(v); const Y = (v) => TOP + p.Y(v);
 const SHEET = { x: LEFT + p.w / 2, y: TOP + p.h / 2 }; // actors are placed by their centre
 const COLORS = ['var(--adelie)', 'var(--chinstrap)', 'var(--gentoo)'];
@@ -103,24 +108,24 @@ put('pairs', ...SPLIT.map(([m, w], k) => p.line([[w.mx, w.my], [m.mx, m.my]], { 
 const ROWS = [{ m: ALL, name: 'All birds together', color: 'var(--ink)', y: 0 }, ...NAMES.flatMap((n, k) => [
   { m: EACH[k], name: `${n}, both sexes`, color: COLORS[k], y: 1.35 + k * 3.3 },
   ...[1, 2].map((s) => ({ m: SPLIT[k][s - 1], name: SEX[s], k, s, thin: true, color: COLORS[k], y: 1.35 + k * 3.3 + s * 0.9 }))])];
-const q = plot({ w: 1220, h: 700, x: { domain: [-0.15, 0.4], ticks: [-0.1, 0, 0.1, 0.2, 0.3, 0.4], format: (v) => (v > 0 ? '+' : '') + f(v, 1), label: 'mm of depth per extra mm of length, with 95% interval' }, y: { domain: [10.6, -0.6] }, pad: { l: 440, r: 20, t: 10, b: 96 } });
+const q = plot({ w: 1700, h: 720, x: { domain: [-0.15, 0.4], ticks: [-0.1, 0, 0.1, 0.2, 0.3, 0.4], format: (v) => (v > 0 ? '+' : '') + f(v, 1), label: 'mm of depth per extra mm of length, with 95% interval' }, y: { domain: [10.6, -0.6] }, pad: { l: 500, r: 60, t: 10, b: 96 } });
 put('forest', q.axes({ y: false }), q.level({ x: 0 }), ...ROWS.map((r) => q.line([[r.m.lo, r.y], [r.m.hi, r.y]], { color: r.color, width: r.thin ? 4 : 8, opacity: r.m.lo > 0 || r.m.hi < 0 ? 1 : .45 })
   + (r.s === 2 ? `<circle cx="${q.X(r.m.slope)}" cy="${q.Y(r.y)}" r="8" style="fill:var(--bg);stroke:${r.color};stroke-width:4"/>` : q.dots([[r.m.slope, r.y]], { r: r.thin ? 10 : 14, color: r.color, opacity: 1 }))
-  + q.text(330, q.Y(r.y) + 10, r.name, { anchor: 'end', size: r.thin ? 27 : 30, weight: r.thin ? 400 : 700, color: r.color }) + q.text(415, q.Y(r.y) + 10, `n ${r.m.n}`, { anchor: 'end', size: 25, color: 'var(--muted)' })));
+  + q.text(370, q.Y(r.y) + 11, r.name, { anchor: 'end', size: r.thin ? 30 : 33, weight: r.thin ? 400 : 700, color: r.color }) + q.text(470, q.Y(r.y) + 11, `n ${r.m.n}`, { anchor: 'end', size: 27, color: 'var(--muted)' })));
 
 const scatter = (cls, small) => (i) => ({ x: X(BIRDS[i][1]), y: Y(BIRDS[i][2]), o: small ? .22 : .85, cls: cls ? `k${BIRDS[i][0]}` : '' });
 // Three columns, each species stacked bird by bird, so the count can be checked by eye.
 const place = {}; BIRDS.forEach((b, i) => { place[b[0]] = place[b[0]] || 0; b.k = place[b[0]]; place[b[0]] += 1; });
-const columns = (i) => { const [s] = BIRDS[i]; const k = BIRDS[i].k; return { x: 230 + s * 560 + (k % 13) * 32, y: 910 - Math.floor(k / 13) * 32, s: 1.7, cls: `k${s}`, d: (k % 13) * 12 }; };
+const columns = (i) => { const [s] = BIRDS[i]; const k = BIRDS[i].k; return { x: 210 + s * 580 + (k % 13) * 34, y: 920 - Math.floor(k / 13) * 34, s: 1.7, cls: `k${s}`, d: (k % 13) * 12 }; };
 const bySex = (i) => ({ ...scatter(true)(i), o: BIRDS[i][3] ? .55 : 0, cls: `k${BIRDS[i][0]}${BIRDS[i][3] === 2 ? ' f' : ''}` });
 // Each bird travels to the estimate made from its own group and ends up hidden under it.
 const gather = (i) => { const r = ROWS.find((v) => v.k === BIRDS[i][0] && v.s === BIRDS[i][3]) || ROWS[0]; return { x: LEFT + q.X(r.m.slope), y: TOP + q.Y(r.y), s: .7, cls: `k${BIRDS[i][0]}${BIRDS[i][3] === 2 ? ' f' : ''}` }; };
-const HEAD = 'left:140px;top:96px;width:1640px';
+const HEAD = 'left:120px;top:84px;width:1680px';
 const head = (...t) => ({ k: `head:${t}`, at: HEAD, html: `<div class="head" data-expected-lines="${t.length}">${lines(t)}</div>` });
-const tag = (k, x, y, name, c, d = 700) => ({ k, at: `left:${x}px;top:${y}px`, d, html: `<div class="tag ${c}">${name}</div>` });
-const note = (k, at, html, d = 300) => ({ k, at, d, html: `<div class="note">${html}</div>` });
+// The explanation stands on the chart, in the empty part next to what it explains.
+const say = (k, x, y, w, html, d = 500) => ({ k, at: `left:${Math.round(x)}px;top:${Math.round(y)}px;width:${w}px`, d, html: `<div class="say">${html}</div>` });
 // Source, sample and period stand in the same place on every page.
-const src = (t) => ({ k: `src${t.length}`, at: 'left:140px;top:1012px;width:1640px', html: `<div class="src">Source: Palmer Station LTER, three islands, 2007 to 2009. ${t}</div>` });
+const src = (t) => ({ k: `src${t.length}`, at: 'left:120px;top:1016px;width:1680px', html: `<div class="src">Source: Palmer Station LTER, three islands, 2007 to 2009. ${t}</div>` });
 const SRC = src('n = 342 birds, one dot each; 2 of 344 left out for missing measurements.');
 const SRC2 = src(`n = ${SEXED} birds whose sex was recorded; 9 more have no sex on file.`);
 
@@ -133,41 +138,43 @@ Beatdeck.stage({
         { chapter: 'Who is in it', claim: 'Within every species, longer bills are deeper.', why: 'but' },
         { chapter: 'Split again', claim: 'Among birds of one species and one sex the rise is clear in only three of six groups.', why: 'but' }] } },
   beats: [
-    { id: 'cover', say: 'Three hundred and forty-two penguins were measured on three islands. Here is how one honest chart of them gets the story backwards.',
-      groups: { birds: (i) => ({ x: 1020 + (BIRDS[i][1] - 32) / 28 * 820, y: 900 - (BIRDS[i][2] - 13) / 9 * 720, cls: `k${BIRDS[i][0]}` }) },
-      text: [{ k: 'title', at: 'left:140px;top:250px;width:800px', html: `<div class="title">${lines(['342 penguins', 'and one line', 'that points', 'the wrong way'])}</div>` },
-        { k: 'sub', at: 'left:140px;top:770px;width:620px', html: '<div class="body">What happens when groups are mixed in one chart</div>', d: 300 }] },
+    { id: 'cover', ground: 'field', say: 'Three hundred and forty-two penguins were measured on three islands. Here is how one honest chart of them gets the story backwards, twice.',
+      groups: { birds: (i) => ({ x: 990 + (BIRDS[i][1] - 32) / 28 * 880, y: 1000 - (BIRDS[i][2] - 13) / 9 * 900, s: 1.6, cls: `k${BIRDS[i][0]}` }) },
+      text: [{ k: 'title', at: 'left:120px;top:210px;width:900px', html: `<div class="title">${lines(['342 penguins,', 'one line', 'that points', 'the wrong way'])}</div>` },
+        { k: 'sub', at: 'left:120px;top:790px;width:640px', html: '<div class="body">What happens when groups are mixed in one chart</div>', d: 300 }] },
     { id: 'all', chapter: 'The line', say: 'Start with the obvious chart: bill length across, bill depth up. The trend line falls. Longer bills look shallower.',
       groups: { birds: scatter(false) }, cast: { axes: SHEET, fitAll: { ...SHEET, d: 500 } },
       text: [head('Taken together, longer bills look shallower'), SRC,
-        note('fall', 'left:1370px;top:470px;width:420px', `<p>Each extra millimetre of length goes with <b>${f(ALL.slope)} mm</b> of depth.</p><p>r = ${f(ALL.r)}: a weak link, but the line clearly falls.</p>`)] },
+        say('fall', X(56.1), Y(22.1), 340, `<big>${f(ALL.slope)} mm</big><small>of depth for each extra millimetre of length. A weak link (r = ${f(ALL.r)}), but the line clearly falls.</small>`)] },
     { id: 'who', chapter: 'Who is in it', say: 'Before trusting it, ask who is in the data. The same birds, sorted by species.',
       groups: { birds: columns },
       text: [head('The 342 birds are three species,', 'and one in three is a Gentoo'), SRC,
-        ...NAMES.map((n, k) => note(`n${k}`, `left:${219 + k * 560}px;top:${910 - Math.ceil(EACH[k].n / 13) * 32 - 48}px;width:420px`, `<b class="k${k}t">${n}</b> ${EACH[k].n} birds`, 500 + k * 100))] },
+        ...NAMES.map((n, k) => say(`n${k}`, 198 + k * 580, 920 - Math.ceil(EACH[k].n / 13) * 34 - 62, 440, `<b class="k${k}t">${n}</b> ${EACH[k].n} birds`, 500 + k * 100))] },
     { id: 'each', chapter: 'Who is in it', say: 'Put them back in the chart and fit one line per species. Every line rises. In each species the longer bill is the deeper one.',
       groups: { birds: scatter(true) }, cast: { axes: SHEET, fitEach: { ...SHEET, d: 600 } },
       text: [head('Inside every species, longer bills are deeper'), SRC,
-        tag('l0', 400, 292, 'Adelie', 'k0t'), tag('l1', Math.round(X(EACH[1].to)) - 60, Math.round(Y(EACH[1].at(EACH[1].to))) - 58, 'Chinstrap', 'k1t'), tag('l2', Math.round(X(EACH[2].to)) - 70, Math.round(Y(EACH[2].at(EACH[2].to))) + 14, 'Gentoo', 'k2t'),
-        note('rise', 'left:1500px;top:440px;width:330px', `One more millimetre of length goes with <b>+${EACH[0].slope.toFixed(2)}</b> to <b>+${EACH[1].slope.toFixed(2)} mm</b> of depth.`, 900)] },
+        ...[[31.4, 15.2], [52.6, 22.1], [53.6, 15.2]].map(([x, y], k) => say(`e${k}`, X(x), Y(y), 440, `<b class="k${k}t">${NAMES[k]} +${EACH[k].slope.toFixed(2)} mm</b>${k ? '' : '<small>of depth per extra mm of length</small>'}`, 700 + k * 120))] },
     { id: 'why', chapter: 'Who is in it', say: 'So why did the first line fall? Because Gentoos sit low and to the right. The line was drawn between groups, not within them.',
       groups: { birds: scatter(true, true) }, cast: { axes: SHEET, means: { ...SHEET, d: 300 }, fitAll: { ...SHEET, o: .5, d: 200 } },
       text: [head('The falling line came from where the groups sit,', 'not from how bills grow'), SRC,
-        tag('g', Math.round(X(EACH[2].mx)) + 36, Math.round(Y(EACH[2].my)) - 20, 'average Gentoo', 'k2t'), tag('a', Math.round(X(EACH[0].mx)) - 106, Math.round(Y(EACH[0].my)) - 78, 'average Adelie', 'k0t'), tag('c', Math.round(X(EACH[1].mx)) + 36, Math.round(Y(EACH[1].my)) - 20, 'average Chinstrap', 'k1t'),
-        note('gap', 'left:1390px;top:430px;width:430px', `<p>A Gentoo bill is ${(EACH[2].mx - EACH[0].mx).toFixed(1)} mm longer than an Adelie bill, and ${(EACH[0].my - EACH[2].my).toFixed(1)} mm shallower.</p><p>A single line has to run from one group to the other, so it falls.</p>`, 700)] },
+        say('a', X(EACH[0].mx) - 330, Y(EACH[0].my) - 70, 310, '<b class="k0t">average Adelie</b>'), say('c', X(EACH[1].mx) + 38, Y(EACH[1].my) - 26, 400, '<b class="k1t">average Chinstrap</b>'),
+        say('g', X(EACH[2].mx) + 38, Y(EACH[2].my) - 26, 400, '<b class="k2t">average Gentoo</b>'),
+        say('gap', X(54.6), Y(15.5), 400, `<small>${(EACH[2].mx - EACH[0].mx).toFixed(1)} mm longer than an Adelie bill and ${(EACH[0].my - EACH[2].my).toFixed(1)} mm shallower: a line between them falls</small>`, 700)] },
     { id: 'sex', chapter: 'Split again', say: 'A careful listener asks: are males simply bigger? They are, in every species, and in both directions. So part of each rising line runs from the females to the males.',
       groups: { birds: bySex }, cast: { axes: SHEET, pairs: { ...SHEET, d: 500 } },
       text: [head('Males have the longer and the deeper bills,', 'so sex alone draws part of every rise'), SRC2,
-        tag('sg', Math.round(X(EACH[2].mx)) + 90, Math.round(Y(EACH[2].my)) + 40, 'Gentoo', 'k2t'), tag('sa', 196, 372, 'Adelie', 'k0t'), tag('sc', Math.round(X(52.4)), Math.round(Y(20.9)) - 14, 'Chinstrap', 'k1t'),
-        note('key', 'left:1400px;top:400px;width:420px', `<p>Filled is male, hollow is female; the large pair is their average.</p><p>An average male Adelie bill is <b>${(SPLIT[0][0].mx - SPLIT[0][1].mx).toFixed(1)} mm longer</b> and <b>${(SPLIT[0][0].my - SPLIT[0][1].my).toFixed(1)} mm deeper</b> than a female one.</p>`, 700)] },
-    { id: 'sure', chapter: 'Split again', say: 'So compare like with like: one species, one sex. The rise shrinks. In three of six groups it is still clear. In the others, zero is inside the interval, and among male Adelies nothing is left of it.',
+        say('key', X(31.4), Y(15.2), 420, '<b>● male</b>　<b>○ female</b><small>the large pair is the average</small>'),
+        say('male', X(53.6), Y(15.2), 440, `<small>An average male Adelie bill is ${(SPLIT[0][0].mx - SPLIT[0][1].mx).toFixed(1)} mm longer and ${(SPLIT[0][0].my - SPLIT[0][1].my).toFixed(1)} mm deeper than a female one</small>`, 700)] },
+    { id: 'sure', chapter: 'Split again', say: 'So compare like with like: one species, one sex. The rise shrinks. In three of six groups it is still clear. In the others, zero is inside the interval, and among male Adelies nothing is left of it. With 34 to 73 birds in a group, a small rise cannot be told from none.',
       groups: { birds: gather }, cast: { forest: { ...SHEET, d: 100 } },
       text: [head('Within one species and one sex,', `the rise is clear in only ${['no', 'one', 'two', 'three'][CLEAR]} of six groups`), SRC2,
-        note('limits', 'left:1420px;top:330px;width:400px', '<p><b>What this does not show</b></p><p>With 34 to 73 birds in a group, a small rise cannot be told from none.</p><p>It says nothing about cause, or about other islands.</p>', 700)] },
-    { id: 'close', chapter: 'Split again', say: 'One set of birds gave three answers. Next time a trend looks clear, split it by the groups inside it, and then split it again.',
-      groups: { birds: scatter(true) }, cast: { axes: { ...SHEET, o: .5 }, fitEach: SHEET, fitAll: { ...SHEET, o: .35 } },
+        say('zero', LEFT + q.X(0.275), TOP + q.Y(-0.55), 310, '<small>Where the line crosses zero, a rise cannot be told from none: there are only 34 to 73 birds in a group</small>', 700)] },
+    { id: 'close', chapter: 'Split again', ground: 'field', say: 'One set of birds gave three answers. Next time a trend looks clear, split it by the groups inside it, and then split it again.',
+      groups: { birds: (i) => ({ x: X(BIRDS[i][1]), y: Y(BIRDS[i][2]), o: .4, cls: `k${BIRDS[i][0]}` }) },
       text: [head('Split a trend by the groups inside it,', 'then split it again, before you repeat it'), SRC,
-        note('two', 'left:1400px;top:390px;width:430px', `<p>One line for everyone: <b>${f(ALL.slope)}</b>, it falls.</p><p>One per species: <b>+${EACH[0].slope.toFixed(2)} to +${EACH[1].slope.toFixed(2)}</b>, all rise.</p><p>One per species and sex: <b>${f(Math.min(...SPLIT.flat().map((m) => m.slope)))} to +${Math.max(...SPLIT.flat().map((m) => m.slope)).toFixed(2)}</b>, clear in ${['no', 'one', 'two', 'three'][CLEAR]} of six.</p>`, 400)] },
+        { k: 'three', at: 'left:120px;top:440px;width:1680px', d: 80, html: `<div class="three">${[[f(ALL.slope), 'One line for everyone', 'falls'],
+          [`+${EACH[0].slope.toFixed(2)} to +${EACH[1].slope.toFixed(2)}`, 'One line per species', 'all three rise'],
+          [`${f(Math.min(...SPLIT.flat().map((m) => m.slope)))} to +${Math.max(...SPLIT.flat().map((m) => m.slope)).toFixed(2)}`, 'One line per species and sex', `clear in ${['no', 'one', 'two', 'three'][CLEAR]} of six`]].map(([n, who, what]) => `<div class="say"><big>${n}</big><small>${who}</small>${what}</div>`).join('')}</div>` }] },
   ],
 });
 </script>

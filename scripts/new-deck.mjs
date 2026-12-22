@@ -62,9 +62,13 @@ function main() {
   // One pass over the template, so a title that itself contains "{{LANG}}" or "{{TITLE}}" is inserted literally.
   const format = String(flags.format || 'talk');
   if (!FORMATS.includes(format)) throw new Error(`Invalid --format "${format}" (${FORMATS.join(', ')}).`);
-  const PLACEHOLDERS = /"\{\{(TITLE|LANG|FORMAT)\}\}"|\{\{(TITLE|LANG|FORMAT)\}\}/g;
+  const PLACEHOLDERS = /"\{\{(TITLE|LANG|FORMAT)\}\}"|\{\{(TITLE|LANG|FORMAT|[A-Z]+_PX)\}\}/g;
+  // Type sizes on the 1920 stage: large enough for the back row, or for a laptop at arm's length.
+  const PX = format === 'read'
+    ? { TITLE_PX: 116, HEAD_PX: 54, SUB_PX: 30, BODY_PX: 30, LABEL_PX: 26 }
+    : { TITLE_PX: 132, HEAD_PX: 62, SUB_PX: 34, BODY_PX: 36, LABEL_PX: 30 };
   const fill = (m, quoted, bare) => {
-    const value = { TITLE: title, LANG: lang, FORMAT: format }[quoted || bare];
+    const value = { TITLE: title, LANG: lang, FORMAT: format, ...PX }[quoted || bare];
     return quoted ? jsString(value) : escapeHtml(value);
   };
 
@@ -96,9 +100,10 @@ function main() {
     // Deep decks and reports: evidence pages with a finding, an exhibit and a source line (references/deep-decks.md).
     const evidencePages = ids
       .map((id, i) => (i === 0
-        ? `beats.push({ id: ${jsString(id)}, say: ${format === 'read' ? '""' : '"TODO: who is speaking and what this answers, in one line."'}, text: [
-  { k: 'title', at: at(110, 330, 1300), html: \`<div class="title">\${lines([${jsString(escapeHtml(title))}])}</div>\` },
-  { k: 'line', at: at(110, 720, 1200), html: '<div class="body">TODO: the question this answers, from what data, for whom</div>' }] });`
+        ? `beats.push({ id: ${jsString(id)}, ground: 'field', say: ${format === 'read' ? '""' : '"TODO: who is speaking and what this answers, in one line."'}, text: [
+  /* the material itself as the picture: every observation, drawn large behind or beside the title */
+  { k: 'title', at: at(110, 150, 1500), html: \`<div class="title">\${lines([${jsString(escapeHtml(title))}])}</div>\` },
+  { k: 'line', at: at(110, 480, 1300), html: '<div class="body">TODO: the question this answers, from what data, for whom</div>' }] });`
         : id === 'contents' ? `page('contents', '', { head: ["TODO: what this report covers"] });`
           : `page(${jsString(id)}, "TODO chapter", {${format === 'read' ? '' : ' say: "TODO: what the speaker adds to this page.",'}
   head: ["TODO: the finding, in one sentence with its number"], sub: 'TODO: what the exhibit shows (measure, unit, period)', src: 'TODO: source, period, n',

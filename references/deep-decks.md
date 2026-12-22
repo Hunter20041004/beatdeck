@@ -2,9 +2,9 @@
 
 Read this when the material is data, a mechanism or a set of metrics, when the talk runs past about eight minutes, or when people will read the deck on their own. Where it differs from the other files, this one wins.
 
-Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in eight pages; copy its method, not its look. Besides SKILL.md you need craft-and-direction §0, §1 and §2.9, stage-contract §8, and ai-tells §2 to §6; the rest is about scene decks and drawn characters. Skip workflow step 5 and the motion sample gate: the exhibits are the assets.
+Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in eight pages; copy its method, not its look. SKILL.md, this file and ai-tells §3 to §5 (wording) are all you need to read; look things up in stage-contract §8 (engine) and craft-and-direction §0.3 (spine) when a question comes up. Skip workflow step 5 and the motion sample gate.
 
-A deep deck is as deep as the work behind it, and a reader can check it, or argue with it, without asking anyone. Most of its quality is decided before the first page is drawn. Its world is its evidence: the craft goes into the exhibits, not into props around them. The deck still gets a look of its own from the subject: a ground, a typeface, and one colour for each thing it compares.
+**Depth is the work behind a page, not the amount on it.** In blind comparisons, judges found every deck made with an earlier version of this guide deeper than its rival and every one harder to follow: small print, seventeen pages in twelve minutes, five pages of figures where one picture would do. So do the work in §1 in full, then show the shortest chain that convinces this audience, large, and keep the rest one click or one question away.
 
 ## 1. Work the material first
 
@@ -15,88 +15,104 @@ Do this before the spine, with a script kept next to the deck. Never read a numb
 3. **Take the change apart** until the parts add up to the whole, and put it in things people can count: not "96.5% of buses ran" but "430 of 12,500 buses a day did not come".
 4. **Find the strongest rival explanation,** the comparison that would tell the two apart, and what it shows. Look for a case where the effect should be absent, and check that it is. Where a second source or method exists, get the main result again with it.
 5. **Separate a change from noise:** the usual range, the interval, the number of cases.
-6. **Write down what cannot be concluded,** and why.
+6. **Write down what cannot be concluded,** and why. Things that moved together are "together" until a comparison rules the other reasons out; an expert will catch a "because" that is not earned.
 
-Finish with a list of findings, strongest first, each with its number, its evidence and its weak spot. The spine is built from this list. What would change nothing for this audience goes to the appendix or out. Keep the results in one place (`N` in the template) and let every page read its numbers from there, so a quantity has one value in the whole deck.
+Finish with a list of findings, strongest first, each with its number, its evidence and its weak spot. Keep the results in one place (`N` in the template) and let every page read its numbers from there.
 
-## 2. The evidence page
+## 2. Choose what they take away
 
-One finding per page, with as much evidence as it needs. The parts stand in the same place on every page:
+- **Write the three sentences** this audience should be able to repeat an hour later. They are the spine; a finding that serves none of them goes to the appendix.
+- **Count the pages before drawing.** At most one a minute, with the pauses counted: 10 to 13 pages for 12 minutes, 12 to 15 for 15. A report to read runs as long as asked.
+- **One question, one page.** The page answers it at a glance, and the check that makes an expert believe it stands on the same exhibit, in the notes, or in the appendix. Then ask what a sceptic would say next: that is the next page, or a line you can answer from the appendix. A second page on the same question needs a reason.
+- **Say it in something they have felt or do every day.** Find the everyday size of each main number: not "12 minutes more" but "you now miss the first scene". Raw units an outsider has no feeling for stay in the appendix.
+- **A number costs attention.** Outside the axes, a presented page brings in three new ones at most. Each quantity has one value and one definition through the whole deck, never 12% on one page and 14% on another; where a second one is unavoidable, the page itself says why.
+- **The appendix holds the depth.** After the close, pages with `appendix: true` and no `chapter`: the full table, the accounts, the other definitions, what changes if an assumption does, how the data were cleaned. Link to each from the page it supports with `data-goto="<id>"`, and back.
 
-- **Headline:** a sentence someone could prove wrong, with its number or direction, in one or two lines (about 18 to 30 Chinese characters). The exhibit must show that direction, that size and that certainty: "has", "may" and "is estimated to" are three different claims.
+## 3. The page
+
+- **Headline:** a sentence someone could prove wrong, with its number or direction, in one or two lines (18 to 30 Chinese characters). The exhibit must show that direction, that size and that certainty: "has", "may" and "is estimated to" are three different claims.
 - **Line under it:** what the exhibit shows: measure, unit, period, and the base it is compared with.
-- **Exhibit:** a chart, diagram or table filling 60 to 75% of the page. One to three panels; panels meant to be compared share a scale.
-- **On the exhibit:** names at the ends of the lines instead of a legend, and at the point that proves the headline, or where a line turns, the reason in a few words. "The rule changed here" is a reason too.
-- **Beside it:** one to three short remarks on why it happens or what follows. Leave out what the picture already says.
-- **Last line:** source, period, n, and what was left out.
+- **Exhibit:** one, sometimes two or three on a shared scale, filling the stage from edge to edge.
+- **The explanation stands on the exhibit,** large, beside the mark it explains: the name at the end of the line, the size of the difference (`gap`), the stretch that matters (`zone`), the reason where the line turns. "The rule changed here" is a reason too. A chart with a column of small paragraphs next to it is a page from a report; in a talk, say those sentences instead.
+- **Last line, small:** source, period, n, and what was left out.
 
-**Show the observations, not only their average.** The main figure draws all of them, dozens to a thousand points, under one strong summary line. **Draw how sure you are:** a band, an interval, scenario lines, dashes for an estimate, hollow marks for provisional figures, and say on the page which of these it is. One strong colour for what the headline is about; the rest recedes. Draw in what the reader should compare with: last year, the target, the average, the usual range. Bars start at zero; if another axis does not, or is logarithmic, say so on the page.
+Show the observations and not only their average: in research and reviews, every one of them under one strong summary line; in a lecture, the three to five cases that make the point. Draw how sure you are (a band, an interval, dashes for an estimate, hollow marks for provisional figures) and say which of these it is. Draw in what to compare with: last year, the target, the usual range. Every axis has its scale; bars start at zero, and an axis that does not says so. Where lines cross, one or two are strong and the others grey, each named at its end. Round to what the data can bear.
 
-Outside the exhibit a presented page carries 40 to 120 Chinese characters (25 to 70 English words), an operating review up to twice that, a page people read alone 190 to 260 (100 to 140 words). At about a page a minute, `say` runs to 180 to 220 Chinese characters (110 to 140 words).
-
-Choose the form from the question, and change it when the question changes. A deck that uses one form throughout has looked at its material from one side.
+Choose the form from the question, and change it when the question changes:
 
 | The question | Forms |
 | :--- | :--- |
-| How did it change? | line · two-point slope · heat strip for many years |
-| Is that more than the usual wobble? | the series against its average and normal range |
+| How did it change? Is that more than the usual wobble? | line · slope · heat strip for many years · the series against its normal range |
 | What moved the total? | bridge |
-| Who is highest, who is the exception? | sorted bars · heat table for many units and many measures |
-| Which of many measures need attention? | one table: value, target, direction, small trend line |
+| Who is highest, who is the exception? | sorted bars · heat table for many units and measures |
 | How is it spread, how sure are we? | dots, histogram, ridgelines · band or interval |
-| Do two things go together? | scatter with one fit per group |
+| Do two things go together? | scatter with a fit per group |
 | Could it be something else? What does a setting cost? | the same panel two or three times with one thing changed |
 | Is it the same everywhere? | small multiples on one scale · map |
 | How does it work? | one diagram built up step by step · cross-section · timeline drawn to scale |
 
-`beatdeck-figures.js` draws the common ones (`plot`, `ranking`, `bridge`) with readable labels; write the rest as SVG or canvas.
+`beatdeck-figures.js` draws the common ones with readable labels (`plot`, `ranking`, `bridge`); write the rest as SVG or canvas.
 
-## 3. The same thing stays the same thing
+## 4. The look
 
-- A thing keeps its colour, its name, its unit and its order through the whole deck.
-- **Keep the axes and add one thing per click.** Pages that share a `plot` share its scales: give the axes and each series its own text key, and only the new series moves. One exhibit may hold the page for up to eight clicks while it grows.
-- **Data points can be actors.** Up to about 500 of them travel from chart to chart, so the audience sees that the bars on this page are the dots of the last one. Draw larger data to a canvas inside one actor. The cover can already be the material: every observation in one picture, next to the title.
-- When a process happens in time, let it run on the page to scale, with a clock.
+Quiet does not mean pale, small or the same on every page. Decide these before the first page:
 
-## 4. Climb
+- **Two typefaces that sound like the subject,** embedded. `fonts.mjs deck.html --font "Family:weight"` fetches any Google Fonts family by name. Traditional Chinese: Noto Sans TC and Noto Serif TC (up to 900), Chiron GoRound TC (rounded), Huninn (soft, friendly), LXGW WenKai TC (brush), Iansui (handwritten). A Latin face with good figures (Barlow, Archivo, IBM Plex Sans) in front of it carries the numbers.
+- **The subject's own colour at full strength.** `field: true` fills the stage with it for the few pages that carry the talk: the cover, the question, a task for the audience, the decision, the close. Evidence pages stay on white or near white, with saturated marks for what the headline is about. One colour means one thing through the whole deck.
+- **Large.**
 
-Each main claim takes several pages, and each page answers the question the last one raised: what happened → how do we know → what drives it → where does it not hold → what follows. After every page of the outline, write down what a sceptical expert would say next. If that question has no page, the deck stops too early.
+  | On the 1920 stage | Presented | Read alone |
+  | :--- | :--- | :--- |
+  | headline | 60 to 66 px | 52 to 56 |
+  | the number that proves the point | 64 to 120 | 48 to 72 |
+  | remarks | 34 to 44 | 29 to 32 |
+  | chart labels | 28 to 34 | 25 to 28 |
+  | source | 23 | 22 |
 
-Write all the headlines first and read them in a row: they make the argument on their own, each following the last with *so*, *but*, *because* or *except*. In the outline, give every page: the finding, the exhibit's form and the columns it is drawn from, the remark on it, the source, and the question it leaves.
+  Remarks are in ink or a strong colour at a medium or bold weight; muted grey is for the axes and the source line.
+- **Change the build of the page.** Full-width exhibit, picture bleeding off one side with words on the other, two panels, one number with its working, a table, a full-colour question. No more than two in a row share a build, unless one exhibit is growing. After three or four evidence pages comes one that lets people breathe.
+- **Say where we are in words.** The template puts the section's question above the headline. A row of numbered dots has to be remembered.
+- **The cover is the material:** every observation in one picture, large, with the title.
 
-## 5. Four kinds
+## 5. Movement that explains
 
-**Research talk or report.** Question and why it matters → data and method on one page (sample, measure, what was left out) → the main figure, built up, with every observation on it → what is inside it (groups, places, periods) → the strongest rival explanation: what each side predicts, and the comparison that decides, on shared axes → the main result again from a second source or method → how sure, and what it does not show → what it changes.
+This is what a live deck can do and a printed one cannot. Use it where it carries the meaning, in two or three places:
+
+- **Keep the axes and add one thing per click.** Give the axes and each series its own text key, and only the new series moves. One exhibit may hold the page for up to eight clicks while it grows.
+- **Data points travel.** Up to about 500 of them can be actors, so the audience sees that the bars on this page are the dots of the last one. Text lies above actors, so the axes under travelling points are an actor too. Draw larger data to a canvas inside one actor.
+- **A picture drawn from numbers.** `Beatdeck.figure('tank', (s) => svg)` turns an actor into a figure, and each beat gives it numbers: `cast: { tank: { x, y, draw: { level: 40, t: 8 } } }`. The runtime moves them there: a circle grows, a curve bends, an axis widens, a cursor runs along the time axis. With `from: { t: 0 }, over: 25` the process runs to scale for 25 seconds, with its clock. Keep the still parts (a map, the axes) in another actor underneath.
+
+## 6. Four kinds
+
+**Research talk or report.** The question → what changed, in the audience's terms, with every observation on the page → what was measured, where and when, and what was wrong with it, on one page → what is inside the change (groups, places, periods) → the strongest rival explanation and the comparison that decides → how sure, and what it does not show → the questions again, each with its one-line answer. Appendix: the other definitions side by side, the second method, the cleaning.
 
 **Lecture.**
-- Open on a puzzle with real numbers in it that the students would get wrong. The last pages answer it with numbers worked out on the way.
-- Then the whole mechanism in one diagram of three to six numbered steps. Later pages say which step they are on, and the diagram comes back at the end with the real values filled in.
-- Carry one example, with the same numbers, from the first step to the last. Let one picture grow over four to eight pages in a row: place, scale and colours stay, each click adds one part, the new part is strong and the rest recedes. Its arithmetic stands beside it, so a student with a calculator can follow.
-- After a step on the diagram, show the same step in real records. A "because" needs a measured quantity next to the result.
-- Each page teaches something on its own and may end on the question the next one answers. Stop once on a question that the last picture can answer.
-- Draw the cases where it fails on the same chart, with how many and by how much, and say which step is to blame. Mark a simplification on the page that makes it.
+- Open on a puzzle with real numbers in it that the students would get wrong, and ask them. The last page answers it.
+- One mechanism, one diagram, built up; one example with the same numbers from start to end; the arithmetic in large type next to the picture it describes. An everyday comparison that holds is what they will repeat to a friend.
+- After a step in the diagram, the same step in real records: three to five of them, chosen, labelled large.
+- **The students do something,** at least once: a full-colour page with only the task and what they need for it, in round numbers (work out your own case, predict what comes next, tell your neighbour). The next page has the answers for all of them.
+- Say where the explanation stops being true, on the page and not only in the small print: how often it fails, by how much, what is still disputed.
+- One page per question the students are meant to answer afterwards; the rest of what you found is for the notes and the appendix.
 
 **Operating review.**
-- First the verdict: how many measures met their target, how many missed, by what rule, and the worst one with its number.
-- Then one table of every measure: actual, target, met or missed and, in a column of its own, better or worse than last year, with a small trend line. A measure can meet its target and still be sliding.
-- Detail pages only for what missed, what is sliding and what looks good for the wrong reason, in the order of the table and with one skeleton: actual against target, the trend with its target line, the gap taken apart into causes that add up to it (in money or counts, one-off events on their own), what to do about it.
-- After an average, its spread: every unit ranked, the ones to act on named.
+- First the verdict, as a picture: how many targets were met and missed, the worst one with its number, and what looks good for the wrong reason. The full table of measures goes to the appendix.
+- Then what moved the result (a bridge that adds up), which units it comes from (every unit ranked, named), and what in those units is different.
 - Compare like with like: the same units, days, season and definition. Where a definition changed, break the line.
-- Last the decisions: options with their effect in money, cost, risk, owner, date, and the number to check next time.
-
-People will check your numbers against theirs, so say how each one is defined.
+- **The decisions, in money.** Each one gets a page or a clear part of one, and then all stand in one table: its effect on next quarter's result as a single figure, negative ones included, so that the column adds up; the date it is checked, the number that would make you reverse it, who owns it. Give a low, middle and high case with their assumptions, next to "if we do nothing". Say what fixing the problem is worth, not only what the fix costs, and keep a unit out as a comparison where you can.
+- Appendix: every unit, the accounts, the sensitivity table, how each measure is defined.
 
 **Report to read.** Nobody is there to explain, so the page does.
-- Right after the cover, the whole answer on one page that could be forwarded alone: four to eight findings in full sentences, each with a number and a link to its page. Then a contents page (`id: 'contents'` fills itself from the spine; `data-goto="<id>"` makes any text a link).
-- Before the first finding, where the data come from, what is missing (in numbers), and what therefore cannot be concluded.
-- On every page three to five sentences say what the picture cannot: the definition, the cause, the exception. Explain a measure where it first appears: what it counts and what it does not.
-- Close with what is still unknown, two or three predictions a reader can check later, the method and the sources.
+- Right after the cover, the whole answer on one page that could be forwarded alone: four to eight findings in full sentences, each with a number and a link to its page. A contents page (`id: 'contents'` fills itself from the spine) only when the report is long enough to need one.
+- On every page three to five sentences say what the picture cannot: the definition, the cause, the exception. Each paragraph opens with its own conclusion in bold, so that skimming the bold words tells the story; a tall column of plain text is skipped. Vary where the text stands, and explain a measure where it first appears.
+- **Give readers their own case:** a table or a rule in which they find the thing they buy, earn or use, and the names they know.
+- Before the end, what may happen next and what it would mean for the reader, what is still unknown and when it will be known. The method, what is missing in the data and the sources come last; only a gap that changes an answer stands on the page of that answer.
 - `say` stays empty; export a PDF as well.
 
-## 6. Check it
+## 7. Check it
 
-- **Every number again.** Recompute what stands on the pages from the raw files with fresh code, and compare one by one. The same quantity has the same value on every page, and parts add up to their total.
+- **Every number again.** Recompute what stands on the pages from the raw files with fresh code, and compare one by one. The same quantity has the same value everywhere, and parts add up to their total.
+- **Every sentence against the data,** not only the figures in it: one unit and one period per page, "highest since" with its year, "all" only when it is all. A number check passes sentences that are wrong.
 - **Cover the headline and read the exhibit.** Would you write the same headline, as strongly? If not, one of them is wrong.
-- **The three hardest questions** this audience will ask each have a page, a line on a page, or an honest "we do not know".
-- **From the back of the room, or at half size:** can the labels be read, and does the eye land on the mark that proves the point?
+- **Look at the contact sheet as someone in the back row,** three seconds a page. What is the point? Which number will be gone in a minute? Take it out. Do three pages in a row look the same? Rebuild one.
+- **The three hardest questions** this audience will ask each have a page, a line on a page, an appendix page, or an honest "we do not know".
 - **Motion:** record the whole deck once with `realtime.mjs`; open the sheets it warns about and the changes where data travels.

@@ -20,32 +20,32 @@
 :root{--bd-ease:cubic-bezier(.16,1,.3,1);--bd-move:1.4s;--bd-fade:.9s;--bd-cam:1.6s;--bd-accent:#E8452C;--bd-paper:#FFFFFF;--bd-ink:#15171A;--bd-chrome-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0F11)}
 #viewport{position:fixed;inset:0;overflow:hidden}
-#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;background:var(--bd-paper);color:var(--bd-ink)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;background:var(--bd-paper);color:var(--bd-ink);transition:background-color .45s ease}
 #world{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0;transition:transform var(--bd-cam) var(--bd-ease);will-change:transform}
-.cast{position:absolute;left:0;top:0;opacity:var(--o,0);
-  transform:translate(var(--x,960px),var(--y,540px)) translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--s,1));
-  transition:transform var(--bd-move) var(--bd-ease) var(--d,0ms),opacity var(--bd-fade) var(--bd-ease) var(--d,0ms),
-    width var(--bd-move) var(--bd-ease) var(--d,0ms),height var(--bd-move) var(--bd-ease) var(--d,0ms),
-    border-radius var(--bd-move) var(--bd-ease) var(--d,0ms),background-color var(--bd-fade) var(--bd-ease) var(--d,0ms),
-    color var(--bd-fade) var(--bd-ease) var(--d,0ms),border-color var(--bd-fade) var(--bd-ease) var(--d,0ms),
-    box-shadow var(--bd-fade) var(--bd-ease) var(--d,0ms),filter var(--bd-fade) var(--bd-ease) var(--d,0ms),
-    clip-path var(--bd-move) var(--bd-ease) var(--d,0ms);
+.cast{position:absolute;left:0;top:0;opacity:var(--bd-o,0);
+  transform:translate(var(--bd-x,960px),var(--bd-y,540px)) translate(-50%,-50%) rotate(var(--bd-r,0deg)) scale(var(--bd-s,1));
+  transition:transform var(--bd-move) var(--bd-ease) var(--bd-d,0ms),opacity var(--bd-fade) var(--bd-ease) var(--bd-d,0ms),
+    width var(--bd-move) var(--bd-ease) var(--bd-d,0ms),height var(--bd-move) var(--bd-ease) var(--bd-d,0ms),
+    border-radius var(--bd-move) var(--bd-ease) var(--bd-d,0ms),background-color var(--bd-fade) var(--bd-ease) var(--bd-d,0ms),
+    color var(--bd-fade) var(--bd-ease) var(--bd-d,0ms),border-color var(--bd-fade) var(--bd-ease) var(--bd-d,0ms),
+    box-shadow var(--bd-fade) var(--bd-ease) var(--bd-d,0ms),filter var(--bd-fade) var(--bd-ease) var(--bd-d,0ms),
+    clip-path var(--bd-move) var(--bd-ease) var(--bd-d,0ms);
   will-change:transform,opacity}
 #bd-text,#bd-text-out{position:absolute;inset:0;pointer-events:none}
 .bd-tx [data-goto]{pointer-events:auto;cursor:pointer}
 .bd-tx{position:absolute;transition:left var(--bd-move) var(--bd-ease),top var(--bd-move) var(--bd-ease),opacity .5s ease}
-.bd-tx.bd-enter{animation:bd-rise .9s var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--d,0ms))}
-.bd-tx.bd-enter:has(.bd-ln){animation-name:bd-fade}
+.bd-tx.bd-enter{animation:bd-rise .9s var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms))}
+.bd-tx.bd-enter:has(.bd-ln),.bd-tx.bd-enter:has(.fig),body.bd-steady .bd-tx.bd-enter{animation-name:bd-fade}
 .bd-tx.bd-swap{animation:bd-fade .5s ease both;animation-delay:var(--bd-base,0ms)}
 #bd-text-out>.bd-tx{animation:bd-out .28s ease-in both}
 #bd-text-out>.bd-tx *{animation:none!important}
 .bd-ln{display:block;overflow:hidden;padding-bottom:.06em}
-.bd-ln>span{display:block;animation:bd-mask 1.05s var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--d,0ms) + var(--ld,0ms))}
+.bd-ln>span{display:block;animation:bd-mask 1.05s var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms) + var(--bd-ld,0ms))}
 @keyframes bd-rise{from{opacity:0;transform:translateY(28px);filter:blur(6px)}}
 @keyframes bd-fade{from{opacity:0}}
 @keyframes bd-mask{from{transform:translateY(105%)}}
 @keyframes bd-out{to{opacity:0;transform:translateY(-14px);filter:blur(5px)}}
-#stage.bd-snap .cast,#stage.bd-snap #world,#stage.bd-snap .bd-tx{transition:none!important}
+#stage.bd-snap,#stage.bd-snap .cast,.cast.bd-place,#stage.bd-snap #world,#stage.bd-snap .bd-tx{transition:none!important}
 #bd-veil{position:absolute;inset:0;background:var(--bd-paper);opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:50}
 #bd-veil.on{opacity:1;transition-duration:.18s}
 #bd-progress{position:absolute;left:0;bottom:0;width:100%;height:4px;background:var(--bd-accent);transform-origin:left;transform:scaleX(0);transition:transform .8s var(--bd-ease);z-index:40}
@@ -64,6 +64,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0
 #notes .bd-next{font-size:14px;color:#80868f;margin-top:18px}
 #bd-blank{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s;z-index:80}
 #bd-blank.on{opacity:1}
+#bd-turn{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);font:15px/1.4 var(--bd-chrome-font);color:#e8e9ec;pointer-events:none;display:none;z-index:60}
+@media (orientation:portrait) and (pointer:coarse){#bd-turn{display:block}}
+#bd-sheets{display:none}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body>*:not(#bd-sheets){display:none!important}
+  #bd-sheets{display:block}
+  .bd-paper{height:188mm;display:flex;align-items:center;justify-content:center;break-inside:avoid;break-after:page}
+  .bd-paper:last-child{break-after:auto}
+  .bd-sheet{position:relative;flex:none;width:1920px;height:1080px;overflow:hidden;background:var(--bd-paper);color:var(--bd-ink);zoom:.545;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bd-sheet *{transition:none!important;animation:none!important}
+}
 body.still *,body.still *::before,body.still *::after{transition:none!important;animation:none!important}
 body.still #hud,body.still #notes,body.still #cam-safe,body.still #subtitle,body.still #bd-progress,body.still #bd-blank,
 body.video #hud,body.video #notes,body.video #cam-safe,body.video #bd-blank,body.video #bd-progress,
@@ -100,7 +113,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
   /** Line-mask reveal: each string becomes a masked line rising into place, staggered by `step` ms. */
   function lines(list, delay = 0, step = 160) {
     const arr = Array.isArray(list) ? list : String(list).split(/<br\s*\/?>/i);
-    return arr.map((t, k) => `<span class="bd-ln"><span style="--ld:${delay + k * step}ms">${t}</span></span>`).join('');
+    return arr.map((t, k) => `<span class="bd-ln"><span style="--bd-ld:${delay + k * step}ms">${t}</span></span>`).join('');
   }
 
   /** A number that rolls from its previous on-screen value (same text key) to `to`. */
@@ -117,6 +130,16 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     if (plain) return n.toFixed(dec);
     return n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
+
+  const figures = new Map(); // actor id -> draw(numbers, element)
+  /**
+   * A picture drawn from numbers. `draw(s, el)` returns markup (or updates `el` itself); a beat names the numbers in the
+   * actor's `draw: {…}` and the runtime moves them there from wherever they were: a radius grows, a cursor runs along the
+   * time axis, a line bends, a scale changes. Call it before Beatdeck.stage().
+   */
+  function figure(id, draw) { figures.set(id, draw); }
+  const mix = (a, b, p) => (typeof a === 'number' && typeof b === 'number' ? a + (b - a) * p
+    : Array.isArray(a) && Array.isArray(b) && a.length === b.length ? b.map((v, i) => mix(a[i], v, p)) : b);
 
   function stage(config) {
     if (!config || !Array.isArray(config.beats) || config.beats.length === 0) {
@@ -143,12 +166,22 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     const subtitle = $('#subtitle') || make('div', { id: 'subtitle' }, stageEl);
     const camSafe = $('#cam-safe') || make('div', { id: 'cam-safe' }, stageEl);
     const hud = make('div', { id: 'hud' }, document.body);
-    hud.textContent = '→ / Space next   ← back   F fullscreen   P speaker window   N notes on stage   C camera box   B blank';
+
     const notes = make('aside', { id: 'notes' }, document.body);
     const blank = make('div', { id: 'bd-blank' }, document.body);
 
     const beats = config.beats;
     const meta = Object.assign({ title: document.title || 'Beatdeck', width: W, height: H, speechRate: 3.6 }, config.meta || {});
+    // On evidence pages a label must not slide or blur against the chart it belongs to: text fades in where it stands.
+    if (meta.format === 'deep' || meta.format === 'read') document.body.classList.add('bd-steady');
+    const zh = /^zh/i.test(meta.lang || document.documentElement.lang || '');
+    const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+    // A reader needs to know how to turn the page; a speaker also gets the keys for notes, camera box and blank screen.
+    hud.textContent = touch ? (zh ? '左右滑動，或點畫面兩側翻頁' : 'Swipe, or tap either side to turn the page')
+      : meta.format === 'read' ? (zh ? '→ 下一頁　← 上一頁　F 全螢幕' : '→ next   ← back   F fullscreen')
+        : zh ? '→ 下一頁　← 上一頁　F 全螢幕　P 講稿視窗　N 講稿　C 鏡頭框　B 黑畫面'
+          : '→ / Space next   ← back   F fullscreen   P speaker window   N notes on stage   C camera box   B blank';
+    if (LIVE) make('div', { id: 'bd-turn', 'aria-hidden': 'true' }, document.body).textContent = zh ? '手機轉成橫向，字會大一倍' : 'Turn your phone sideways for the full page';
 
     // ---------- cast registry ----------
     const actors = new Map(); // id -> element
@@ -176,7 +209,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     const initialOf = (el) => ({
       x: Number(el.dataset.x ?? W / 2),
       y: Number(el.dataset.y ?? H / 2),
-      s: 1, r: 0, o: 0, cls: '', d: 0, w: null, h: null, vars: {},
+      s: 1, r: 0, o: 0, cls: '', d: 0, w: null, h: null, vars: {}, draw: {}, seen: false,
     });
     // data-stay: once on stage, an actor holds its last state when a beat doesn't mention it
     // (protagonists, props a character has collected). It still exits on an explicit null.
@@ -186,7 +219,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       const host = el.parentElement && el.parentElement.closest('[data-group]');
       return Boolean(el.dataset.member && host && host.hasAttribute('data-stay'));
     };
-    const RESERVED = new Set(['--x', '--y', '--s', '--r', '--o', '--d']);
+    const RESERVED = new Set(['--bd-x', '--bd-y', '--bd-s', '--bd-r', '--bd-o', '--bd-d']);
     const mergeVars = (prev, next) => {
       if (!next) return prev;
       const out = { ...prev };
@@ -218,6 +251,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       return beat.keep.includes(id) || (dot > 0 && beat.keep.includes(id.slice(0, dot)));
     }
 
+    figures.forEach((_, id) => { if (!actors.has(id)) console.error(`Beatdeck: figure "${id}" has no actor (add <div data-cast="${id}"> to #world)`); });
     // Validate beat specs once: unknown actor or group names are authoring bugs.
     beats.forEach((b, i) => {
       Object.keys(b.cast || {}).forEach((id) => {
@@ -241,7 +275,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         const b = beats[k];
         const next = new Map();
         actors.forEach((el, id) => {
-          const pv = prev.get(id);
+          const pv = { ...prev.get(id), seen: prev.get(id).seen || prev.get(id).o > 0, from: undefined, over: undefined };
           const st = specFor(b, id);
           if (st === null) {
             next.set(id, { ...pv, o: 0, d: 0 }); // explicit exit, even when the group is kept
@@ -252,6 +286,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
               w: st.w !== undefined ? st.w : pv.w, h: st.h !== undefined ? st.h : pv.h,
               s: st.s ?? 1, r: st.r ?? 0, o: st.o ?? 1, cls: st.cls ?? '', d: st.d ?? 0,
               vars: mergeVars(pv.vars, st.vars), // CSS custom properties carry over; null removes one
+              draw: { ...pv.draw, ...st.draw }, from: st.from, over: st.over, seen: pv.seen, // a figure's numbers carry over too
             });
           } else if (keeps(b, id) || stays(id)) {
             next.set(id, { ...pv, d: 0 });
@@ -267,12 +302,12 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     const applied = new WeakMap(); // el -> classes the engine added
     const appliedVars = new WeakMap(); // el -> CSS custom properties the engine set
     function applyActor(el, st) {
-      el.style.setProperty('--x', `${st.x}px`);
-      el.style.setProperty('--y', `${st.y}px`);
-      el.style.setProperty('--s', String(st.s));
-      el.style.setProperty('--r', `${st.r}deg`);
-      el.style.setProperty('--o', String(st.o));
-      el.style.setProperty('--d', `${st.d}ms`);
+      el.style.setProperty('--bd-x', `${st.x}px`);
+      el.style.setProperty('--bd-y', `${st.y}px`);
+      el.style.setProperty('--bd-s', String(st.s));
+      el.style.setProperty('--bd-r', `${st.r}deg`);
+      el.style.setProperty('--bd-o', String(st.o));
+      el.style.setProperty('--bd-d', `${st.d}ms`);
       const prevVars = appliedVars.get(el) || {};
       Object.keys(prevVars).forEach((k) => { if (!(k in st.vars)) el.style.removeProperty(k); });
       Object.entries(st.vars).forEach(([k, v]) => el.style.setProperty(k, v));
@@ -293,15 +328,69 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       return `translate(${W / 2}px,${H / 2}px) scale(${z}) translate(${-x}px,${-y}px)`;
     }
 
-    function applyWorld(n) {
+    // ---------- figures: the numbers on screen now, and the run that is moving them ----------
+    const shown = new Map();
+    const running = new Map();
+    function drawFigure(id, numbers) {
+      shown.set(id, numbers);
+      const el = actors.get(id);
+      const markup = figures.get(id)(numbers, el);
+      if (typeof markup === 'string') el.innerHTML = markup;
+    }
+    function moveFigure(id, st, forward, wasHidden) {
+      cancelAnimationFrame(running.get(id));
+      const now = shown.get(id);
+      const to = st.draw;
+      if (instant || MODE.still || !now || (wasHidden && !(forward && st.from))) { drawFigure(id, to); return; }
+      const start = { ...(wasHidden ? to : now), ...(forward ? st.from : null) };
+      if (JSON.stringify(start) === JSON.stringify(to)) { if (wasHidden) drawFigure(id, to); return; }
+      const timed = forward && st.over > 0; // `over` seconds at an even pace: a process running to scale
+      const ms = timed ? st.over * 1000 : 1400;
+      const t0 = performance.now();
+      const step = () => {
+        const t = clamp((performance.now() - t0) / ms, 0, 1);
+        const p = timed ? t : expoOut(t);
+        drawFigure(id, Object.fromEntries(Object.entries(to).map(([k, v]) => [k, start[k] === undefined ? v : mix(start[k], v, p)])));
+        if (t < 1) running.set(id, requestAnimationFrame(step));
+      };
+      step();
+    }
+
+    let instant = false; // inside snap(): everything lands at once
+    const onStage = new Map(); // id -> the state it was last given
+    function applyWorld(n, forward = false) {
       const states = resolve(n);
-      states.forEach((st, id) => applyActor(actors.get(id), st));
+      // A hidden actor appears where it now belongs. Only one that has never been on stage and was given a start
+      // (data-x / data-y) travels in from it.
+      const hidden = new Set();
+      const placed = [];
+      states.forEach((st, id) => {
+        const was = onStage.get(id);
+        if (was && was.o > 0) return;
+        hidden.add(id);
+        const el = actors.get(id);
+        if (instant || !(st.o > 0) || (!st.seen && (el.dataset.x !== undefined || el.dataset.y !== undefined))) return;
+        el.classList.add('bd-place');
+        applyActor(el, { ...st, o: 0 });
+        placed.push(el);
+      });
+      if (placed.length) { void stageEl.offsetWidth; placed.forEach((el) => el.classList.remove('bd-place')); }
+      states.forEach((st, id) => {
+        applyActor(actors.get(id), st);
+        if (figures.has(id) && st.o > 0) moveFigure(id, st, forward, hidden.has(id));
+        onStage.set(id, st);
+      });
       world.style.transform = camOf(beats[n]);
+      // A beat may name its ground; the deck styles [data-ground=paper] and [data-ground=…]. Leaving text keeps the old one.
+      textOut.dataset.ground = stageEl.dataset.ground || 'paper';
+      stageEl.dataset.ground = beats[n].ground || 'paper';
     }
 
     function snap(fn) {
       stageEl.classList.add('bd-snap');
+      instant = true;
       fn();
+      instant = false;
       void stageEl.offsetWidth;
       stageEl.classList.remove('bd-snap');
     }
@@ -383,11 +472,11 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         exits += 1;
       });
       if (!MODE.still && exits) clearOutTimer = setTimeout(() => { textOut.innerHTML = ''; }, 420);
-      const base = exits && !MODE.still ? 260 : 0;
+      const base = exits && !MODE.still ? 120 : 0; // the new page arrives while the old one is still leaving
       textLayer.style.setProperty('--bd-base', `${base}ms`);
 
       items.forEach((t) => {
-        const style = `${t.at || ''};--d:${t.d || 0}ms`;
+        const style = `${t.at || ''};--bd-d:${t.d || 0}ms`;
         const cls = `bd-tx${t.cls ? ` ${t.cls}` : ''}`;
         const h = hash(t);
         let el = existing.get(t.k);
@@ -439,8 +528,10 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       const s = String(b.say || '');
       // Same counting as estimateBeatSeconds() in scripts/lib/browser.mjs, so notes and script.md agree.
       const cjkRe = /[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff]/g;
-      const cjk = (s.match(cjkRe) || []).length;
-      const words = (s.replace(cjkRe, ' ').match(/[A-Za-z0-9]+(?:[._'-][A-Za-z0-9]+)*/g) || []).length;
+      let cjk = (s.match(cjkRe) || []).length;
+      let rest = s.replace(cjkRe, ' ');
+      if (cjk) { cjk += (rest.match(/\d/g) || []).length; rest = rest.replace(/\d+(?:[.,]\d+)*/g, ' '); } // 1951 is four syllables in Chinese
+      const words = (rest.match(/[A-Za-z0-9]+(?:[._'-][A-Za-z0-9]+)*/g) || []).length;
       if (!s.trim()) return 1.5;
       return Math.max(1.5, cjk / (meta.speechRate || 3.6) + words / 2.5);
     };
@@ -491,6 +582,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       const b = beats[n];
       clearTimeline();
       const first = cur < 0;
+      const forward = first || n === cur + 1;
       const finish = () => {
         renderText(b);
         if (typeof b.enter === 'function') {
@@ -503,7 +595,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
           snap(() => { if (n > 0) applyWorld(n - 1); });
         }
         if (MODE.still) snap(() => applyWorld(n));
-        else applyWorld(n);
+        else applyWorld(n, forward);
       };
       if (b.cut && !MODE.still && !first) {
         veil.classList.add('on');
@@ -587,8 +679,38 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         if (e.target.closest('a,button,input,textarea,select,[data-no-advance]')) return;
         if (e.clientX < innerWidth * 0.25) prev(); else next();
       });
+      // Swipe to turn the page, unless the reader has zoomed in.
+      let from = null;
+      addEventListener('touchstart', (e) => { from = e.touches.length === 1 && !(window.visualViewport && window.visualViewport.scale > 1.05) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+      addEventListener('touchend', (e) => {
+        if (!from) return;
+        const [dx, dy] = [e.changedTouches[0].clientX - from[0], e.changedTouches[0].clientY - from[1]];
+        from = null;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > 1.6 * Math.abs(dy)) { if (dx < 0) next(); else prev(); }
+      }, { passive: true });
       hud.classList.add('on');
       setTimeout(() => hud.classList.remove('on'), 3500);
+
+      // The browser's own Print: every page settled, one sheet of paper each.
+      const sheets = make('div', { id: 'bd-sheets' }, document.body);
+      addEventListener('beforeprint', () => {
+        const here = cur;
+        MODE.still = true;
+        sheets.innerHTML = '';
+        beats.forEach((b, i) => {
+          if (b.pdfSkip) return;
+          render(i);
+          const sheet = make('div', { class: 'bd-sheet', 'data-ground': stageEl.dataset.ground }, make('div', { class: 'bd-paper' }, sheets));
+          [world, textLayer].forEach((layer) => {
+            const copy = layer.cloneNode(true);
+            copy.style.cssText = layer === world ? `position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0;transform:${world.style.transform}` : 'position:absolute;inset:0';
+            sheet.appendChild(copy);
+          });
+        });
+        MODE.still = false;
+        render(here);
+      });
+      addEventListener('afterprint', () => { sheets.innerHTML = ''; });
     }
 
     const api = {
@@ -596,7 +718,8 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       meta,
       list: () => beats.map((b, index) => ({
         index, id: b.id, chapter: b.chapter, speaker: b.speaker, say: b.say || '',
-        duration: b.duration, note: b.note, pdfSkip: Boolean(b.pdfSkip), cut: Boolean(b.cut),
+        duration: b.duration, note: b.note, pdfSkip: Boolean(b.pdfSkip), cut: Boolean(b.cut), appendix: Boolean(b.appendix),
+        runs: Math.max(0, ...Object.values(b.cast || {}).map((st) => (st && st.over) || 0)), // seconds a figure on this beat keeps running
       })),
       current: () => cur,
       goTo: (i) => render(i),
@@ -613,5 +736,5 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     return api;
   }
 
-  window.Beatdeck = Object.assign(window.Beatdeck || {}, { version: '2.0', stage, spawn, lines, count });
+  window.Beatdeck = Object.assign(window.Beatdeck || {}, { version: '2.0', stage, spawn, lines, count, figure });
 })();

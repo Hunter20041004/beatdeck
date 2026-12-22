@@ -13,15 +13,19 @@
  *
  * --font  Family:weight=path. weight is one value (400) or a variable range (400 900); repeat per face.
  *         Sources: .ttf, .otf, .woff or .woff2 (not .ttc collections).
+ *         Without a path ("Noto Serif TC:900", "Barlow:600") the face is taken from the npm package
+ *         @expo-google-fonts/<family>, which carries the open-licence Google Fonts as full .ttf files.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import subsetFont from 'subset-font';
 
 function usage(msg) {
   if (msg) console.error(`fonts.mjs: ${msg}`);
   console.error(
-    'Usage: node scripts/fonts.mjs <deck.html> --font "Family:weight=path" [--font …] [--out dir] [--extra "chars"] [--link=false]'
+    'Usage: node scripts/fonts.mjs <deck.html> --font "Family:weight" (a Google Fonts family) or --font "Family:weight=path" [--font …] [--out dir] [--extra "chars"] [--link=false]'
   );
   process.exit(1);
 }
@@ -72,18 +76,42 @@ const punct = '，。、；：？！「」『』（）《》〈〉—–…·・
 const chars = new Set(Array.from(ascii + punct + text).filter((c) => c.codePointAt(0) >= 32));
 const charString = Array.from(chars).join('');
 
+/** A Google Fonts face from npm: download the package once per machine, unpack only the weight asked for. */
+function fetchFace(family, weight) {
+  const slug = family.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const pkg = `@expo-google-fonts/${slug}`;
+  const dir = path.join(os.tmpdir(), 'beatdeck-fonts', slug);
+  const find = () => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).find((f) => new RegExp(`_${weight}[A-Za-z]+\\.ttf$`).test(f) && !/italic/i.test(f)) : null);
+  if (!find()) {
+    fs.mkdirSync(dir, { recursive: true });
+    if (!fs.readdirSync(dir).some((f) => f.endsWith('.tgz'))) {
+      console.log(`  fetching ${pkg} from npm…`);
+      const got = spawnSync('npm', ['pack', pkg, '--silent', '--pack-destination', dir], { encoding: 'utf8', shell: process.platform === 'win32' });
+      if (got.status !== 0) usage(`could not get ${pkg} from npm (${String(got.stderr || got.error || '').trim().split('\n')[0] || 'no answer'}). Check the family name on fonts.google.com, or pass a file: --font "${family}:${weight}=/path/to/font.ttf"`);
+    }
+    const tgz = fs.readdirSync(dir).find((f) => f.endsWith('.tgz'));
+    const names = spawnSync('tar', ['-tzf', tgz], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 26 }).stdout.split('\n').filter((f) => /\.ttf$/.test(f));
+    const want = names.find((f) => new RegExp(`_${weight}[A-Za-z]+\\.ttf$`).test(f) && !/italic/i.test(f));
+    if (!want) usage(`${pkg} has no weight ${weight}; it has ${[...new Set(names.map((f) => (f.match(/_(\d{3})/) || [])[1]).filter(Boolean))].sort().join(', ')}`);
+    spawnSync('tar', ['-xzf', tgz, want], { cwd: dir });
+    spawnSync('tar', ['-xzf', tgz, 'package/LICENSE_FONT'], { cwd: dir, stdio: 'ignore' }); // travels with the subset, as the licence asks
+  }
+  return path.join(dir, find());
+}
+
 function parseFace(spec) {
   const eq = spec.lastIndexOf('=');
-  const colon = spec.lastIndexOf(':', eq);
-  if (eq < 0 || colon < 0) usage(`bad --font "${spec}"; expected Family:weight=path`);
+  const colon = spec.lastIndexOf(':', eq < 0 ? undefined : eq);
+  if (colon < 0) usage(`bad --font "${spec}"; expected Family:weight or Family:weight=path`);
   const family = spec.slice(0, colon).trim();
-  const weight = spec.slice(colon + 1, eq).trim() || '400';
-  const file = spec.slice(eq + 1).trim();
+  const weight = spec.slice(colon + 1, eq < 0 ? undefined : eq).trim() || '400';
   if (!family) usage(`no family in --font "${spec}"`);
   if (!/^\d{3}( \d{3})?$/.test(weight)) usage(`weight must be like 400 or "400 900" in --font "${spec}"`);
+  const file = eq < 0 ? fetchFace(family, weight) : spec.slice(eq + 1).trim();
   if (!fs.existsSync(file)) usage(`font file not found: ${file}`);
   if (/\.ttc$/i.test(file)) usage(`${file}: .ttc collections are not supported; extract one face first`);
-  return { family, weight, file };
+  const licence = eq < 0 ? path.join(os.tmpdir(), 'beatdeck-fonts', family.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 'package', 'LICENSE_FONT') : '';
+  return { family, weight, file, licence: licence && fs.existsSync(licence) ? licence : '' };
 }
 
 const faces = fonts.map(parseFace);
@@ -96,6 +124,7 @@ for (const f of faces) {
   const slug = `${f.family.replace(/[^A-Za-z0-9]+/g, '')}-${f.weight.replace(' ', '-')}.woff2`;
   fs.writeFileSync(path.join(outDir, slug), buf);
   total += buf.length;
+  if (f.licence) fs.copyFileSync(f.licence, path.join(outDir, `LICENSE-${f.family.replace(/[^A-Za-z0-9]+/g, '')}.txt`));
   rules.push(
     `@font-face{font-family:'${f.family.replace(/'/g, "\\'")}';font-style:normal;font-weight:${f.weight};font-display:swap;src:url('${slug}') format('woff2');}`
   );

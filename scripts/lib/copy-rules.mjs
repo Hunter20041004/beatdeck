@@ -156,8 +156,11 @@ export const MAINLAND_TERMS = [
   ['激活', '啟用'], ['智能', '智慧'], ['打印', '列印'], ['菜單', '選單'], ['登錄', '登入'],
   ['算法', '演算法'], ['芯片', '晶片'], ['短信', '簡訊'], ['高清', '高畫質'], ['實時', '即時'],
   ['運營', '營運'], ['質量', '品質'], ['程序員', '工程師'], ['優質內容', '好內容'], ['點贊', '按讚'],
-  ['二維碼', 'QR Code'], ['U盤', '隨身碟'], ['移動端', '行動裝置'], ['用戶體驗', '使用者體驗'],
+  ['二維碼', 'QR Code'], ['產品質量', '產品品質'], ['U盤', '隨身碟'], ['移動端', '行動裝置'], ['用戶體驗', '使用者體驗'],
 ];
+
+// Where the same two characters are ordinary Taiwan usage: 算法 as a way of calculating, 質量 as mass.
+const TAIWAN_SENSE = /(?:[這那哪兩幾各每同換別新舊照原的種]|一樣|不同|原來|計)算法|算法(?=[同是見和與：:，。、）)]|不同|一樣|如下|在第|寫在|$)|(?:太陽|原子|分子|空氣|物體|行星|恆星|地球|總)的?質量|質量(?=守恆|中心|數|密度|大|小|\s*\d)/g;
 
 /** @param {string} lang */
 export function isTraditionalChinese(lang) {
@@ -215,7 +218,7 @@ export function checkText(text, { lang = '' } = {}) {
       out.push({ type: 'zh-variant', message: `Simplified characters in a Traditional Chinese deck: ${simp.slice(0, 12).join('')}` });
     }
     // A Taiwan term can contain the mainland one (演算法 ⊃ 算法): only count it outside the Taiwan word.
-    const terms = MAINLAND_TERMS.filter(([m, tw]) => text.split(tw).some((part) => part.includes(m)));
+    const terms = MAINLAND_TERMS.filter(([m, tw]) => text.split(tw).some((part) => part.replace(TAIWAN_SENSE, ' ').includes(m)));
     if (terms.length) {
       out.push({
         type: 'zh-term',

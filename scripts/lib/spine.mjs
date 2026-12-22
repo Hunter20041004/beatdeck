@@ -85,7 +85,7 @@ export function checkSpine(spine, beats) {
   let at = -1;
   (beats || []).forEach((b, i) => {
     const ch = text(b && b.chapter);
-    if (!ch) return; // a beat without a chapter continues the current section
+    if (!ch || b.appendix) return; // a beat without a chapter continues the current section; an appendix stands outside the argument
     if (!order.has(ch)) { stray.add(ch); return; }
     const k = order.get(ch);
     if (k < at) back.push(`beat ${i + 1} returns to "${ch}"`);
@@ -110,6 +110,7 @@ export function sectionTimes(spine, beats, secondsOf) {
   const index = new Map(rows.map((r, k) => [r.chapter, k]));
   let current = -1;
   (beats || []).forEach((b, i) => {
+    if (b && b.appendix) return;
     const ch = text(b && b.chapter);
     if (ch && index.has(ch)) current = index.get(ch);
     if (current < 0) return;

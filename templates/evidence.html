@@ -5,21 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
 <style>
-/* DESIGN: one ground, one ink, one colour per thing the deck compares. A colour means the same thing on every page. */
+/* DESIGN: decide all of this for the subject before writing a page. A deck that keeps these values looks like every other deck.
+   Type: two faces that sound like the subject. A Google Fonts name is enough, and running this again after editing copy keeps it complete:
+     fonts.mjs deck.html --font "Noto Serif TC:900" --font "Barlow:600" …
+   Colour: --field is the deck's own colour at full strength, for the pages that carry the talk (cover, the question, the turn, the
+   decision, the close); evidence pages stay on --paper. One colour per thing the deck compares, the same on every page. */
 :root{
-  --paper:#FBFBF9; --ink:#1A1F24; --muted:#59636C; --rule:#D6DBDF; --focus:#B5432A; --other:#8C99A3;
-  --display:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
-  --text:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
-  --fig-paper:var(--paper); --fig-ink:var(--ink); --fig-muted:var(--muted); --fig-rule:var(--rule);
-  --bd-paper:var(--paper); --bd-ink:var(--ink); --bd-accent:var(--focus); --bd-viewport:#101316;
+  --display:"TODO display face","PingFang TC","Microsoft JhengHei",sans-serif; --text:"TODO text face","PingFang TC","Microsoft JhengHei",sans-serif;
+  --field:#15191D; --on-field:#FFFFFF; --bd-accent:var(--focus); --bd-viewport:#101316;
 }
-body{font-family:var(--text);color:var(--ink)}
-.title{font:700 104px/1.12 var(--display)}
-.head{font:700 54px/1.24 var(--display)}
-.sub{font:400 30px/1.4 var(--text);color:var(--muted)}
-.body{font:400 31px/1.6 var(--text)} .body p{margin:0 0 .6em} .body b{font-weight:700}
-.src{font:400 24px/1.4 var(--text);color:var(--muted)}
-.foot{font:500 24px/1.4 var(--text);color:var(--muted);text-align:right} .foot [data-goto]{text-decoration:underline;text-underline-offset:5px}
+[data-ground=paper]{ --paper:#FFFFFF; --ink:#15191D; --muted:#55606A; --rule:#D3D9DE; --focus:#D4401F; --other:#8C99A3 }
+[data-ground=field]{ --paper:var(--field); --ink:var(--on-field); --muted:color-mix(in srgb,var(--on-field) 78%,var(--field)); --rule:color-mix(in srgb,var(--on-field) 34%,var(--field)); --focus:#FFC94D; --other:#8C99A3 }
+[data-ground]{ --fig-paper:var(--paper); --fig-ink:var(--ink); --fig-muted:var(--muted); --fig-rule:var(--rule); --bd-paper:var(--paper); --bd-ink:var(--ink) }
+#stage{font-family:var(--text)} .bd-tx{color:var(--ink)}
+.title{font:700 {{TITLE_PX}}px/1.12 var(--display)}
+.mark{font:600 30px/1.4 var(--text);color:var(--focus)}
+.head{font:700 {{HEAD_PX}}px/1.22 var(--display)}
+.sub{font:400 {{SUB_PX}}px/1.4 var(--text);color:var(--muted)}
+.big{font:700 120px/1.05 var(--display)}
+.body{font:400 {{BODY_PX}}px/1.55 var(--text)} .body p{margin:0 0 .6em} .body b{font-weight:700}
+.src{font:400 23px/1.4 var(--text);color:var(--muted)}
+.foot{font:500 23px/1.4 var(--text);color:var(--muted);text-align:right} [data-goto]:not(tr){text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .toc{width:100%;border-collapse:collapse;font:400 36px/1.35 var(--text)} .toc td{padding:20px 0;border-bottom:1.5px solid var(--rule);vertical-align:baseline} .toc td:last-child{text-align:right;color:var(--muted)} .toc b{display:block;font-weight:700} .toc span{color:var(--muted);font-size:30px}
 </style>
 </head>
@@ -43,18 +49,23 @@ const meta = {
 
 // ---------- the numbers: computed once here (or pasted from your analysis script), read by every page ----------
 const N = {};
+const SIZE = {{LABEL_PX}}; // chart labels: plot({ size: SIZE, … })
 
 // ---------- pages ----------
 const beats = [];
 const at = (x, y, w) => `left:${x}px;top:${y}px${w ? `;width:${w}px` : ''}`;
+// chapter: the question this section answers, in the audience's words (it stands above the headline)
 // head: the finding, one string per line · sub: what the exhibit shows (measure, unit, period) · src: source, period, n
-function page(id, chapter, { head, sub = '', src = '', text = [], ...rest }) {
-  const under = 74 + head.length * 67;
-  beats.push({ id, chapter, say: '', ...rest, text: [
-    { k: `head:${head}`, at: at(110, 64, 1700), html: `<div class="head" data-expected-lines="${head.length}">${lines(head)}</div>` },
+// field: true fills the stage with the deck's own colour, for the few pages that carry the talk
+// appendix: true for a page that is only opened when somebody asks; give it a label instead of a chapter: page('table', 'Appendix', { appendix: true, … })
+function page(id, chapter, { head, sub = '', src = '', text = [], field = false, appendix = false, ...rest }) {
+  const top = chapter ? 100 : 72; const under = top + head.length * {{HEAD_PX}} * 1.22 + 12;
+  beats.push({ id, chapter: appendix ? undefined : chapter, appendix, say: '', ground: field ? 'field' : '', ...rest, text: [
+    chapter && { k: `mark:${chapter}`, at: at(110, 50, 1500), html: `<div class="mark">${chapter}</div>` },
+    { k: `head:${head}`, at: at(110, top, 1700), html: `<div class="head" data-expected-lines="${head.length}">${lines(head)}</div>` },
     sub && { k: `sub:${sub}`, at: at(110, under, 1700), html: `<div class="sub">${sub}</div>` },
     ...text,
-    src && { k: `src:${src}`, at: at(110, 1010, 1380), html: `<div class="src">${src}</div>` },
+    src && { k: `src:${src}`, at: at(110, 1012, 1380), html: `<div class="src">${src}</div>` },
   ].filter(Boolean) });
 }
 /*BEATDECK:BEATS*/
@@ -68,7 +79,7 @@ if (toc) {
   }).join('')}</table>` });
 }
 beats.forEach((b, i) => {
-  if (i) b.text.push({ k: 'foot', at: at(1510, 1010, 300), html: `<div class="foot">${toc && b !== toc ? '<span data-goto="contents">TODO contents</span>　' : ''}${i + 1} / ${beats.length}</div>` });
+  if (i) b.text.push({ k: 'foot', at: at(1510, 1012, 300), html: `<div class="foot">${toc && b !== toc ? '<span data-goto="contents">TODO contents</span>　' : ''}${i + 1} / ${beats.length}</div>` });
 });
 
 Beatdeck.stage({ meta, beats });

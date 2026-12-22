@@ -177,6 +177,12 @@ async function inspectActiveBeat(page, format) {
         if (!tn.nodeValue || !tn.nodeValue.trim()) continue;
         const p = tn.parentElement;
         if (!p || !isVisibleInStage(p)) continue;
+        // Counting <br>s: a block inside the element (a lead-in on its own line) is not one of its lines.
+        if (!hasExpectedAttr && !hasLintAttr) {
+          let b = p;
+          while (b !== el && /^(inline|contents)/.test(getComputedStyle(b).display)) b = b.parentElement;
+          if (b !== el) continue;
+        }
         range.selectNodeContents(tn);
         for (const r of range.getClientRects()) {
           if (r.width <= 0.5 || r.height <= 0.5) continue;
@@ -414,7 +420,8 @@ async function inspectActiveBeat(page, format) {
       const allowList = host ? host.getAttribute('data-lint-allow').split(/[\s,]+/).filter(Boolean) : [];
       segments.push({ text: v, allow: allowList });
       const logicalFont = (parseFloat(getComputedStyle(p).fontSize) || 0);
-      if (!allowList.includes('text-density') && !p.closest('svg') && !p.closest('[aria-hidden="true"]') && logicalFont >= 14) {
+      // In a deep deck a table is an exhibit, like a chart: its cells are not running text.
+      if (!allowList.includes('text-density') && !(format !== 'talk' && p.closest('table')) && !p.closest('svg') && !p.closest('[aria-hidden="true"]') && logicalFont >= 14) {
         cjkCount += (v.match(/[㐀-鿿぀-ヿ]/g) || []).length;
         latinWords += (v.replace(/[㐀-鿿぀-ヿ]/g, ' ').match(/[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*/g) || []).length;
       }
@@ -433,6 +440,11 @@ async function inspectActiveBeat(page, format) {
         message: `~${Math.round(load)} word-equivalents on stage (${latinWords} words + ${cjkCount} CJK chars), over the ${room} this format allows; ${format === 'read' ? 'split the page' : 'move detail into the narration'}`,
       });
     }
+    // How much of the page is set too small for a room. The source line and page number at the foot do not count.
+    const chars = (t) => t.replace(/\s/g, '').length;
+    const read = sizedText.filter((q) => { const r = q.el.getBoundingClientRect(); return (r.top - stage.getBoundingClientRect().top) / scale < 975; });
+    const allChars = read.reduce((a, q) => a + chars(q.text), 0);
+    const smallShare = allChars > 60 ? read.filter((q) => q.font < 29.5).reduce((a, q) => a + chars(q.text), 0) / allChars : 0;
     const lis = allElements.filter((el) => el.tagName === 'LI' && isVisibleInStage(el) && !allows(el, 'bullet-stack'));
     if (lis.length >= 6) {
       warnings.push({ type: 'bullet-stack', message: `${lis.length} visible bullet points on one beat` });
@@ -454,6 +466,13 @@ async function inspectActiveBeat(page, format) {
     let headlineBox = null;
     const sr = stage.getBoundingClientRect();
     const k = sr.width / 1920 || 1;
+    // On an evidence page the largest text may be the number that proves the point, inside the exhibit.
+    // The headline is the largest sentence in the top third.
+    if (format !== 'talk') {
+      const said = (t) => (t.match(/[㐀-鿿぀-ヿ]/g) || []).length >= 5 || (t.match(/[A-Za-z]{2,}/g) || []).length >= 3;
+      const top = sizedText.filter((q) => q.font >= 40 && (q.el.getBoundingClientRect().top - sr.top) / k < 360 && said(textOf(blockOf(q.el))));
+      if (top.length) topEl = top.reduce((a, q) => (q.font > a.font ? q : a)).el;
+    }
     if (topEl) {
       const block = blockOf(topEl);
       const text = textOf(block);
@@ -560,7 +579,7 @@ async function inspectActiveBeat(page, format) {
     const numbers = (onStage.match(/\d[\d,.]*/g) || []).length;
     const hasSource = /來源|出處|資料[:：]|\bsources?\b|\bdata:|\bn\s*=\s*\d/i.test(onStage);
 
-    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineBox, hasClaim, anchors, fonts, numbers, hasSource };
+    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineBox, hasClaim, anchors, fonts, numbers, hasSource, smallShare };
   }, format);
 }
 
@@ -786,13 +805,16 @@ const family = (t) => String(t || '').replace(/-(left|right|up|down)$/, '');
  * @param {number} total
  * @param {string[]} allow  META.lintAllow
  */
-async function checkMotion(browser, input, total, allow, beatList = [], spine = null) {
+async function checkMotion(browser, input, total, allow, beatList = [], spine = null, onError = () => {}) {
   const warnings = [];
   const context = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
   try {
     await context.addInitScript(variableClockInitScript);
     await context.addInitScript(motionProbeInitScript);
     const page = await context.newPage();
+    // Some decks only break while playing: a figure that draws, a timer, a click. The still pass never runs that code.
+    page.on('pageerror', (err) => onError(`pageerror: ${err.message}`));
+    page.on('console', (msg) => { if (msg.type() === 'error') onError(`console.error: ${msg.text()}`); });
     const cdp = await context.newCDPSession(page);
     await cdp.send('Animation.enable');
     await page.goto(resolveDeckUrl(input, { bare: true, p: 1 }), { waitUntil: 'domcontentloaded' });
@@ -1160,6 +1182,7 @@ async function main() {
           hasClaim: inspected.hasClaim,
           unsourced: i > 0 && inspected.numbers >= 4 && !inspected.hasSource,
           numbers: inspected.numbers,
+          small: i > 0 && !apiInfo.beats[i].appendix && inspected.smallShare > 0.45,
           filled: await filledAreas(page, inkPage),
         };
         for (const ch of inspected.fonts?.missing || []) fontMissing.add(ch);
@@ -1253,6 +1276,17 @@ async function main() {
           });
         }
       }
+      if (apiInfo.format === 'deep' && !sayAllowed('small-text') && !isSkeleton) {
+        const small = perBeat.map((b, i) => (b && b.small ? i + 1 : 0)).filter(Boolean);
+        const pages = perBeat.filter((b, i) => i > 0 && !apiInfo.beats[i].appendix).length;
+        if (small.length > Math.max(1, pages / 3)) {
+          warnings.push({
+            beat: 'deck',
+            type: 'small-text',
+            message: `most of the text on ${small.length} of ${pages} pages is under 30px on a 1920 stage (beats ${small.join(', ')}); the back row cannot read it. Say less and set it larger: remarks 34px and up, chart labels 30, and move the detail to the notes or an appendix page`,
+          });
+        }
+      }
       if (!sayAllowed('layout-repeat') && !isSkeleton) {
         const hold = apiInfo.format === 'talk' ? 3 : 8; // in a deep deck one exhibit may grow over several clicks
         for (let start = 0; start < total; ) {
@@ -1333,7 +1367,8 @@ async function main() {
 
       let carried = new Set();
       if (flags.motion !== false) {
-        const motion = await checkMotion(page.context().browser(), input, total, apiInfo.lintAllow, apiInfo.beats, apiInfo.spine);
+        const motion = await checkMotion(page.context().browser(), input, total, apiInfo.lintAllow, apiInfo.beats, apiInfo.spine,
+          (message) => { if (!runtimeErrors.some((e) => e.message === message)) runtimeErrors.push({ beat: 'playing live', message }); });
         carried = motion.carried || carried;
         warnings.push(...motion);
       }
@@ -1359,19 +1394,26 @@ async function main() {
         }
       }
 
+      if (await page.evaluate(() => [...document.querySelectorAll('style')].some((s) => /TODO (display|text) face/.test(s.textContent)))) {
+        warnings.push({
+          beat: 'deck',
+          type: 'placeholder',
+          message: 'the typefaces are still TODO in the style block; choose two that sound like this subject and embed them, e.g. fonts.mjs <deck.html> --font "Noto Serif TC:900" --font "Barlow:600"',
+        });
+      }
       if (fontMissing.size) {
         const sample = Array.from(fontMissing).slice(0, 16).join('');
         notes.push({
           beat: 'deck',
           type: 'font-fallback',
-          message: `${fontMissing.size} character(s) that no named font in their stack provides on this machine (e.g. ${sample}); they render in a system fallback you did not choose. Embed the faces with fonts.mjs`,
+          message: `${fontMissing.size} character(s) that no named font in their stack provides on this machine (e.g. ${sample}); they render in a system fallback you did not choose. Embed the faces: fonts.mjs <deck.html> --font "Family:weight" (a Google Fonts name is enough)`,
         });
       }
       if (fontLocal.size) {
         notes.push({
           beat: 'deck',
           type: 'font-fallback',
-          message: `Renders with locally installed font(s) that are not embedded: ${Array.from(fontLocal).join(', ')}. Viewers on another machine or a phone will see a different face; embed them with fonts.mjs`,
+          message: `Renders with locally installed font(s) that are not embedded: ${Array.from(fontLocal).join(', ')}. Viewers on another machine or a phone will see a different face, and a system face makes every deck look alike. Choose faces for this subject and embed them: fonts.mjs <deck.html> --font "Family:weight" (a Google Fonts name is enough)`,
         });
       }
 

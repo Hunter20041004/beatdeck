@@ -9,7 +9,8 @@
  *   { k: 'axes',  at: 'left:120px;top:300px', html: p.svg(p.axes()) },
  *   { k: 'north', at: 'left:120px;top:300px', html: p.svg(p.line(north, { color: 'var(--north)' }), p.note(2009, 31, 'New rule\nin May 2009')) },
  *
- * Look: set --fig-ink, --fig-muted, --fig-rule and --fig-paper on #stage, and `size` (label size in px, default 28).
+ * Look: set --fig-ink, --fig-muted, --fig-rule and --fig-paper on #stage, and `size` (label size in px, default 30;
+ * about 26 on a page people read alone).
  */
 (() => {
   const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -36,7 +37,7 @@
   }
 
   function plot(o) {
-    const { w, h, size = 28 } = o;
+    const { w, h, size = 30 } = o;
     const pad = { l: 96, r: 40, t: 24, b: 60, ...o.pad };
     const ax = o.x || {};
     const ay = o.y || {};
@@ -99,6 +100,18 @@
       return `<line x1="${n1(px)}" y1="${n1(py)}" x2="${n1(px + dx)}" y2="${n1(py + dy)}" style="stroke:${color};stroke-width:2"/><circle cx="${n1(px)}" cy="${n1(py)}" r="9" style="fill:var(--fig-paper,#fff);stroke:${color};stroke-width:4"/>`
         + text(px + dx + (anchor === 'end' ? -10 : 10), py + dy + (dy < 0 ? -(rows - 1) * size * 1.28 : 0) + size * 0.3, words, { size, color, anchor, weight: 600 });
     }
+    /** A stretch of the x axis that matters, with its name: a period, a safe range, the part the headline is about. */
+    function zone({ from, to, label = '', color = 'var(--focus,#c2452d)', opacity = 0.12, big = false } = {}) {
+      const [a, b] = [X(from), X(to)]; const s = big ? size * 1.5 : size;
+      return `<rect x="${n1(Math.min(a, b))}" y="${top}" width="${n1(Math.abs(b - a))}" height="${n1(bottom - top)}" style="fill:${color};opacity:${opacity}"/>`
+        + (label ? text((a + b) / 2, top + s, label, { size: s, color, anchor: 'middle', weight: 700 }) : '');
+    }
+    /** The distance the page is about, measured on the chart: an arrow between two values with its size beside it. */
+    function gap({ x, y1, y2, label = '', color = 'var(--focus,#c2452d)', dx = 18, big = true } = {}) {
+      const px = X(x); const [a, b] = [Y(y1), Y(y2)]; const down = b > a ? 1 : -1; const s = big ? size * 1.7 : size; const t = size * 0.42;
+      return `<path d="M${n1(px)} ${n1(a)}V${n1(b - down * t)}" style="stroke:${color};stroke-width:5;fill:none"/><path d="M${n1(px - t)} ${n1(b - down * t * 1.5)}L${n1(px)} ${n1(b)}L${n1(px + t)} ${n1(b - down * t * 1.5)}Z" style="fill:${color}"/>`
+        + (label ? text(px + dx, (a + b) / 2 + s * 0.34 - (String(label).split('\n').length - 1) * s * 0.64, label, { size: s, color, weight: 700, anchor: dx < 0 ? 'end' : 'start' }) : '');
+    }
     /** Names at the line ends instead of a legend: [{ y, label, color }], pushed apart where they would touch. */
     function names(list, { x = null, weight = 700 } = {}) {
       const gap = size * 1.25; const at = x === null ? right : X(x);
@@ -113,11 +126,11 @@
       return rows.map((q) => `${Math.abs(q.py - Y(q.y)) > 12 ? `<path d="M${n1(at + 4)} ${n1(Y(q.y))}L${n1(at + 14)} ${n1(q.py)}" style="fill:none;stroke:${q.color};stroke-width:2"/>` : ''}${text(at + 18, q.py + size * 0.34, q.label, { size, color: q.color, weight })}`).join('');
     }
     const svg = (...parts) => `<svg class="fig" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible;display:block">${parts.join('')}</svg>`;
-    return { w, h, X, Y, left, right, top, bottom, axes, line, band, area, bars, dots, level, note, names, text, svg };
+    return { w, h, X, Y, left, right, top, bottom, axes, line, band, area, bars, dots, level, zone, gap, note, names, text, svg };
   }
 
   /** Sorted horizontal bars with their names on the left: rows [{ label, value, color, note }]. */
-  function ranking({ w, rows, size = 28, row = 58, labels = 260, max = null, format = plain, color = 'var(--fig-ink,#1b1f24)', mark = null, room = 130 }) {
+  function ranking({ w, rows, size = 30, row = 62, labels = 260, max = null, format = plain, color = 'var(--fig-ink,#1b1f24)', mark = null, room = 130 }) {
     const top = mark ? size * 1.5 : 0; const h = top + rows.length * row; const hi = max ?? Math.max(...rows.map((r) => Math.abs(r.value)));
     const lo = Math.min(0, ...rows.map((r) => r.value)); const k = (w - labels - room) / (hi - lo); const x0 = labels - lo * k;
     const at = (r, i) => { const len = Math.abs(r.value) * k; return { len, x: r.value < 0 ? x0 - len : x0, y: top + i * row }; };
@@ -130,7 +143,7 @@
   }
 
   /** How a total got from one value to another: rows [{ label, value }] are steps, { label, total } are levels. */
-  function bridge({ w, h, rows, size = 28, format = plain, up = '#2f7d5b', down = '#c2452d', level = 'var(--fig-ink,#1b1f24)', from = 0, pad = 96 }) {
+  function bridge({ w, h, rows, size = 30, format = plain, up = '#2f7d5b', down = '#c2452d', level = 'var(--fig-ink,#1b1f24)', from = 0, pad = 96 }) {
     const step = w / rows.length; let run = 0; const spans = rows.map((r) => { const a = r.total !== undefined ? from : run; run = r.total !== undefined ? r.total : run + r.value; return [a, run]; });
     const hi = Math.max(...spans.flat()); const Y = (v) => h - pad - ((v - from) / (hi - from)) * (h - pad - size * 1.9);
     return `<svg class="fig" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible;display:block">${rows.map((r, i) => {
@@ -143,7 +156,7 @@
   }
 
   const css = document.createElement('style');
-  css.textContent = '.fig text{font-family:inherit;font-variant-numeric:tabular-nums}.fig-draw{stroke-dasharray:1;stroke-dashoffset:0}.bd-enter .fig-draw{animation:fig-draw 1.1s cubic-bezier(.3,.1,.2,1) both;animation-delay:calc(var(--bd-base,0ms) + var(--d,0ms))}@keyframes fig-draw{from{stroke-dashoffset:1}}';
+  css.textContent = '.fig text{font-family:inherit;font-variant-numeric:tabular-nums}.fig-draw{stroke-dasharray:1;stroke-dashoffset:0}.bd-enter .fig-draw{animation:fig-draw 1.1s cubic-bezier(.3,.1,.2,1) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms))}@keyframes fig-draw{from{stroke-dashoffset:1}}';
   document.head.appendChild(css);
   window.Beatdeck = Object.assign(window.Beatdeck || {}, { plot, ranking, bridge, ticks });
 })();
