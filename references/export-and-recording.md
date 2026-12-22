@@ -27,10 +27,12 @@ It never silently falls back to a system Google Chrome install. If nothing is fo
 ## 0. Skeleton Scaffold (`scripts/new-deck.mjs`)
 
 ```bash
-node <skill-dir>/scripts/new-deck.mjs <out/deck.html> [--engine cast|scenes] [--title "Deck Title"] [--lang en] [--beats 6 | --ids opening,shift,proof] [--force]
+node <skill-dir>/scripts/new-deck.mjs <out/deck.html> [--format talk|deep|read] [--engine cast|scenes] [--title "Deck Title"] [--lang en] [--beats 6 | --ids opening,shift,proof] [--force]
 ```
 
 `--engine cast` (the default) writes a persistent-cast deck from `templates/cast.html` and copies `runtime/beatdeck-stage.js` next to it, unless a copy is already there (`--force` replaces it). The deck comes with a sample `data-protagonist` actor (`#hero`), a group, keyed text helpers and a `META.spine` to fill; for a deck with no protagonist, delete `#hero` and its `cast` entries and leave `spine.protagonist` empty. `--engine scenes` writes the scene skeleton described below.
+
+`--format deep` and `--format read` write `templates/evidence.html` instead, with evidence pages (finding, exhibit, source line, page number) and `beatdeck-figures.js` next to it; in a report, a beat with the id `contents` fills itself from `META.spine`. See [deep-decks.md](deep-decks.md).
 
 With `--engine scenes`, writes `templates/skeleton.html` with the requested beats: a contract-complete, **style-free** deck that already passes lint errors. Each beat gets a `BEATS` entry (`TODO` chapter/say, `cam: { x, y, scale }` for the `#world` camera) and a placeholder `<section class="scene" data-beat="<id>" data-beatdeck-skeleton>`. `CHOREO[id](sceneEl, { at, animate, draw, countUp, typewriter, isStill, isVideo })` holds per-beat choreography; every helper settles to its final state under `?still`. Refuses to overwrite an existing file unless `--force`. The title is HTML- and JS-escaped safely.
 
@@ -75,11 +77,12 @@ Craft **warnings** (printed as `WARN`, fatal only with `--strict`):
 | `text-collision` | Glyph boxes from two different text nodes overlap (> 2px horizontally and > 35% of the smaller line height). |
 | `layout-repeat` | More than three beats in a row hold one composition (content and empty space sit in the same places), or two consecutive beats share the same boxed layout. |
 | `no-claim` | More than a quarter of the beats after the cover have no headline-size sentence (≥ 44px, at least 8 CJK characters or 5 words), only a number or a label (deck-level). |
+| `no-source` | Deep decks and reports: more than a third of the pages with four or more numbers have no line saying where they come from. |
 | `skeleton` | A `[data-beatdeck-skeleton]` placeholder from `new-deck.mjs` is still visible. |
 | `ai-gradient` / `gradient-text` | A CSS gradient with ≥ 2 saturated stops in the blue–violet–pink range (hue spread ≥ 25°), or gradient-filled text. |
 | `small-capture` | A raster `<img>` ≥ 600px wide shown below 40% of its pixel size. With `data-capture-dpr="N"` (the capture's deviceScaleFactor) it checks the UI's CSS scale exactly instead: below 110%, a 16px label lands under ~18px on stage. Crop tighter or enlarge. |
 | `glassmorphism` | ≥ 2 `backdrop-filter: blur()` panels on one beat. |
-| `text-density` | > 80 word-equivalents on stage (Latin words + CJK chars ÷ 2; ignores SVG art, `aria-hidden="true"` decoration such as a deck-wide axis or spine, and text under 14px). |
+| `text-density` | > 80 word-equivalents on stage, 150 with `META.format: "deep"`, 260 with `"read"` (Latin words + CJK chars ÷ 2; ignores SVG art, `aria-hidden="true"` decoration such as a deck-wide axis or spine, and text under 14px). |
 | `bullet-stack` | ≥ 6 visible `<li>` on one beat. |
 | `label-headline` | The largest text on the beat is a topic label (Agenda, Overview, Thank you, Q&A, 議程, 謝謝聆聽…). |
 | `ai-phrase` | Stock LLM phrasing in stage text or `say` (English and Chinese lists in `scripts/lib/copy-rules.mjs`). |

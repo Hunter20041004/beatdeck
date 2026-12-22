@@ -1,6 +1,6 @@
 ---
 name: beatdeck
-description: Craft film-like, beat-driven HTML presentations on a 1920x1080 stage, with headless Chromium tooling that turns one deck file into a live talk with speaker notes, a timestamped script, slides/storyboard PDFs, an offline share HTML, and a deterministic 60fps MP4. Use whenever the user wants a presentation, slide deck, pitch deck, keynote, talk, lecture, demo walkthrough, storyboard, explainer/promo video built from slides, or asks to turn notes, docs, code, or data into a visual deck (also 簡報, 投影片, 提案簡報, 講稿), even if they never say "Beatdeck".
+description: Craft film-like, beat-driven HTML presentations on a 1920x1080 stage, with headless Chromium tooling that turns one deck file into a live talk with speaker notes, a timestamped script, slides/storyboard PDFs, an offline share HTML, and a deterministic 60fps MP4. Use whenever the user wants a presentation, slide deck, pitch deck, keynote, talk, lecture, research or data report, operating review, demo walkthrough, storyboard, explainer/promo video built from slides, a slide report people read on their own, or asks to turn notes, docs, code, or data into a visual deck (also 簡報, 投影片, 提案簡報, 研究報告, 課程講解, 營運檢討, 講稿), even if they never say "Beatdeck".
 ---
 
 # Beatdeck
@@ -57,17 +57,13 @@ The deck maker knows the room; Claude has read the material. Put that reading to
 - **One message per round, numbered, answerable in one line.** Group the open questions of a round into one message, one topic per question, number them, letter the options, and say the default: "Reply like `1A 2C`; anything you skip, I go ahead with the recommended option." Steps 1, 2 and 4 are one round each; step 3 is two (its questions, then the direction built from the answers). Under the async rule (step 2), start on the recommended options right away.
 - **Proposals are options too.** The spine, the direction and the outline are each shown as one recommended version plus the alternatives worth considering (another opening, another order, a cut; for the direction, the two or three variants inside it), each with its trade-off, never as a single take-it-or-leave-it draft followed by "any changes?".
 
-For example, at intake for a course-planner app:
-
-> I read the README and the demo-day page. I'm assuming a 5-minute live demo in Traditional Chinese.
-> **1. Who is in the room?** **A · Course judges and classmates** (recommended: the demo-day page lists three faculty judges) · B · Freshmen at orientation · C · A startup competition panel · or tell me yours.
-> **2. What should they do afterwards?** **A · Score it as the most useful project** (recommended) · B · Install it before course selection · C · Fund the next version.
-> **3. Active users: I can't find a number.** A · "130 testers", from the beta form export (Oct 2) · B · Leave it out of the deck · **C · Mark `[missing]` and you send it** (recommended if the export is old).
-> Reply like `1A 2A 3C`; I'll start on the recommended ones now.
+craft-and-direction §0.3 shows a round written this way.
 
 ## Workflow
 
 Follow this order; each step gates the next.
+
+**First choose the format.** `talk`: a short talk on simple material. `deep`: data, a mechanism or many metrics, or more than about eight minutes. `read`: nobody presents it. For `deep` and `read`, read [references/deep-decks.md](references/deep-decks.md) now; the material is worked before step 2, pages carry evidence, and that file says which parts of the others you can skip.
 
 1. **Gather.** Read the material first, then confirm the audience and what the deck is *for*, as options you inferred from it (see *Asking the Deck Maker*) in the user's words rather than tool names: presenting live (with a webcam in the corner?), sending it to someone to read, printing or attaching it, or recording a video. Map the answer to outputs (live talk, PiP safe zone, share HTML, PDF, MP4). Pull real material from the user and the workspace. **Find the heart** (principle 0): from the subject's own description, write the promise in one sentence and name the protagonist if the subject has one; if you cannot tell, offer two or three candidates from the material in the step-2 message, one of them "none, the claim carries it". Then list every fact the story needs that the material does not give (a number, a date, a URL, a name) and ask for them **in one message** with the spine in step 2, each with candidates found in the material or ways to handle the gap, never an invented value, instead of one at a time while authoring.
 2. **Confirm the spine (ask once).** Before any look, show the deck maker the structure's logic as one short block (craft-and-direction §0.3): the promise, the protagonist or that there is none, the audience **from → to** (what they believe walking in, what they should think or do walking out), the shape, and three to six sections, each with its chapter name, its one claim, what the protagonist does there when it has a part in that section, **why it follows the previous section** (a named relation, never "and also"), and a rough share of the time. Run the claim, why, start, end and protagonist tests on it first. Show it as your recommendation with one or two alternatives where a real choice exists (another opening, another order, a section cut or merged), each with its trade-off, and ask the deck maker to pick: where to start, which order to argue it in, what is missing or skippable. Send the missing facts from step 1 in the same message. Skip asking only under "decide for me" or non-interactively, and then state the spine upfront. If the user may be away for a while (an async thread, a queued task), ask, then carry on with your spine while you wait, and rework it if their answer differs. Record the agreed spine in `META.spine`.
@@ -86,7 +82,7 @@ Follow this order; each step gates the next.
    - When a signature moment needs the product's own UI to move (a timetable re-planning, a list re-sorting), rebuild *that one component* in the DOM from the product's real data, colours and type, and show a real capture of the same state nearby. That is a faithful rebuild, not a wireframe.
    - Each asset must clear the **3-layer fidelity bar**: accurate silhouette, materiality/shading, and secondary micro-details.
    - **Gate:** put the asset in its own HTML page, run `snapshot.mjs <hero.html> --raw`, and inspect the PNG before moving on.
-6. **Scaffold and author.** Run `new-deck.mjs <deck.html> --title "…" --lang … --ids a,b,c` to get a contract-complete, style-free start. On either engine, beat 1 is the cover (no `chapter`), and every other beat's `chapter` is a section of `META.spine`, in spine order.
+6. **Scaffold and author.** Run `new-deck.mjs <deck.html> --title "…" --lang … --ids a,b,c` (plus `--format deep` or `--format read`) to get a contract-complete, style-free start. On either engine, beat 1 is the cover (no `chapter`), and every other beat's `chapter` is a section of `META.spine`, in spine order.
    - The default `--engine cast` writes a cast deck plus `beatdeck-stage.js` next to it.
      - Design the actors in `#world`. Mark `data-stay` only on actors that should hold their place through beats that do not mention them. With no protagonist, delete the template's `#hero` actor and its `cast` entries and leave `spine.protagonist` empty.
      - Write each beat as actor states plus keyed `text`, and fill `META.spine`.
@@ -162,7 +158,7 @@ A cast-runtime beat declares actor states instead of a scene (stage-contract §8
 
 `META.targetMinutes` (the talk's slot) makes `script-export.mjs` warn when the spoken estimate misses it by more than 25%.
 
-Speaker notes (`N`), script Markdown, PDFs, and video timing all read from `BEATS`; the script also prints the spine with each section's time.
+Speaker notes (`P` opens them in a window of their own, `N` as a drawer over the stage), script Markdown, PDFs, and video timing all read from `BEATS`; the script also prints the spine with each section's time.
 
 ## Runtime Contract (summary)
 
@@ -173,7 +169,7 @@ Speaker notes (`N`), script Markdown, PDFs, and video timing all read from `BEAT
 - Live keys:
   - Next: `→` / `Space` / `PageDown` / clicking the right 75%.
   - Previous: `←` / `PageUp` / `Backspace` / clicking the left 25%.
-  - `Home` / `End` jump to the ends; `F` fullscreen; `N` notes; `C` toggles the `400×300` bottom-right PiP safe zone.
+  - `Home` / `End` jump to the ends; `F` fullscreen; `P` speaker window (cast engine); `N` notes over the stage; `C` toggles the `400×300` bottom-right PiP safe zone.
 
 `runtime/beatdeck-stage.js` (the cast runtime) implements all of this, plus persistent actors, a keyed text layer whose numbers roll on, `data-stay`, and `B` for a blank screen. `templates/skeleton.html` (scenes) implements all of this, plus beat changes (`MOTION.transition` / `beat.transition`, `MOTION.bridges`, `MOTION.relations`, the `brush` / `card` / `dive` kit), `data-match` shared elements, `data-persist` UI that stays through changes, `data-dive` targets, `data-depth` parallax, and the motion helpers. The full spec is in [references/stage-contract.md](references/stage-contract.md), and complete crafted examples are [examples/cast-intro/deck.html](examples/cast-intro/deck.html) (cast runtime) and [examples/beatdeck-intro/deck.html](examples/beatdeck-intro/deck.html) (scenes).
 

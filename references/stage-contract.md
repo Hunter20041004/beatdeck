@@ -88,6 +88,8 @@ Enabled when neither `?still`, `?video`, nor `?bare` is active (always ignore ke
 - **Previous beat**: `ArrowLeft`, `PageUp`, `Backspace`, or clicking the left `25%` of the viewport.
 - **Jump**: `Home` (first beat), `End` (last beat).
 - **`F`**: Toggle browser fullscreen.
+- **`P`** (cast runtime): Open the speaker window: the same notes plus a clock (`META.targetMinutes`), on the presenter's own screen; keys work in both windows. Falls back to the drawer when pop-ups are blocked.
+- **`data-goto="<beat id>"`** (cast runtime): text with this attribute jumps to that beat when clicked. An unknown id fails lint.
 - **`N`**: Toggle the speaker-notes drawer/overlay displaying current beat progress (`i / total`), chapter, `say`, `note`, and estimated duration.
 - **`C`**: Toggle the **`400×300` bottom-right camera safe-zone overlay** in stage coordinates so a presenter recording webcam picture-in-picture can verify no visual content sits under their camera box.
 - **Touch screens** (`hover: none` and `pointer: coarse`): the skeleton hides the HUD, since the tap zones already page and the HUD would only cover the stage.
@@ -278,6 +280,11 @@ An actor not mentioned in a beat fades out where it stands, unless the beat list
 - `Beatdeck.lines(['line 1', 'line 2'], delayMs, stepMs)`: masked line reveal.
 - `Beatdeck.count(n, { dec, from, plain })`: a number that rolls from its previous on-screen value.
 - `Beatdeck.spawn(container, n, className)`: creates group members.
+
+**Figures** (`runtime/beatdeck-figures.js`, loaded after the stage script). Each call returns an SVG string for a text item's `html` or an actor's `innerHTML`; labels are 28px unless you pass `size`.
+
+- `Beatdeck.plot({ w, h, x: { domain | bands, ticks, format, label }, y: { domain, ticks, format, unit, label }, pad })` fixes size and scales and returns `X(v)`, `Y(v)` (pixels inside the figure, for placing actors on it) and the parts: `axes()`, `line(points, { color, width, dash, draw })`, `band([[x, low, high]])`, `area(points)`, `bars(rows, { color, value, shift, of })`, `dots(rows, { r, color })`, `level({ x | y, label })` for a target, average or date, `note(x, y, 'words', { dx, dy })` for a remark tied to a point, `names([{ y, label, color }])` at the line ends, and `svg(...parts)` to wrap them.
+- `Beatdeck.ranking({ w, rows: [{ label, value, color, note }], mark: { value, label } })`: sorted bars. `Beatdeck.bridge({ w, h, rows: [{ label, total } | { label, value }] })`: how a total got from one value to another.
 
 **Timing variables** (CSS):
 

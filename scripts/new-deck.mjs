@@ -6,11 +6,13 @@ import { parseCliArgs } from './lib/browser.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = path.resolve(__dirname, '..', 'templates', 'skeleton.html');
 const CAST_TEMPLATE = path.resolve(__dirname, '..', 'templates', 'cast.html');
-const CAST_RUNTIME = path.resolve(__dirname, '..', 'runtime', 'beatdeck-stage.js');
+const EVIDENCE_TEMPLATE = path.resolve(__dirname, '..', 'templates', 'evidence.html');
+const RUNTIME = path.resolve(__dirname, '..', 'runtime');
+const FORMATS = ['talk', 'deep', 'read'];
 
 function printUsage() {
   console.error(
-    'Usage: node scripts/new-deck.mjs <out/deck.html> [--engine cast|scenes] [--title "Deck Title"] [--lang en] [--beats 6 | --ids opening,shift,proof] [--force]'
+    'Usage: node scripts/new-deck.mjs <out/deck.html> [--format talk|deep|read] [--engine cast|scenes] [--title "Deck Title"] [--lang en] [--beats 6 | --ids opening,shift,proof] [--force]'
   );
 }
 
@@ -58,14 +60,17 @@ function main() {
 
   const pad = (i) => String(i + 1).padStart(2, '0');
   // One pass over the template, so a title that itself contains "{{LANG}}" or "{{TITLE}}" is inserted literally.
-  const PLACEHOLDERS = /"\{\{(TITLE|LANG)\}\}"|\{\{(TITLE|LANG)\}\}/g;
+  const format = String(flags.format || 'talk');
+  if (!FORMATS.includes(format)) throw new Error(`Invalid --format "${format}" (${FORMATS.join(', ')}).`);
+  const PLACEHOLDERS = /"\{\{(TITLE|LANG|FORMAT)\}\}"|\{\{(TITLE|LANG|FORMAT)\}\}/g;
   const fill = (m, quoted, bare) => {
-    const value = (quoted || bare) === 'TITLE' ? title : lang;
+    const value = { TITLE: title, LANG: lang, FORMAT: format }[quoted || bare];
     return quoted ? jsString(value) : escapeHtml(value);
   };
 
   const engine = String(flags.engine || 'cast');
   if (!['cast', 'scenes'].includes(engine)) throw new Error(`Invalid --engine "${engine}" (cast or scenes).`);
+  if (engine === 'scenes' && format !== 'talk') throw new Error(`--format ${format} runs on the cast engine; leave out --engine scenes.`);
   if (engine === 'cast') {
     // Persistent-cast deck: one stage, actors declared per beat (runtime/beatdeck-stage.js).
     // Beat 1 is the cover; the rest move between three framings, so no composition runs on.
@@ -88,19 +93,36 @@ function main() {
     text: [head(["TODO: the point,", "in one plain sentence"], ${f.at})] },`;
       })
       .join('\n');
+    // Deep decks and reports: evidence pages with a finding, an exhibit and a source line (references/deep-decks.md).
+    const evidencePages = ids
+      .map((id, i) => (i === 0
+        ? `beats.push({ id: ${jsString(id)}, say: ${format === 'read' ? '""' : '"TODO: who is speaking and what this answers, in one line."'}, text: [
+  { k: 'title', at: at(110, 330, 1300), html: \`<div class="title">\${lines([${jsString(escapeHtml(title))}])}</div>\` },
+  { k: 'line', at: at(110, 720, 1200), html: '<div class="body">TODO: the question this answers, from what data, for whom</div>' }] });`
+        : id === 'contents' ? `page('contents', '', { head: ["TODO: what this report covers"] });`
+          : `page(${jsString(id)}, "TODO chapter", {${format === 'read' ? '' : ' say: "TODO: what the speaker adds to this page.",'}
+  head: ["TODO: the finding, in one sentence with its number"], sub: 'TODO: what the exhibit shows (measure, unit, period)', src: 'TODO: source, period, n',
+  text: [/* the exhibit, its notes, and what follows from it */] });`))
+      .join('\n');
+    const evidence = format !== 'talk';
     const html = fs
-      .readFileSync(CAST_TEMPLATE, 'utf8')
+      .readFileSync(evidence ? EVIDENCE_TEMPLATE : CAST_TEMPLATE, 'utf8')
       .replace(PLACEHOLDERS, fill)
-      .replace('/*BEATDECK:BEATS*/', () => castBeats);
+      .replace('/*BEATDECK:BEATS*/', () => (evidence ? evidencePages : castBeats));
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
     fs.writeFileSync(outPath, html, 'utf8');
-    const runtimeOut = path.join(path.dirname(outPath), 'beatdeck-stage.js');
-    if (!fs.existsSync(runtimeOut) || flags.force) fs.copyFileSync(CAST_RUNTIME, runtimeOut);
-    else if (fs.readFileSync(runtimeOut, 'utf8') !== fs.readFileSync(CAST_RUNTIME, 'utf8')) {
-      console.warn(`WARN: kept the existing ${runtimeOut}, which differs from the skill's runtime; copy runtime/beatdeck-stage.js over it to upgrade (or pass --force).`);
+    for (const name of evidence ? ['beatdeck-stage.js', 'beatdeck-figures.js'] : ['beatdeck-stage.js']) {
+      const from = path.join(RUNTIME, name);
+      const to = path.join(path.dirname(outPath), name);
+      if (!fs.existsSync(to) || flags.force) fs.copyFileSync(from, to);
+      else if (fs.readFileSync(to, 'utf8') !== fs.readFileSync(from, 'utf8')) {
+        console.warn(`WARN: kept the existing ${to}, which differs from the skill's runtime; copy runtime/${name} over it to upgrade (or pass --force).`);
+      }
     }
     console.log(`NEW DECK (${ids.length} beat(s), cast runtime) -> ${outPath}`);
-    console.log('Next: design the cast (actors in #world), fill META.spine, write each beat as actor states, then run lint.mjs and realtime.mjs.');
+    console.log(evidence
+      ? 'Next: work the data, fill meta.spine and N, write one finding and one exhibit per page (references/deep-decks.md), then run lint.mjs and realtime.mjs.'
+      : 'Next: design the cast (actors in #world), fill META.spine, write each beat as actor states, then run lint.mjs and realtime.mjs.');
     return;
   }
   const beatsJs = ids

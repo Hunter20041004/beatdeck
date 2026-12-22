@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+/* DESIGN: one ground, one ink, one colour per thing the deck compares. A colour means the same thing on every page. */
+:root{
+  --paper:#FBFBF9; --ink:#1A1F24; --muted:#59636C; --rule:#D6DBDF; --focus:#B5432A; --other:#8C99A3;
+  --display:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  --text:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  --fig-paper:var(--paper); --fig-ink:var(--ink); --fig-muted:var(--muted); --fig-rule:var(--rule);
+  --bd-paper:var(--paper); --bd-ink:var(--ink); --bd-accent:var(--focus); --bd-viewport:#101316;
+}
+body{font-family:var(--text);color:var(--ink)}
+.title{font:700 104px/1.12 var(--display)}
+.head{font:700 54px/1.24 var(--display)}
+.sub{font:400 30px/1.4 var(--text);color:var(--muted)}
+.body{font:400 31px/1.6 var(--text)} .body p{margin:0 0 .6em} .body b{font-weight:700}
+.src{font:400 24px/1.4 var(--text);color:var(--muted)}
+.foot{font:500 24px/1.4 var(--text);color:var(--muted);text-align:right} .foot [data-goto]{text-decoration:underline;text-underline-offset:5px}
+.toc{width:100%;border-collapse:collapse;font:400 36px/1.35 var(--text)} .toc td{padding:20px 0;border-bottom:1.5px solid var(--rule);vertical-align:baseline} .toc td:last-child{text-align:right;color:var(--muted)} .toc b{display:block;font-weight:700} .toc span{color:var(--muted);font-size:30px}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+  <div id="world">
+    <!-- Actors that live through several pages: data points (a data-group), a map, a cross-section, a machine.
+         See examples/evidence/deck.html, where 342 data points move from chart to chart. -->
+  </div>
+</div></div>
+
+<script src="beatdeck-stage.js"></script>
+<script src="beatdeck-figures.js"></script>
+<script>
+// Read references/deep-decks.md before filling this in.
+const { spawn, lines, plot, ranking, bridge } = Beatdeck;
+const meta = {
+  title: "{{TITLE}}", lang: "{{LANG}}", format: "{{FORMAT}}", speechRate: 3.6, targetMinutes: 0,
+  spine: { promise: "TODO", protagonist: "", shape: "TODO", from: "TODO", to: "TODO", sections: [] },
+};
+
+// ---------- the numbers: computed once here (or pasted from your analysis script), read by every page ----------
+const N = {};
+
+// ---------- pages ----------
+const beats = [];
+const at = (x, y, w) => `left:${x}px;top:${y}px${w ? `;width:${w}px` : ''}`;
+// head: the finding, one string per line · sub: what the exhibit shows (measure, unit, period) · src: source, period, n
+function page(id, chapter, { head, sub = '', src = '', text = [], ...rest }) {
+  const under = 74 + head.length * 67;
+  beats.push({ id, chapter, say: '', ...rest, text: [
+    { k: `head:${head}`, at: at(110, 64, 1700), html: `<div class="head" data-expected-lines="${head.length}">${lines(head)}</div>` },
+    sub && { k: `sub:${sub}`, at: at(110, under, 1700), html: `<div class="sub">${sub}</div>` },
+    ...text,
+    src && { k: `src:${src}`, at: at(110, 1010, 1380), html: `<div class="src">${src}</div>` },
+  ].filter(Boolean) });
+}
+/*BEATDECK:BEATS*/
+
+// Page numbers everywhere but the cover; in a deck people read alone, a contents page and a way back to it.
+const toc = beats.find((b) => b.id === 'contents');
+if (toc) {
+  toc.text.push({ k: 'toc', at: at(110, 250, 1700), html: `<table class="toc">${meta.spine.sections.map((s) => {
+    const i = beats.findIndex((b) => b.chapter === s.chapter);
+    return `<tr data-goto="${i >= 0 ? beats[i].id : 'contents'}"><td><b>${s.chapter}</b><span>${s.claim}</span></td><td>${i + 1}</td></tr>`;
+  }).join('')}</table>` });
+}
+beats.forEach((b, i) => {
+  if (i) b.text.push({ k: 'foot', at: at(1510, 1010, 300), html: `<div class="foot">${toc && b !== toc ? '<span data-goto="contents">TODO contents</span>　' : ''}${i + 1} / ${beats.length}</div>` });
+});
+
+Beatdeck.stage({ meta, beats });
+</script>
+</body>
+</html>

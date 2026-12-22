@@ -13,6 +13,7 @@ const ROOT = path.resolve(__dirname, '..');
 const DEMO_DECK = path.join(ROOT, 'examples', 'beatdeck-intro', 'deck.html');
 const MOTION_DECK = path.join(ROOT, 'examples', 'motion-gallery', 'deck.html');
 const CAST_DECK = path.join(ROOT, 'examples', 'cast-intro', 'deck.html');
+const EVIDENCE_DECK = path.join(ROOT, 'examples', 'evidence', 'deck.html');
 const RUNTIME = path.join(ROOT, 'runtime', 'beatdeck-stage.js');
 
 // Same clock as record-video.mjs: timers and performance.now() slowed by `slow`, rAF on the clock.
@@ -1510,6 +1511,85 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'zh-Hant' }, beats: [${beats}] });
     const late = JSON.parse(fs.readFileSync(path.join(tmpDir, 'claims', 'late-rt', 'realtime.json'), 'utf8')).map((c) => c.issues.map((i) => i.type));
     assert.deepEqual(late, [[], ['late-settle']], `only the late actor must be flagged (${JSON.stringify(late)})`);
     console.log('   Claim and composition checks passed.');
+
+    // 21) Deep decks and reports: scaffold, room for text, sources, chart kit, jump links, speaker window.
+    console.log('21) Checking deep decks: formats, chart kit, links and the speaker window...');
+    const deepDir = path.join(tmpDir, 'deep');
+    const lintOf = (file) => JSON.parse(runNode('scripts/lint.mjs', [file, '--json', '--motion=false']).stdout);
+    for (const format of ['deep', 'read']) {
+      const file = path.join(deepDir, format, 'deck.html');
+      const made = runNode('scripts/new-deck.mjs', [file, '--format', format, '--title', 'A <b> & `${c}`', '--ids', 'cover,contents,first,second']);
+      assert.equal(made.status, 0, made.stderr);
+      assert.ok(['beatdeck-stage.js', 'beatdeck-figures.js'].every((f) => fs.existsSync(path.join(deepDir, format, f))), 'both runtime files must sit next to the deck');
+      const fresh = lintOf(file);
+      assert.equal(fresh.errors.length, 0, `a fresh ${format} deck must lint without errors: ${JSON.stringify(fresh.errors)}`);
+    }
+    assert.notEqual(runNode('scripts/new-deck.mjs', [path.join(deepDir, 'x.html'), '--format', 'read', '--engine', 'scenes']).status, 0, 'reports run on the cast engine only');
+    assert.notEqual(runNode('scripts/new-deck.mjs', [path.join(deepDir, 'y.html'), '--format', 'slides']).status, 0, 'an unknown format must be refused');
+
+    for (const f of ['beatdeck-stage.js', 'beatdeck-figures.js']) assert.equal(fs.readFileSync(path.join(path.dirname(EVIDENCE_DECK), f), 'utf8'), fs.readFileSync(path.join(ROOT, 'runtime', f), 'utf8'), `examples/evidence/${f} must match runtime/`);
+    const evidence = runNode('scripts/lint.mjs', [EVIDENCE_DECK, '--strict', '--motion=false']);
+    assert.equal(evidence.status, 0, `the evidence example must pass --strict:\n${evidence.stderr}`);
+
+    for (const f of ['beatdeck-stage.js', 'beatdeck-figures.js']) fs.copyFileSync(path.join(ROOT, 'runtime', f), path.join(deepDir, f));
+    const deepDeck = (name, format, beats) => {
+      const file = path.join(deepDir, `${name}.html`);
+      fs.writeFileSync(file, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title><style>.head{font-size:60px;line-height:1.2}.body{font-size:30px;line-height:1.5}</style></head><body>
+<div id="viewport"><div id="stage"><div id="world"></div></div></div>
+<script src="beatdeck-stage.js"></script><script src="beatdeck-figures.js"></script><script>
+const head = (t) => ({ k: 'h', at: 'left:110px;top:70px;width:1700px', html: \`<div class="head">\${t}</div>\` });
+const body = (t, top = 300) => ({ k: 'b' + top, at: \`left:110px;top:\${top}px;width:1500px\`, html: \`<div class="body">\${t}</div>\` });
+const p = Beatdeck.plot({ w: 900, h: 500, x: { domain: [2000, 2020] }, y: { domain: [0, 40], unit: '%' }, pad: { r: 200 } });
+Beatdeck.stage({ meta: { title: 'T', lang: 'en', format: '${format}', lintAllow: ['layout-repeat'] }, beats: [${beats}] });
+</script></body></html>`, 'utf8');
+      return file;
+    };
+    const words = (n) => Array.from({ length: n }, (_, i) => ['rain', 'fell', 'on', 'most', 'of', 'the', 'hills'][i % 7]).join(' ');
+    const typesOf = (file) => lintOf(file).warnings.map((w) => w.type);
+    const wordy = `{ id: 'a', say: 'x', text: [head('A page that explains itself to a reader'), body('${words(170)}')] }`;
+    assert.ok(typesOf(deepDeck('w-talk', 'talk', wordy)).includes('text-density'), '170 words are too many for a talk');
+    assert.ok(typesOf(deepDeck('w-deep', 'deep', wordy)).includes('text-density'), '170 words are too many to present');
+    assert.ok(!typesOf(deepDeck('w-read', 'read', wordy)).includes('text-density'), '170 words are fine in a report people read');
+    const numbers = (tail) => ['cover', 'b', 'c', 'd'].map((id, i) => `{ id: '${id}', say: 'x', text: [head('Rain fell on more days than before ${i}'), body('12 days in 1990, 19 in 2000, 31 in 2010${tail}', ${300 + i})] }`).join(',');
+    assert.ok(typesOf(deepDeck('unsourced', 'deep', numbers(''))).includes('no-source'), 'number pages without a source line must be flagged');
+    assert.ok(!typesOf(deepDeck('sourced', 'deep', numbers('. Source: weather service'))).includes('no-source'), 'a source line is enough');
+    assert.ok(!typesOf(deepDeck('short', 'talk', numbers(''))).includes('no-source'), 'short talks are not held to it');
+
+    const linked = deepDeck('links', 'read', `{ id: 'contents', say: '', text: [head('Where to find each part'), body('<span data-goto="last">to the last page</span>')] }, { id: 'mid', say: '', text: [head('The page in the middle')] },
+      { id: 'last', say: 'The spoken line of the last page.', text: [head('Two series, named at their ends'), body('<span data-goto="contents">back to contents</span>', 900),
+        { k: 'fig', at: 'left:110px;top:250px', html: p.svg(p.axes(), p.line([[2000, 10], [2010, null], [2020, 21]], {}), p.names([{ y: 21, label: 'North', color: '#125' }, { y: 20.5, label: 'South', color: '#512' }]), p.level({ y: 30, label: 'Target' }), p.note(2000, 10, 'start')) }] }`);
+    const deepBrowser = await launchBrowser();
+    try {
+      const context = await deepBrowser.newContext({ viewport: { width: 1280, height: 720 } });
+      const page = await context.newPage();
+      const complaints = [];
+      page.on('console', (m) => { if (m.type() === 'error') complaints.push(m.text()); });
+      page.on('pageerror', (e) => complaints.push(e.message));
+      await page.goto(pathToFileURL(linked).href);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      const now = () => page.evaluate(() => window.__beatdeck.current());
+      await page.click('text=to the last page');
+      assert.equal(await now(), 2, 'a data-goto link must jump to its page instead of advancing by one');
+      await page.waitForTimeout(400);
+      const fig = await page.evaluate(() => {
+        const box = (t) => Array.from(document.querySelectorAll('.fig text')).find((e) => e.textContent === t)?.getBoundingClientRect();
+        return { north: box('North')?.bottom, south: box('South')?.top, southTop: box('South')?.bottom, northTop: box('North')?.top, top: Boolean(box('40%')), pieces: (document.querySelector('.fig path').getAttribute('d').match(/M/g) || []).length };
+      });
+      assert.ok(fig.north <= fig.south + 1 || fig.southTop <= fig.northTop + 1, `names at the line ends must not overlap (${JSON.stringify(fig)})`);
+      assert.ok(fig.top, 'the unit stands on the top tick');
+      assert.equal(fig.pieces, 2, 'a missing value must break the line');
+      const [speaker] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('p')]);
+      await speaker.waitForFunction(() => /The spoken line of the last page/.test(document.body.innerText));
+      await speaker.keyboard.press('ArrowLeft');
+      await page.waitForFunction(() => window.__beatdeck.current() === 1);
+      assert.equal(await page.evaluate(() => document.querySelector('#notes').classList.contains('on')), false, 'the speaker window must leave the stage clean');
+      assert.deepEqual(complaints, [], 'no console errors');
+      const lost = deepDeck('lost', 'read', `{ id: 'a', say: '', text: [head('A link that leads nowhere at all'), body('<span data-goto="nope">go</span>')] }`);
+      assert.ok(lintOf(lost).errors.some((f) => /links to unknown beat "nope"/.test(f.message)), 'a link to a missing page must fail lint');
+    } finally {
+      await deepBrowser.close();
+    }
+    console.log('   Deep deck checks passed.');
 
     console.log('ALL E2E TESTS PASSED');
   } finally {

@@ -32,6 +32,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0
     clip-path var(--bd-move) var(--bd-ease) var(--d,0ms);
   will-change:transform,opacity}
 #bd-text,#bd-text-out{position:absolute;inset:0;pointer-events:none}
+.bd-tx [data-goto]{pointer-events:auto;cursor:pointer}
 .bd-tx{position:absolute;transition:left var(--bd-move) var(--bd-ease),top var(--bd-move) var(--bd-ease),opacity .5s ease}
 .bd-tx.bd-enter{animation:bd-rise .9s var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--d,0ms))}
 .bd-tx.bd-enter:has(.bd-ln){animation-name:bd-fade}
@@ -142,7 +143,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     const subtitle = $('#subtitle') || make('div', { id: 'subtitle' }, stageEl);
     const camSafe = $('#cam-safe') || make('div', { id: 'cam-safe' }, stageEl);
     const hud = make('div', { id: 'hud' }, document.body);
-    hud.textContent = '→ / Space next   ← back   F fullscreen   N notes   C camera box   B blank';
+    hud.textContent = '→ / Space next   ← back   F fullscreen   P speaker window   N notes on stage   C camera box   B blank';
     const notes = make('aside', { id: 'notes' }, document.body);
     const blank = make('div', { id: 'bd-blank' }, document.body);
 
@@ -224,6 +225,11 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       });
       Object.keys(b.groups || {}).forEach((g) => {
         if (!groups.has(g)) console.error(`Beatdeck: beat ${i + 1} sets unknown group "${g}"`);
+      });
+      (b.text || []).forEach((t) => {
+        for (const [, id] of String((t && t.html) || '').matchAll(/data-goto="([^"]*)"/g)) {
+          if (!beats.some((x) => x.id === id)) console.error(`Beatdeck: beat ${i + 1} links to unknown beat "${id}"`);
+        }
       });
     });
 
@@ -446,6 +452,33 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         + `<div class="bd-say">${esc(b.say) || '<em>(no line)</em>'}</div>`
         + (b.note ? `<div class="bd-note">${esc(b.note)}</div>` : '')
         + (nx ? `<div class="bd-next">Next: ${esc(nx.say).slice(0, 90)}</div>` : '');
+      if (speaker && !speaker.closed) speaker.document.getElementById('now').innerHTML = notes.innerHTML;
+    }
+
+    // ---------- speaker window (P): the notes on your own screen, nothing extra on the projector ----------
+    let speaker = null;
+    let startedAt = 0;
+    function openSpeaker(onKey) {
+      if (speaker && !speaker.closed) { speaker.focus(); return; }
+      speaker = window.open('', 'beatdeck-speaker', 'width=900,height=620');
+      if (!speaker) { notes.classList.add('on'); return; } // pop-up blocked: use the drawer instead
+      const doc = speaker.document;
+      doc.title = `${meta.title || document.title} · notes`;
+      doc.body.innerHTML = '<div id="clock"></div><div id="now"></div>';
+      const css = doc.createElement('style');
+      css.textContent = 'body{margin:0;padding:28px 36px;background:#15171A;color:#F3F1EC;font:28px/1.6 -apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif}'
+        + '#clock{font-size:22px;color:#9AA0A8;font-variant-numeric:tabular-nums}.bd-meta,.bd-next{font-size:20px;color:#9AA0A8;margin:14px 0}.bd-note{font-size:22px;color:#F0C27A;margin-top:18px}';
+      doc.head.appendChild(css);
+      speaker.addEventListener('keydown', onKey);
+      startedAt = startedAt || Date.now();
+      const tick = () => {
+        if (!speaker || speaker.closed) return;
+        const t = Math.floor((Date.now() - startedAt) / 1000);
+        doc.getElementById('clock').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}${meta.targetMinutes ? ` / ${meta.targetMinutes}:00` : ''}`;
+        setTimeout(tick, 500);
+      };
+      tick();
+      renderNotes(cur);
     }
 
     // Put every actor at its declared starting point (data-x / data-y), hidden, before the first beat.
@@ -529,7 +562,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       const comeBack = () => { if (wasAway) { focusAt = performance.now(); wasAway = false; } };
       addEventListener('focus', comeBack);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) comeBack(); });
-      addEventListener('keydown', (e) => {
+      const onKey = (e) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         const t = e.target;
         if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
@@ -541,12 +574,16 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         else if (k === 'f' || k === 'F') {
           if (document.fullscreenElement) document.exitFullscreen();
           else document.documentElement.requestFullscreen?.();
-        } else if (k === 'n' || k === 'N') notes.classList.toggle('on');
+        } else if (k === 'p' || k === 'P') openSpeaker(onKey);
+        else if (k === 'n' || k === 'N') notes.classList.toggle('on');
         else if (k === 'c' || k === 'C') camSafe.classList.toggle('on');
         else if (k === 'b' || k === 'B' || k === '.') blank.classList.toggle('on');
-      });
+      };
+      addEventListener('keydown', onKey);
       viewport.addEventListener('click', (e) => {
         if (performance.now() - focusAt < 350) return; // first click after switching back to the window
+        const link = e.target.closest('[data-goto]'); // contents page, "back to contents", "see page 12"
+        if (link) { const to = beats.findIndex((b) => b.id === link.dataset.goto); if (to >= 0) render(to); return; }
         if (e.target.closest('a,button,input,textarea,select,[data-no-advance]')) return;
         if (e.clientX < innerWidth * 0.25) prev(); else next();
       });
@@ -576,5 +613,5 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     return api;
   }
 
-  window.Beatdeck = { version: '2.0', stage, spawn, lines, count };
+  window.Beatdeck = Object.assign(window.Beatdeck || {}, { version: '2.0', stage, spawn, lines, count });
 })();

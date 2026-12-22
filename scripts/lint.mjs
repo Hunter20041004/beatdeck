@@ -18,8 +18,8 @@ function printUsage() {
  * Run in-page layout, image, overflow, and line-wrap checks for the active beat.
  * @param {import('playwright').Page} page
  */
-async function inspectActiveBeat(page) {
-  return page.evaluate(async () => {
+async function inspectActiveBeat(page, format) {
+  return page.evaluate(async (format) => {
     const issues = [];
     const stage = document.getElementById('stage');
     if (!stage) {
@@ -426,10 +426,11 @@ async function inspectActiveBeat(page) {
       if (logicalFont > topFont) { topFont = logicalFont; topEl = p; }
     }
     const load = latinWords + cjkCount / 2;
-    if (load > 80) {
+    const room = { deep: 150, read: 260 }[format] || 80;
+    if (load > room) {
       warnings.push({
         type: 'text-density',
-        message: `~${Math.round(load)} word-equivalents on stage (${latinWords} words + ${cjkCount} CJK chars); move detail into the narration`,
+        message: `~${Math.round(load)} word-equivalents on stage (${latinWords} words + ${cjkCount} CJK chars), over the ${room} this format allows; ${format === 'read' ? 'split the page' : 'move detail into the narration'}`,
       });
     }
     const lis = allElements.filter((el) => el.tagName === 'LI' && isVisibleInStage(el) && !allows(el, 'bullet-stack'));
@@ -554,8 +555,13 @@ async function inspectActiveBeat(page) {
       fonts.local = Array.from(local);
     } catch (_) { /* canvas unavailable: skip */ }
 
-    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineBox, hasClaim, anchors, fonts };
-  });
+    // Does an evidence page say where its numbers come from?
+    const onStage = segments.map((x) => x.text).join(' ');
+    const numbers = (onStage.match(/\d[\d,.]*/g) || []).length;
+    const hasSource = /來源|出處|資料[:：]|\bsources?\b|\bdata:|\bn\s*=\s*\d/i.test(onStage);
+
+    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineBox, hasClaim, anchors, fonts, numbers, hasSource };
+  }, format);
 }
 
 /**
@@ -1086,6 +1092,7 @@ async function main() {
           lintAllow: Array.isArray(meta.lintAllow) ? meta.lintAllow : [],
           spine: meta.spine || null,
           brand: meta.brand || null,
+          format: ['deep', 'read'].includes(meta.format) ? meta.format : 'talk',
           kits: api.kits || {},
         };
       });
@@ -1132,7 +1139,7 @@ async function main() {
             )
         );
 
-        const inspected = await inspectActiveBeat(page);
+        const inspected = await inspectActiveBeat(page, apiInfo.format);
         if (Array.isArray(inspected)) {
           // #stage missing / zero-size short-circuit
           for (const issue of inspected) failures.push({ beat: currentBeatLabel, ...issue });
@@ -1151,6 +1158,8 @@ async function main() {
           headlineBox: inspected.headlineBox,
           anchors: inspected.anchors || [],
           hasClaim: inspected.hasClaim,
+          unsourced: i > 0 && inspected.numbers >= 4 && !inspected.hasSource,
+          numbers: inspected.numbers,
           filled: await filledAreas(page, inkPage),
         };
         for (const ch of inspected.fonts?.missing || []) fontMissing.add(ch);
@@ -1232,6 +1241,18 @@ async function main() {
       }
 
       // One composition held page after page reads as one slide with a changing caption.
+      // Data decks and reports: the reader has to be able to check the numbers.
+      if (apiInfo.format !== 'talk' && !sayAllowed('no-source') && !isSkeleton) {
+        const evidence = perBeat.filter((b, i) => i > 0 && b && b.numbers >= 4).length;
+        const open = perBeat.map((b, i) => (b && b.unsourced ? i + 1 : 0)).filter(Boolean);
+        if (open.length > Math.max(1, evidence / 3)) {
+          warnings.push({
+            beat: 'deck',
+            type: 'no-source',
+            message: `${open.length} of ${evidence} pages with numbers do not say where they come from (beats ${open.join(', ')}); add one line with source, period and sample in the same place on every such page`,
+          });
+        }
+      }
       if (!sayAllowed('layout-repeat') && !isSkeleton) {
         for (let start = 0; start < total; ) {
           let end = start + 1;
