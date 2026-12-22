@@ -1532,7 +1532,7 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'zh-Hant' }, beats: [${beats}] });
     assert.equal(evidence.status, 0, `the evidence example must pass --strict:\n${evidence.stderr}`);
 
     for (const f of ['beatdeck-stage.js', 'beatdeck-figures.js']) fs.copyFileSync(path.join(ROOT, 'runtime', f), path.join(deepDir, f));
-    const deepDeck = (name, format, beats) => {
+    const deepDeck = (name, format, beats, allow = "'layout-repeat'") => {
       const file = path.join(deepDir, `${name}.html`);
       fs.writeFileSync(file, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title><style>.head{font-size:60px;line-height:1.2}.body{font-size:30px;line-height:1.5}</style></head><body>
 <div id="viewport"><div id="stage"><div id="world"></div></div></div>
@@ -1540,7 +1540,7 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'zh-Hant' }, beats: [${beats}] });
 const head = (t) => ({ k: 'h', at: 'left:110px;top:70px;width:1700px', html: \`<div class="head">\${t}</div>\` });
 const body = (t, top = 300) => ({ k: 'b' + top, at: \`left:110px;top:\${top}px;width:1500px\`, html: \`<div class="body">\${t}</div>\` });
 const p = Beatdeck.plot({ w: 900, h: 500, x: { domain: [2000, 2020] }, y: { domain: [0, 40], unit: '%' }, pad: { r: 200 } });
-Beatdeck.stage({ meta: { title: 'T', lang: 'en', format: '${format}', lintAllow: ['layout-repeat'] }, beats: [${beats}] });
+Beatdeck.stage({ meta: { title: 'T', lang: 'en', format: '${format}', lintAllow: [${allow}] }, beats: [${beats}] });
 </script></body></html>`, 'utf8');
       return file;
     };
@@ -1550,6 +1550,10 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en', format: '${format}', lintAllow:
     assert.ok(typesOf(deepDeck('w-talk', 'talk', wordy)).includes('text-density'), '170 words are too many for a talk');
     assert.ok(typesOf(deepDeck('w-deep', 'deep', wordy)).includes('text-density'), '170 words are too many to present');
     assert.ok(!typesOf(deepDeck('w-read', 'read', wordy)).includes('text-density'), '170 words are fine in a report people read');
+    const growing = (n) => Array.from({ length: n }, (_, i) => `{ id: 'p${i}', say: 'x', text: [head('The line has reached the year ${2002 + i}'), { k: 'fig', at: 'left:110px;top:260px', html: p.svg(p.axes(), p.line([[2000, 5], [${2002 + i}, ${8 + i * 2}]])) }] }`).join(',');
+    assert.ok(typesOf(deepDeck('g-talk', 'talk', growing(6), '')).includes('layout-repeat'), 'six pages in one framing are too many for a short talk');
+    assert.ok(!typesOf(deepDeck('g-deep', 'deep', growing(6), '')).includes('layout-repeat'), 'a deep deck may let one chart grow over six pages');
+    assert.ok(typesOf(deepDeck('g-long', 'deep', growing(10), '')).includes('layout-repeat'), 'ten pages in one framing are too many for any deck');
     const numbers = (tail) => ['cover', 'b', 'c', 'd'].map((id, i) => `{ id: '${id}', say: 'x', text: [head('Rain fell on more days than before ${i}'), body('12 days in 1990, 19 in 2000, 31 in 2010${tail}', ${300 + i})] }`).join(',');
     assert.ok(typesOf(deepDeck('unsourced', 'deep', numbers(''))).includes('no-source'), 'number pages without a source line must be flagged');
     assert.ok(!typesOf(deepDeck('sourced', 'deep', numbers('. Source: weather service'))).includes('no-source'), 'a source line is enough');

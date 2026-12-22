@@ -11,7 +11,8 @@
 body{font-family:"Helvetica Neue",Arial,"Noto Sans",sans-serif}
 /* One dot is one bird, from the first page to the last. Colour means species and nothing else. */
 .bird{width:13px;height:13px;border-radius:50%;background:#7B8B98}
-.bird.k0{background:var(--adelie)} .bird.k1{background:var(--chinstrap)} .bird.k2{background:var(--gentoo)}
+.bird.k0{--k:var(--adelie)} .bird.k1{--k:var(--chinstrap)} .bird.k2{--k:var(--gentoo)}
+.bird[class*=" k"]{background:var(--k)} .bird.f{background:var(--bg);box-shadow:inset 0 0 0 3px var(--k)} /* hollow = female */
 .sheet{width:1220px;height:700px}
 .title{font-weight:700;font-size:104px;line-height:1.08;color:var(--ink);letter-spacing:-.02em}
 .head{font-weight:700;font-size:62px;line-height:1.16;color:var(--ink);letter-spacing:-.01em}
@@ -19,8 +20,6 @@ body{font-family:"Helvetica Neue",Arial,"Noto Sans",sans-serif}
 .note{font-size:32px;line-height:1.4;color:var(--ink)} .note p{margin:0 0 .7em} .note b{font-weight:700} .tag{font-weight:700;font-size:32px;text-shadow:0 0 8px var(--bg),0 0 8px var(--bg),0 0 8px var(--bg)}
 .src{font-size:24px;line-height:1.4;color:var(--muted)}
 .k0t{color:var(--adelie)} .k1t{color:var(--chinstrap)} .k2t{color:var(--gentoo)}
-table{border-collapse:collapse;font-size:34px;color:var(--ink);width:100%} th{font-size:28px;font-weight:500;color:var(--muted);text-align:right;padding:0 0 18px 24px;border-bottom:3px solid var(--ink)}
-td{text-align:right;padding:22px 0 22px 24px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums} th,td{white-space:nowrap} th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:700}
 </style>
 </head>
 <body>
@@ -31,52 +30,41 @@ td{text-align:right;padding:22px 0 22px 24px;border-bottom:1px solid var(--rule)
     <div class="sheet" data-cast="fitAll"></div>
     <div class="sheet" data-cast="fitEach"></div>
     <div class="sheet" data-cast="means"></div>
+    <div class="sheet" data-cast="pairs"></div>
+    <div class="sheet" data-cast="forest"></div>
   </div>
 </div></div>
 <script src="beatdeck-stage.js"></script>
 <script src="beatdeck-figures.js"></script>
 <script>
 // Data: Palmer penguins (Horst, Hill and Gorman 2020, CC0), 344 birds, 2 left out because a measurement is missing.
-// [species 0 Adelie, 1 Chinstrap, 2 Gentoo · bill length mm · bill depth mm · flipper mm · body mass g]
+// [species 0 Adelie, 1 Chinstrap, 2 Gentoo · bill length mm · bill depth mm · sex 1 male, 2 female, 0 not recorded]
 const BIRDS = [
-  [0,39.1,18.7,181,3750],[0,39.5,17.4,186,3800],[0,40.3,18,195,3250],[0,36.7,19.3,193,3450],[0,39.3,20.6,190,3650],[0,38.9,17.8,181,3625],[0,39.2,19.6,195,4675],[0,34.1,18.1,193,3475],[0,42,20.2,190,4250],
-  [0,37.8,17.1,186,3300],[0,37.8,17.3,180,3700],[0,41.1,17.6,182,3200],[0,38.6,21.2,191,3800],[0,34.6,21.1,198,4400],[0,36.6,17.8,185,3700],[0,38.7,19,195,3450],[0,42.5,20.7,197,4500],[0,34.4,18.4,184,3325],
-  [0,46,21.5,194,4200],[0,37.8,18.3,174,3400],[0,37.7,18.7,180,3600],[0,35.9,19.2,189,3800],[0,38.2,18.1,185,3950],[0,38.8,17.2,180,3800],[0,35.3,18.9,187,3800],[0,40.6,18.6,183,3550],[0,40.5,17.9,187,3200],
-  [0,37.9,18.6,172,3150],[0,40.5,18.9,180,3950],[0,39.5,16.7,178,3250],[0,37.2,18.1,178,3900],[0,39.5,17.8,188,3300],[0,40.9,18.9,184,3900],[0,36.4,17,195,3325],[0,39.2,21.1,196,4150],[0,38.8,20,190,3950],
-  [0,42.2,18.5,180,3550],[0,37.6,19.3,181,3300],[0,39.8,19.1,184,4650],[0,36.5,18,182,3150],[0,40.8,18.4,195,3900],[0,36,18.5,186,3100],[0,44.1,19.7,196,4400],[0,37,16.9,185,3000],[0,39.6,18.8,190,4600],
-  [0,41.1,19,182,3425],[0,37.5,18.9,179,2975],[0,36,17.9,190,3450],[0,42.3,21.2,191,4150],[0,39.6,17.7,186,3500],[0,40.1,18.9,188,4300],[0,35,17.9,190,3450],[0,42,19.5,200,4050],[0,34.5,18.1,187,2900],
-  [0,41.4,18.6,191,3700],[0,39,17.5,186,3550],[0,40.6,18.8,193,3800],[0,36.5,16.6,181,2850],[0,37.6,19.1,194,3750],[0,35.7,16.9,185,3150],[0,41.3,21.1,195,4400],[0,37.6,17,185,3600],[0,41.1,18.2,192,4050],
-  [0,36.4,17.1,184,2850],[0,41.6,18,192,3950],[0,35.5,16.2,195,3350],[0,41.1,19.1,188,4100],[0,35.9,16.6,190,3050],[0,41.8,19.4,198,4450],[0,33.5,19,190,3600],[0,39.7,18.4,190,3900],[0,39.6,17.2,196,3550],
-  [0,45.8,18.9,197,4150],[0,35.5,17.5,190,3700],[0,42.8,18.5,195,4250],[0,40.9,16.8,191,3700],[0,37.2,19.4,184,3900],[0,36.2,16.1,187,3550],[0,42.1,19.1,195,4000],[0,34.6,17.2,189,3200],[0,42.9,17.6,196,4700],
-  [0,36.7,18.8,187,3800],[0,35.1,19.4,193,4200],[0,37.3,17.8,191,3350],[0,41.3,20.3,194,3550],[0,36.3,19.5,190,3800],[0,36.9,18.6,189,3500],[0,38.3,19.2,189,3950],[0,38.9,18.8,190,3600],[0,35.7,18,202,3550],
-  [0,41.1,18.1,205,4300],[0,34,17.1,185,3400],[0,39.6,18.1,186,4450],[0,36.2,17.3,187,3300],[0,40.8,18.9,208,4300],[0,38.1,18.6,190,3700],[0,40.3,18.5,196,4350],[0,33.1,16.1,178,2900],[0,43.2,18.5,192,4100],
-  [0,35,17.9,192,3725],[0,41,20,203,4725],[0,37.7,16,183,3075],[0,37.8,20,190,4250],[0,37.9,18.6,193,2925],[0,39.7,18.9,184,3550],[0,38.6,17.2,199,3750],[0,38.2,20,190,3900],[0,38.1,17,181,3175],
-  [0,43.2,19,197,4775],[0,38.1,16.5,198,3825],[0,45.6,20.3,191,4600],[0,39.7,17.7,193,3200],[0,42.2,19.5,197,4275],[0,39.6,20.7,191,3900],[0,42.7,18.3,196,4075],[0,38.6,17,188,2900],[0,37.3,20.5,199,3775],
-  [0,35.7,17,189,3350],[0,41.1,18.6,189,3325],[0,36.2,17.2,187,3150],[0,37.7,19.8,198,3500],[0,40.2,17,176,3450],[0,41.4,18.5,202,3875],[0,35.2,15.9,186,3050],[0,40.6,19,199,4000],[0,38.8,17.6,191,3275],
-  [0,41.5,18.3,195,4300],[0,39,17.1,191,3050],[0,44.1,18,210,4000],[0,38.5,17.9,190,3325],[0,43.1,19.2,197,3500],[0,36.8,18.5,193,3500],[0,37.5,18.5,199,4475],[0,38.1,17.6,187,3425],[0,41.1,17.5,190,3900],
-  [0,35.6,17.5,191,3175],[0,40.2,20.1,200,3975],[0,37,16.5,185,3400],[0,39.7,17.9,193,4250],[0,40.2,17.1,193,3400],[0,40.6,17.2,187,3475],[0,32.1,15.5,188,3050],[0,40.7,17,190,3725],[0,37.3,16.8,192,3000],
-  [0,39,18.7,185,3650],[0,39.2,18.6,190,4250],[0,36.6,18.4,184,3475],[0,36,17.8,195,3450],[0,37.8,18.1,193,3750],[0,36,17.1,187,3700],[0,41.5,18.5,201,4000],[1,46.5,17.9,192,3500],[1,50,19.5,196,3900],
-  [1,51.3,19.2,193,3650],[1,45.4,18.7,188,3525],[1,52.7,19.8,197,3725],[1,45.2,17.8,198,3950],[1,46.1,18.2,178,3250],[1,51.3,18.2,197,3750],[1,46,18.9,195,4150],[1,51.3,19.9,198,3700],[1,46.6,17.8,193,3800],
-  [1,51.7,20.3,194,3775],[1,47,17.3,185,3700],[1,52,18.1,201,4050],[1,45.9,17.1,190,3575],[1,50.5,19.6,201,4050],[1,50.3,20,197,3300],[1,58,17.8,181,3700],[1,46.4,18.6,190,3450],[1,49.2,18.2,195,4400],
-  [1,42.4,17.3,181,3600],[1,48.5,17.5,191,3400],[1,43.2,16.6,187,2900],[1,50.6,19.4,193,3800],[1,46.7,17.9,195,3300],[1,52,19,197,4150],[1,50.5,18.4,200,3400],[1,49.5,19,200,3800],[1,46.4,17.8,191,3700],
-  [1,52.8,20,205,4550],[1,40.9,16.6,187,3200],[1,54.2,20.8,201,4300],[1,42.5,16.7,187,3350],[1,51,18.8,203,4100],[1,49.7,18.6,195,3600],[1,47.5,16.8,199,3900],[1,47.6,18.3,195,3850],[1,52,20.7,210,4800],
-  [1,46.9,16.6,192,2700],[1,53.5,19.9,205,4500],[1,49,19.5,210,3950],[1,46.2,17.5,187,3650],[1,50.9,19.1,196,3550],[1,45.5,17,196,3500],[1,50.9,17.9,196,3675],[1,50.8,18.5,201,4450],[1,50.1,17.9,190,3400],
-  [1,49,19.6,212,4300],[1,51.5,18.7,187,3250],[1,49.8,17.3,198,3675],[1,48.1,16.4,199,3325],[1,51.4,19,201,3950],[1,45.7,17.3,193,3600],[1,50.7,19.7,203,4050],[1,42.5,17.3,187,3350],[1,52.2,18.8,197,3450],
-  [1,45.2,16.6,191,3250],[1,49.3,19.9,203,4050],[1,50.2,18.8,202,3800],[1,45.6,19.4,194,3525],[1,51.9,19.5,206,3950],[1,46.8,16.5,189,3650],[1,45.7,17,195,3650],[1,55.8,19.8,207,4000],[1,43.5,18.1,202,3400],
-  [1,49.6,18.2,193,3775],[1,50.8,19,210,4100],[1,50.2,18.7,198,3775],[2,46.1,13.2,211,4500],[2,50,16.3,230,5700],[2,48.7,14.1,210,4450],[2,50,15.2,218,5700],[2,47.6,14.5,215,5400],[2,46.5,13.5,210,4550],
-  [2,45.4,14.6,211,4800],[2,46.7,15.3,219,5200],[2,43.3,13.4,209,4400],[2,46.8,15.4,215,5150],[2,40.9,13.7,214,4650],[2,49,16.1,216,5550],[2,45.5,13.7,214,4650],[2,48.4,14.6,213,5850],[2,45.8,14.6,210,4200],
-  [2,49.3,15.7,217,5850],[2,42,13.5,210,4150],[2,49.2,15.2,221,6300],[2,46.2,14.5,209,4800],[2,48.7,15.1,222,5350],[2,50.2,14.3,218,5700],[2,45.1,14.5,215,5000],[2,46.5,14.5,213,4400],[2,46.3,15.8,215,5050],
-  [2,42.9,13.1,215,5000],[2,46.1,15.1,215,5100],[2,44.5,14.3,216,4100],[2,47.8,15,215,5650],[2,48.2,14.3,210,4600],[2,50,15.3,220,5550],[2,47.3,15.3,222,5250],[2,42.8,14.2,209,4700],[2,45.1,14.5,207,5050],
-  [2,59.6,17,230,6050],[2,49.1,14.8,220,5150],[2,48.4,16.3,220,5400],[2,42.6,13.7,213,4950],[2,44.4,17.3,219,5250],[2,44,13.6,208,4350],[2,48.7,15.7,208,5350],[2,42.7,13.7,208,3950],[2,49.6,16,225,5700],
-  [2,45.3,13.7,210,4300],[2,49.6,15,216,4750],[2,50.5,15.9,222,5550],[2,43.6,13.9,217,4900],[2,45.5,13.9,210,4200],[2,50.5,15.9,225,5400],[2,44.9,13.3,213,5100],[2,45.2,15.8,215,5300],[2,46.6,14.2,210,4850],
-  [2,48.5,14.1,220,5300],[2,45.1,14.4,210,4400],[2,50.1,15,225,5000],[2,46.5,14.4,217,4900],[2,45,15.4,220,5050],[2,43.8,13.9,208,4300],[2,45.5,15,220,5000],[2,43.2,14.5,208,4450],[2,50.4,15.3,224,5550],
-  [2,45.3,13.8,208,4200],[2,46.2,14.9,221,5300],[2,45.7,13.9,214,4400],[2,54.3,15.7,231,5650],[2,45.8,14.2,219,4700],[2,49.8,16.8,230,5700],[2,46.2,14.4,214,4650],[2,49.5,16.2,229,5800],[2,43.5,14.2,220,4700],
-  [2,50.7,15,223,5550],[2,47.7,15,216,4750],[2,46.4,15.6,221,5000],[2,48.2,15.6,221,5100],[2,46.5,14.8,217,5200],[2,46.4,15,216,4700],[2,48.6,16,230,5800],[2,47.5,14.2,209,4600],[2,51.1,16.3,220,6000],
-  [2,45.2,13.8,215,4750],[2,45.2,16.4,223,5950],[2,49.1,14.5,212,4625],[2,52.5,15.6,221,5450],[2,47.4,14.6,212,4725],[2,50,15.9,224,5350],[2,44.9,13.8,212,4750],[2,50.8,17.3,228,5600],[2,43.4,14.4,218,4600],
-  [2,51.3,14.2,218,5300],[2,47.5,14,212,4875],[2,52.1,17,230,5550],[2,47.5,15,218,4950],[2,52.2,17.1,228,5400],[2,45.5,14.5,212,4750],[2,49.5,16.1,224,5650],[2,44.5,14.7,214,4850],[2,50.8,15.7,226,5200],
-  [2,49.4,15.8,216,4925],[2,46.9,14.6,222,4875],[2,48.4,14.4,203,4625],[2,51.1,16.5,225,5250],[2,48.5,15,219,4850],[2,55.9,17,228,5600],[2,47.2,15.5,215,4975],[2,49.1,15,228,5500],[2,47.3,13.8,216,4725],
-  [2,46.8,16.1,215,5500],[2,41.7,14.7,210,4700],[2,53.4,15.8,219,5500],[2,43.3,14,208,4575],[2,48.1,15.1,209,5500],[2,50.5,15.2,216,5000],[2,49.8,15.9,229,5950],[2,43.5,15.2,213,4650],[2,51.5,16.3,230,5500],
-  [2,46.2,14.1,217,4375],[2,55.1,16,230,5850],[2,44.5,15.7,217,4875],[2,48.8,16.2,222,6000],[2,47.2,13.7,214,4925],[2,46.8,14.3,215,4850],[2,50.4,15.7,222,5750],[2,45.2,14.8,212,5200],[2,49.9,16.1,213,5400]
+  [0,39.1,18.7,1],[0,39.5,17.4,2],[0,40.3,18,2],[0,36.7,19.3,2],[0,39.3,20.6,1],[0,38.9,17.8,2],[0,39.2,19.6,1],[0,34.1,18.1,0],[0,42,20.2,0],[0,37.8,17.1,0],[0,37.8,17.3,0],[0,41.1,17.6,2],[0,38.6,21.2,1],[0,34.6,21.1,1],
+  [0,36.6,17.8,2],[0,38.7,19,2],[0,42.5,20.7,1],[0,34.4,18.4,2],[0,46,21.5,1],[0,37.8,18.3,2],[0,37.7,18.7,1],[0,35.9,19.2,2],[0,38.2,18.1,1],[0,38.8,17.2,1],[0,35.3,18.9,2],[0,40.6,18.6,1],[0,40.5,17.9,2],[0,37.9,18.6,2],
+  [0,40.5,18.9,1],[0,39.5,16.7,2],[0,37.2,18.1,1],[0,39.5,17.8,2],[0,40.9,18.9,1],[0,36.4,17,2],[0,39.2,21.1,1],[0,38.8,20,1],[0,42.2,18.5,2],[0,37.6,19.3,2],[0,39.8,19.1,1],[0,36.5,18,2],[0,40.8,18.4,1],[0,36,18.5,2],
+  [0,44.1,19.7,1],[0,37,16.9,2],[0,39.6,18.8,1],[0,41.1,19,1],[0,37.5,18.9,0],[0,36,17.9,2],[0,42.3,21.2,1],[0,39.6,17.7,2],[0,40.1,18.9,1],[0,35,17.9,2],[0,42,19.5,1],[0,34.5,18.1,2],[0,41.4,18.6,1],[0,39,17.5,2],
+  [0,40.6,18.8,1],[0,36.5,16.6,2],[0,37.6,19.1,1],[0,35.7,16.9,2],[0,41.3,21.1,1],[0,37.6,17,2],[0,41.1,18.2,1],[0,36.4,17.1,2],[0,41.6,18,1],[0,35.5,16.2,2],[0,41.1,19.1,1],[0,35.9,16.6,2],[0,41.8,19.4,1],[0,33.5,19,2],
+  [0,39.7,18.4,1],[0,39.6,17.2,2],[0,45.8,18.9,1],[0,35.5,17.5,2],[0,42.8,18.5,1],[0,40.9,16.8,2],[0,37.2,19.4,1],[0,36.2,16.1,2],[0,42.1,19.1,1],[0,34.6,17.2,2],[0,42.9,17.6,1],[0,36.7,18.8,2],[0,35.1,19.4,1],[0,37.3,17.8,2],
+  [0,41.3,20.3,1],[0,36.3,19.5,1],[0,36.9,18.6,2],[0,38.3,19.2,1],[0,38.9,18.8,2],[0,35.7,18,2],[0,41.1,18.1,1],[0,34,17.1,2],[0,39.6,18.1,1],[0,36.2,17.3,2],[0,40.8,18.9,1],[0,38.1,18.6,2],[0,40.3,18.5,1],[0,33.1,16.1,2],
+  [0,43.2,18.5,1],[0,35,17.9,2],[0,41,20,1],[0,37.7,16,2],[0,37.8,20,1],[0,37.9,18.6,2],[0,39.7,18.9,1],[0,38.6,17.2,2],[0,38.2,20,1],[0,38.1,17,2],[0,43.2,19,1],[0,38.1,16.5,2],[0,45.6,20.3,1],[0,39.7,17.7,2],
+  [0,42.2,19.5,1],[0,39.6,20.7,2],[0,42.7,18.3,1],[0,38.6,17,2],[0,37.3,20.5,1],[0,35.7,17,2],[0,41.1,18.6,1],[0,36.2,17.2,2],[0,37.7,19.8,1],[0,40.2,17,2],[0,41.4,18.5,1],[0,35.2,15.9,2],[0,40.6,19,1],[0,38.8,17.6,2],
+  [0,41.5,18.3,1],[0,39,17.1,2],[0,44.1,18,1],[0,38.5,17.9,2],[0,43.1,19.2,1],[0,36.8,18.5,2],[0,37.5,18.5,1],[0,38.1,17.6,2],[0,41.1,17.5,1],[0,35.6,17.5,2],[0,40.2,20.1,1],[0,37,16.5,2],[0,39.7,17.9,1],[0,40.2,17.1,2],
+  [0,40.6,17.2,1],[0,32.1,15.5,2],[0,40.7,17,1],[0,37.3,16.8,2],[0,39,18.7,1],[0,39.2,18.6,1],[0,36.6,18.4,2],[0,36,17.8,2],[0,37.8,18.1,1],[0,36,17.1,2],[0,41.5,18.5,1],[1,46.5,17.9,2],[1,50,19.5,1],[1,51.3,19.2,1],
+  [1,45.4,18.7,2],[1,52.7,19.8,1],[1,45.2,17.8,2],[1,46.1,18.2,2],[1,51.3,18.2,1],[1,46,18.9,2],[1,51.3,19.9,1],[1,46.6,17.8,2],[1,51.7,20.3,1],[1,47,17.3,2],[1,52,18.1,1],[1,45.9,17.1,2],[1,50.5,19.6,1],[1,50.3,20,1],
+  [1,58,17.8,2],[1,46.4,18.6,2],[1,49.2,18.2,1],[1,42.4,17.3,2],[1,48.5,17.5,1],[1,43.2,16.6,2],[1,50.6,19.4,1],[1,46.7,17.9,2],[1,52,19,1],[1,50.5,18.4,2],[1,49.5,19,1],[1,46.4,17.8,2],[1,52.8,20,1],[1,40.9,16.6,2],
+  [1,54.2,20.8,1],[1,42.5,16.7,2],[1,51,18.8,1],[1,49.7,18.6,1],[1,47.5,16.8,2],[1,47.6,18.3,2],[1,52,20.7,1],[1,46.9,16.6,2],[1,53.5,19.9,1],[1,49,19.5,1],[1,46.2,17.5,2],[1,50.9,19.1,1],[1,45.5,17,2],[1,50.9,17.9,2],
+  [1,50.8,18.5,1],[1,50.1,17.9,2],[1,49,19.6,1],[1,51.5,18.7,1],[1,49.8,17.3,2],[1,48.1,16.4,2],[1,51.4,19,1],[1,45.7,17.3,2],[1,50.7,19.7,1],[1,42.5,17.3,2],[1,52.2,18.8,1],[1,45.2,16.6,2],[1,49.3,19.9,1],[1,50.2,18.8,1],
+  [1,45.6,19.4,2],[1,51.9,19.5,1],[1,46.8,16.5,2],[1,45.7,17,2],[1,55.8,19.8,1],[1,43.5,18.1,2],[1,49.6,18.2,1],[1,50.8,19,1],[1,50.2,18.7,2],[2,46.1,13.2,2],[2,50,16.3,1],[2,48.7,14.1,2],[2,50,15.2,1],[2,47.6,14.5,1],
+  [2,46.5,13.5,2],[2,45.4,14.6,2],[2,46.7,15.3,1],[2,43.3,13.4,2],[2,46.8,15.4,1],[2,40.9,13.7,2],[2,49,16.1,1],[2,45.5,13.7,2],[2,48.4,14.6,1],[2,45.8,14.6,2],[2,49.3,15.7,1],[2,42,13.5,2],[2,49.2,15.2,1],[2,46.2,14.5,2],
+  [2,48.7,15.1,1],[2,50.2,14.3,1],[2,45.1,14.5,2],[2,46.5,14.5,2],[2,46.3,15.8,1],[2,42.9,13.1,2],[2,46.1,15.1,1],[2,44.5,14.3,0],[2,47.8,15,1],[2,48.2,14.3,2],[2,50,15.3,1],[2,47.3,15.3,1],[2,42.8,14.2,2],[2,45.1,14.5,2],
+  [2,59.6,17,1],[2,49.1,14.8,2],[2,48.4,16.3,1],[2,42.6,13.7,2],[2,44.4,17.3,1],[2,44,13.6,2],[2,48.7,15.7,1],[2,42.7,13.7,2],[2,49.6,16,1],[2,45.3,13.7,2],[2,49.6,15,1],[2,50.5,15.9,1],[2,43.6,13.9,2],[2,45.5,13.9,2],
+  [2,50.5,15.9,1],[2,44.9,13.3,2],[2,45.2,15.8,1],[2,46.6,14.2,2],[2,48.5,14.1,1],[2,45.1,14.4,2],[2,50.1,15,1],[2,46.5,14.4,2],[2,45,15.4,1],[2,43.8,13.9,2],[2,45.5,15,1],[2,43.2,14.5,2],[2,50.4,15.3,1],[2,45.3,13.8,2],
+  [2,46.2,14.9,1],[2,45.7,13.9,2],[2,54.3,15.7,1],[2,45.8,14.2,2],[2,49.8,16.8,1],[2,46.2,14.4,0],[2,49.5,16.2,1],[2,43.5,14.2,2],[2,50.7,15,1],[2,47.7,15,2],[2,46.4,15.6,1],[2,48.2,15.6,1],[2,46.5,14.8,2],[2,46.4,15,2],
+  [2,48.6,16,1],[2,47.5,14.2,2],[2,51.1,16.3,1],[2,45.2,13.8,2],[2,45.2,16.4,1],[2,49.1,14.5,2],[2,52.5,15.6,1],[2,47.4,14.6,2],[2,50,15.9,1],[2,44.9,13.8,2],[2,50.8,17.3,1],[2,43.4,14.4,2],[2,51.3,14.2,1],[2,47.5,14,2],
+  [2,52.1,17,1],[2,47.5,15,2],[2,52.2,17.1,1],[2,45.5,14.5,2],[2,49.5,16.1,1],[2,44.5,14.7,2],[2,50.8,15.7,1],[2,49.4,15.8,1],[2,46.9,14.6,2],[2,48.4,14.4,2],[2,51.1,16.5,1],[2,48.5,15,2],[2,55.9,17,1],[2,47.2,15.5,2],
+  [2,49.1,15,1],[2,47.3,13.8,0],[2,46.8,16.1,1],[2,41.7,14.7,2],[2,53.4,15.8,1],[2,43.3,14,2],[2,48.1,15.1,1],[2,50.5,15.2,2],[2,49.8,15.9,1],[2,43.5,15.2,2],[2,51.5,16.3,1],[2,46.2,14.1,2],[2,55.1,16,1],[2,44.5,15.7,0],
+  [2,48.8,16.2,1],[2,47.2,13.7,2],[2,46.8,14.3,2],[2,50.4,15.7,1],[2,45.2,14.8,2],[2,49.9,16.1,1]
 ];
 const NAMES = ['Adelie', 'Chinstrap', 'Gentoo'];
 const { spawn, lines, plot } = Beatdeck;
@@ -87,10 +75,12 @@ function fit(rows) {
   const n = rows.length; const x = rows.map((b) => b[1]); const y = rows.map((b) => b[2]);
   const mean = (v) => v.reduce((a, c) => a + c, 0) / n; const mx = mean(x); const my = mean(y);
   const sxx = x.reduce((a, c) => a + (c - mx) ** 2, 0); const syy = y.reduce((a, c) => a + (c - my) ** 2, 0); const sxy = x.reduce((a, c, i) => a + (c - mx) * (y[i] - my), 0);
-  const slope = sxy / sxx; const rest = syy - slope * sxy; const se = Math.sqrt(rest / (n - 2) / sxx);
-  return { n, mx, my, slope, at: (v) => my + slope * (v - mx), r: sxy / Math.sqrt(sxx * syy), lo: slope - 1.97 * se, hi: slope + 1.97 * se, from: Math.min(...x), to: Math.max(...x) };
+  const slope = sxy / sxx; const rest = syy - slope * sxy; const half = Math.sqrt(rest / (n - 2) / sxx) * (1.96 + 2.4 / (n - 2));
+  return { n, mx, my, slope, at: (v) => my + slope * (v - mx), r: sxy / Math.sqrt(sxx * syy), lo: slope - half, hi: slope + half, from: Math.min(...x), to: Math.max(...x) };
 }
 const ALL = fit(BIRDS); const EACH = NAMES.map((_, k) => fit(BIRDS.filter((b) => b[0] === k)));
+const SEX = ['', 'males', 'females']; const SPLIT = NAMES.map((_, k) => [1, 2].map((s) => fit(BIRDS.filter((b) => b[0] === k && b[3] === s))));
+const SEXED = BIRDS.filter((b) => b[3]).length; const CLEAR = SPLIT.flat().filter((m) => m.lo > 0).length;
 const f = (v, d = 2) => (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(d);
 
 // ---------- one plot for every scatter page: the axes never move, and birds and lines share its scales ----------
@@ -105,26 +95,43 @@ put('axes', p.axes());
 put('fitAll', trend(ALL, 'var(--all)'));
 put('fitEach', ...EACH.map((m, k) => trend(m, COLORS[k])));
 put('means', ...EACH.map((m, k) => p.dots([[m.mx, m.my]], { r: 26, color: COLORS[k], opacity: 1 })));
+// The average female and the average male of each species, joined: filled is male, hollow is female, as in the dots.
+put('pairs', ...SPLIT.map(([m, w], k) => p.line([[w.mx, w.my], [m.mx, m.my]], { color: COLORS[k], width: 6 }) + p.dots([[m.mx, m.my]], { r: 20, color: COLORS[k], opacity: 1 })
+  + `<circle cx="${p.X(w.mx)}" cy="${p.Y(w.my)}" r="17" style="fill:var(--bg);stroke:${COLORS[k]};stroke-width:7"/>`));
+
+// ---------- the last test: every slope with its interval, one row per group, on one scale ----------
+const ROWS = [{ m: ALL, name: 'All birds together', color: 'var(--ink)', y: 0 }, ...NAMES.flatMap((n, k) => [
+  { m: EACH[k], name: `${n}, both sexes`, color: COLORS[k], y: 1.35 + k * 3.3 },
+  ...[1, 2].map((s) => ({ m: SPLIT[k][s - 1], name: SEX[s], k, s, thin: true, color: COLORS[k], y: 1.35 + k * 3.3 + s * 0.9 }))])];
+const q = plot({ w: 1220, h: 700, x: { domain: [-0.15, 0.4], ticks: [-0.1, 0, 0.1, 0.2, 0.3, 0.4], format: (v) => (v > 0 ? '+' : '') + f(v, 1), label: 'mm of depth per extra mm of length, with 95% interval' }, y: { domain: [10.6, -0.6] }, pad: { l: 440, r: 20, t: 10, b: 96 } });
+put('forest', q.axes({ y: false }), q.level({ x: 0 }), ...ROWS.map((r) => q.line([[r.m.lo, r.y], [r.m.hi, r.y]], { color: r.color, width: r.thin ? 4 : 8, opacity: r.m.lo > 0 || r.m.hi < 0 ? 1 : .45 })
+  + (r.s === 2 ? `<circle cx="${q.X(r.m.slope)}" cy="${q.Y(r.y)}" r="8" style="fill:var(--bg);stroke:${r.color};stroke-width:4"/>` : q.dots([[r.m.slope, r.y]], { r: r.thin ? 10 : 14, color: r.color, opacity: 1 }))
+  + q.text(330, q.Y(r.y) + 10, r.name, { anchor: 'end', size: r.thin ? 27 : 30, weight: r.thin ? 400 : 700, color: r.color }) + q.text(415, q.Y(r.y) + 10, `n ${r.m.n}`, { anchor: 'end', size: 25, color: 'var(--muted)' })));
 
 const scatter = (cls, small) => (i) => ({ x: X(BIRDS[i][1]), y: Y(BIRDS[i][2]), o: small ? .22 : .85, cls: cls ? `k${BIRDS[i][0]}` : '' });
 // Three columns, each species stacked bird by bird, so the count can be checked by eye.
 const place = {}; BIRDS.forEach((b, i) => { place[b[0]] = place[b[0]] || 0; b.k = place[b[0]]; place[b[0]] += 1; });
-const columns = (i) => { const [s] = BIRDS[i]; const k = BIRDS[i].k; return { x: 330 + s * 440 + (k % 12) * 22, y: 880 - Math.floor(k / 12) * 22, cls: `k${s}`, d: (k % 12) * 12 }; };
+const columns = (i) => { const [s] = BIRDS[i]; const k = BIRDS[i].k; return { x: 230 + s * 560 + (k % 13) * 32, y: 910 - Math.floor(k / 13) * 32, s: 1.7, cls: `k${s}`, d: (k % 13) * 12 }; };
+const bySex = (i) => ({ ...scatter(true)(i), o: BIRDS[i][3] ? .55 : 0, cls: `k${BIRDS[i][0]}${BIRDS[i][3] === 2 ? ' f' : ''}` });
+// Each bird travels to the estimate made from its own group and ends up hidden under it.
+const gather = (i) => { const r = ROWS.find((v) => v.k === BIRDS[i][0] && v.s === BIRDS[i][3]) || ROWS[0]; return { x: LEFT + q.X(r.m.slope), y: TOP + q.Y(r.y), s: .7, cls: `k${BIRDS[i][0]}${BIRDS[i][3] === 2 ? ' f' : ''}` }; };
 const HEAD = 'left:140px;top:96px;width:1640px';
 const head = (...t) => ({ k: `head:${t}`, at: HEAD, html: `<div class="head" data-expected-lines="${t.length}">${lines(t)}</div>` });
 const tag = (k, x, y, name, c, d = 700) => ({ k, at: `left:${x}px;top:${y}px`, d, html: `<div class="tag ${c}">${name}</div>` });
 const note = (k, at, html, d = 300) => ({ k, at, d, html: `<div class="note">${html}</div>` });
 // Source, sample and period stand in the same place on every page.
-const SRC = { k: 'src', at: 'left:140px;top:1012px;width:1640px', html: '<div class="src">Source: Palmer Station LTER, three islands, 2007 to 2009. n = 342 birds, one dot each; 2 of 344 left out for missing measurements.</div>' };
+const src = (t) => ({ k: `src${t.length}`, at: 'left:140px;top:1012px;width:1640px', html: `<div class="src">Source: Palmer Station LTER, three islands, 2007 to 2009. ${t}</div>` });
+const SRC = src('n = 342 birds, one dot each; 2 of 344 left out for missing measurements.');
+const SRC2 = src(`n = ${SEXED} birds whose sex was recorded; 9 more have no sex on file.`);
 
 Beatdeck.stage({
   meta: { title: '342 penguins and one line that points the wrong way', lang: 'en', format: 'deep', speechRate: 3.6,
-    spine: { promise: 'A trend can point the wrong way when groups are mixed, and splitting the data shows it.', protagonist: '', shape: 'question → answer',
+    spine: { promise: 'A trend can point the wrong way when groups are mixed, and one split may not be enough.', protagonist: '', shape: 'question → answer',
       from: 'The trend line tells me how two things relate.', to: 'I ask who is in the data before I read a trend.',
       sections: [
         { chapter: 'The line', claim: 'Across all birds, longer bills are shallower.', why: 'starts with the chart anyone would draw first' },
         { chapter: 'Who is in it', claim: 'Within every species, longer bills are deeper.', why: 'but' },
-        { chapter: 'How far it holds', claim: 'All three slopes are clearly above zero, for these birds.', why: 'so' }] } },
+        { chapter: 'Split again', claim: 'Among birds of one species and one sex the rise is clear in only three of six groups.', why: 'but' }] } },
   beats: [
     { id: 'cover', say: 'Three hundred and forty-two penguins were measured on three islands. Here is how one honest chart of them gets the story backwards.',
       groups: { birds: (i) => ({ x: 1020 + (BIRDS[i][1] - 32) / 28 * 820, y: 900 - (BIRDS[i][2] - 13) / 9 * 720, cls: `k${BIRDS[i][0]}` }) },
@@ -137,7 +144,7 @@ Beatdeck.stage({
     { id: 'who', chapter: 'Who is in it', say: 'Before trusting it, ask who is in the data. The same birds, sorted by species.',
       groups: { birds: columns },
       text: [head('The 342 birds are three species,', 'and one in three is a Gentoo'), SRC,
-        ...NAMES.map((n, k) => note(`n${k}`, `left:${320 + k * 440}px;top:${[560, 716, 610][k]}px;width:400px`, `<b class="k${k}t">${n}</b> ${EACH[k].n} birds`, 500 + k * 100))] },
+        ...NAMES.map((n, k) => note(`n${k}`, `left:${219 + k * 560}px;top:${910 - Math.ceil(EACH[k].n / 13) * 32 - 48}px;width:420px`, `<b class="k${k}t">${n}</b> ${EACH[k].n} birds`, 500 + k * 100))] },
     { id: 'each', chapter: 'Who is in it', say: 'Put them back in the chart and fit one line per species. Every line rises. In each species the longer bill is the deeper one.',
       groups: { birds: scatter(true) }, cast: { axes: SHEET, fitEach: { ...SHEET, d: 600 } },
       text: [head('Inside every species, longer bills are deeper'), SRC,
@@ -148,14 +155,19 @@ Beatdeck.stage({
       text: [head('The falling line came from where the groups sit,', 'not from how bills grow'), SRC,
         tag('g', Math.round(X(EACH[2].mx)) + 36, Math.round(Y(EACH[2].my)) - 20, 'average Gentoo', 'k2t'), tag('a', Math.round(X(EACH[0].mx)) - 106, Math.round(Y(EACH[0].my)) - 78, 'average Adelie', 'k0t'), tag('c', Math.round(X(EACH[1].mx)) + 36, Math.round(Y(EACH[1].my)) - 20, 'average Chinstrap', 'k1t'),
         note('gap', 'left:1390px;top:430px;width:430px', `<p>A Gentoo bill is ${(EACH[2].mx - EACH[0].mx).toFixed(1)} mm longer than an Adelie bill, and ${(EACH[0].my - EACH[2].my).toFixed(1)} mm shallower.</p><p>A single line has to run from one group to the other, so it falls.</p>`, 700)] },
-    { id: 'sure', chapter: 'How far it holds', say: 'How sure is this? All three intervals stay above zero. It says nothing about cause, and sex was not separated here.',
-      text: [head('All three slopes are clearly above zero,', 'for birds measured on these islands'), SRC,
-        { k: 'table', at: 'left:140px;top:320px;width:1010px', html: `<table><tr><th>Species</th><th>Birds</th><th>Depth per mm of length</th><th>95% interval</th><th>r</th></tr>${EACH.map((m, k) => `<tr><td class="k${k}t">${NAMES[k]}</td><td>${m.n}</td><td>+${m.slope.toFixed(2)} mm</td><td>${m.lo.toFixed(2)} to ${m.hi.toFixed(2)}</td><td>${m.r.toFixed(2)}</td></tr>`).join('')}<tr><td>All together</td><td>${ALL.n}</td><td>${f(ALL.slope)} mm</td><td>${f(ALL.lo)} to ${f(ALL.hi)}</td><td>${f(ALL.r)}</td></tr></table>` },
-        note('limits', 'left:1270px;top:330px;width:510px', '<p><b>What this does not show</b></p><p>Why bills differ, or whether the link holds on other islands.</p><p>Males have larger bills, and males and females are not separated here.</p>', 500)] },
-    { id: 'close', chapter: 'How far it holds', say: 'Next time a trend looks clear, split it by the groups inside it before you repeat it.',
+    { id: 'sex', chapter: 'Split again', say: 'A careful listener asks: are males simply bigger? They are, in every species, and in both directions. So part of each rising line runs from the females to the males.',
+      groups: { birds: bySex }, cast: { axes: SHEET, pairs: { ...SHEET, d: 500 } },
+      text: [head('Males have the longer and the deeper bills,', 'so sex alone draws part of every rise'), SRC2,
+        tag('sg', Math.round(X(EACH[2].mx)) + 90, Math.round(Y(EACH[2].my)) + 40, 'Gentoo', 'k2t'), tag('sa', 196, 372, 'Adelie', 'k0t'), tag('sc', Math.round(X(52.4)), Math.round(Y(20.9)) - 14, 'Chinstrap', 'k1t'),
+        note('key', 'left:1400px;top:400px;width:420px', `<p>Filled is male, hollow is female; the large pair is their average.</p><p>An average male Adelie bill is <b>${(SPLIT[0][0].mx - SPLIT[0][1].mx).toFixed(1)} mm longer</b> and <b>${(SPLIT[0][0].my - SPLIT[0][1].my).toFixed(1)} mm deeper</b> than a female one.</p>`, 700)] },
+    { id: 'sure', chapter: 'Split again', say: 'So compare like with like: one species, one sex. The rise shrinks. In three of six groups it is still clear. In the others, zero is inside the interval, and among male Adelies nothing is left of it.',
+      groups: { birds: gather }, cast: { forest: { ...SHEET, d: 100 } },
+      text: [head('Within one species and one sex,', `the rise is clear in only ${['no', 'one', 'two', 'three'][CLEAR]} of six groups`), SRC2,
+        note('limits', 'left:1420px;top:330px;width:400px', '<p><b>What this does not show</b></p><p>With 34 to 73 birds in a group, a small rise cannot be told from none.</p><p>It says nothing about cause, or about other islands.</p>', 700)] },
+    { id: 'close', chapter: 'Split again', say: 'One set of birds gave three answers. Next time a trend looks clear, split it by the groups inside it, and then split it again.',
       groups: { birds: scatter(true) }, cast: { axes: { ...SHEET, o: .5 }, fitEach: SHEET, fitAll: { ...SHEET, o: .35 } },
-      text: [head('Split a trend by the groups inside it', 'before you repeat it'), SRC,
-        note('two', 'left:1400px;top:430px;width:420px', '<p>One line for everyone <b>falls</b>.</p><p>One line per species, and all three <b>rise</b>.</p>', 400)] },
+      text: [head('Split a trend by the groups inside it,', 'then split it again, before you repeat it'), SRC,
+        note('two', 'left:1400px;top:390px;width:430px', `<p>One line for everyone: <b>${f(ALL.slope)}</b>, it falls.</p><p>One per species: <b>+${EACH[0].slope.toFixed(2)} to +${EACH[1].slope.toFixed(2)}</b>, all rise.</p><p>One per species and sex: <b>${f(Math.min(...SPLIT.flat().map((m) => m.slope)))} to +${Math.max(...SPLIT.flat().map((m) => m.slope)).toFixed(2)}</b>, clear in ${['no', 'one', 'two', 'three'][CLEAR]} of six.</p>`, 400)] },
   ],
 });
 </script>

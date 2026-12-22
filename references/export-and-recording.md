@@ -75,7 +75,7 @@ Craft **warnings** (printed as `WARN`, fatal only with `--strict`):
 | `nested-card` | A boxed element sits inside another boxed element. |
 | `emoji` | Visible text contains an emoji pictograph (draw an SVG or typographic mark instead). |
 | `text-collision` | Glyph boxes from two different text nodes overlap (> 2px horizontally and > 35% of the smaller line height). |
-| `layout-repeat` | More than three beats in a row hold one composition (content and empty space sit in the same places), or two consecutive beats share the same boxed layout. |
+| `layout-repeat` | More than three beats in a row (eight in a `deep` or `read` deck) hold one composition (content and empty space sit in the same places), or two consecutive beats share the same boxed layout. |
 | `no-claim` | More than a quarter of the beats after the cover have no headline-size sentence (≥ 44px, at least 8 CJK characters or 5 words), only a number or a label (deck-level). |
 | `no-source` | Deep decks and reports: more than a third of the pages with four or more numbers have no line saying where they come from. |
 | `skeleton` | A `[data-beatdeck-skeleton]` placeholder from `new-deck.mjs` is still visible. |

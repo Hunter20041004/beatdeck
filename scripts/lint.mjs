@@ -1254,14 +1254,15 @@ async function main() {
         }
       }
       if (!sayAllowed('layout-repeat') && !isSkeleton) {
+        const hold = apiInfo.format === 'talk' ? 3 : 8; // in a deep deck one exhibit may grow over several clicks
         for (let start = 0; start < total; ) {
           let end = start + 1;
           while (end < total && perBeat[start] && perBeat[end] && sameLayout(perBeat[start].filled, perBeat[end].filled) >= 0.55) end += 1;
-          if (end - start > 3) {
+          if (end - start > hold) {
             warnings.push({
               beat: 'deck',
               type: 'layout-repeat',
-              message: `beats ${start + 1}–${end} hold one composition for ${end - start} pages; after three, change the picture (camera distance, which side it sits on, how large the main actor is) and leave the headline at the top`,
+              message: `beats ${start + 1}–${end} hold one composition for ${end - start} pages; after ${hold === 3 ? 'three' : 'eight'}, change the picture (${hold === 3 ? 'camera distance, which side it sits on, how large the main actor is' : 'another form of exhibit, two panels, a table'}) and leave the headline at the top`,
             });
           }
           start = end;
