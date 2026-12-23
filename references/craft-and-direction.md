@@ -119,7 +119,7 @@ The direction is yours to decide, from the subject and from what this deck maker
 
 ### What the deck is drawn with
 
-Two versions of one deck were made on this runtime for the same room, from the same data, photographs and brand. The first showed 16 numbers and 166 characters a page under tidy headlines and passed lint without a warning; its maker called it ugly. The second showed 6 numbers and 78 characters, and every mark on it stood for something; its maker called it superb. What the second did first:
+Two versions of one deck were made on this runtime for the same room, from the same data, photographs and brand. The first showed 16 numbers and 166 characters a page under tidy headlines and passed lint without a warning; its maker asked for the look to be thought out again from scratch. The second showed 6 numbers and 78 characters, and every mark on it stood for something; its maker called it superb. What the second did first:
 
 1. **It named two or three things and what each stands for,** by asking the subject: What is counted here, and what does one of them look like? Where does it happen, seen from above or cut open? What do people there hold, hand over, fill or empty? What form do money, time or distance have there? Take what is really there, or a direct count of it, and nothing the speaker would have to explain.
 2. **It tied them to the records.** One object for each person, order or day, placed from the real rows: who came with whom, at what hour, how many were left. The same objects then answer page after page by lining up, pairing, going dark or being spent, so a page turn shows where the next fact comes from, and the page needs few numbers.

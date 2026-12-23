@@ -47,7 +47,7 @@ The guide has now been written looking at these four topics. A win on them shows
 
 ### 2026-12-23 · a deck its maker called superb, next to the version made before it
 
-Not a blind test: one deck, two versions, made for the same room from the same data, photographs and brand, both on this runtime. The first followed this skill; its maker called the look ugly. The second kept the runtime and dropped the way of working; its maker called it superb. It also had much more time, several rounds of its maker's remarks and fresh reviewers, so the way of working is not the only cause.
+Not a blind test: one deck, two versions, made for the same room from the same data, photographs and brand, both on this runtime. The first was made with an earlier version of this skill; its maker asked for the look to be thought out again from scratch. The second had read this skill too and used its runtime and tools, but found its look in a way the skill did not describe; its maker called it superb. It also had much more time, several rounds of its maker's remarks and fresh reviewers, so the way of working is not the only cause.
 
 - Per page, first against second: 166 characters against 78, 16 numbers against 6, smallest type 16px against 28px.
 - **Lint had it backwards.** The first version passed without a warning, the second had one error and four warnings, most of them false. The error and the headline-edge warning are fixed, and `number-crowd` now reports the first version (11 of 16 pages) and not the second.
