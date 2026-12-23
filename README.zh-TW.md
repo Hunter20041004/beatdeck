@@ -11,9 +11,21 @@
 | :--- | :--- | :--- | :--- |
 | **視覺結構** | 一頁頁割裂的方框與條列式清單 | React 時間軸元件與建置流程 | 每個主題自創一個 `1920×1080` 連續視覺舞台與無卡片構圖 |
 | **製作單位** | 靜態頁面排版 | 逐幀撰寫 JSX 動畫 | 敘事節拍（`BEATS`）搭配 `at()` 節拍內動態編排 |
-| **風格與主視覺** | 制式套版主題與預設轉場 | 手動刻寫元件動畫 | **先一題一題問喜好，再給一個大方向和裡面的幾個選項** ＋ **主視覺精雕關卡** ＋ 動態基調與 2–3 個招牌時刻 |
+| **風格與主視覺** | 制式套版主題與預設轉場 | 手動刻寫元件動畫 | **從主題本身找出一個視覺方向** ＋ **主視覺精雕關卡** ＋ 動態基調與 2–3 個招牌時刻 |
 | **單一資料來源** | 投影片與講稿分開寫，改完就不同步 | 只能輸出影片，無法直接上台簡報 | 同一份 HTML 同時產出現場簡報、備忘錄、講稿、PDF、分享檔與 MP4 |
 | **執行環境** | 辦公軟體或雲端簡報服務 | Node + 打包器 + React 生態系 | 純原生 HTML/CSS/JS ＋ Playwright Chromium（輸出 MP4 時另需 `ffmpeg`） |
+
+### v2.2 新增亮點：動得更快、內容更深、頁面可以操作
+
+- **一按就到位。** 演員移動從 1.4 秒縮短到 0.6 秒，文字和數字直接站好，要離開的東西 0.15 秒就消失，屬於一起的東西一起出現。只有順序本身就是重點的那一頁，才讓東西一個接一個出來；如果整份簡報一直讓觀眾等，lint `motion-one-by-one` 會提醒。每份簡報都帶著自己的引擎，所以你手上的舊簡報不會變。
+- **內容更深的簡報。** 研究、課程和營運檢討用 `new-deck.mjs --format deep`，讓人自己讀的報告用 `--format read`。這兩種有專屬指引（`references/deep-decks.md`）、加資料時座標軸不會跑掉的圖表工具（`runtime/beatdeck-figures.js`）、附錄頁，列印時一頁一張紙。
+- **頁面可以操作。** 一拍可以帶 `values`：觀眾拉滑桿或點選項，頁面上的發現、圖表和資料點會跟著變。Lint 會把每個控制項推到兩端，看哪裡會壞。
+- **用數字畫圖。** `Beatdeck.figure` 用幾個數字畫出一張圖，每一拍給新的數字，圖就從原本的樣子動到新的樣子。
+- **標題寫這頁有什麼，發現寫在頁面裡。** Lint 用 `sentence-title`、`no-claim`、`same-build`、`number-crowd` 取代 `headline-length`。一頁放多少東西，看觀眾怎麼看這份簡報，每份各自決定。
+- **只問製作者一次，** 而且只問事實和決定。畫面怎麼做由 AI 從主題裡找：兩三樣有意義的東西，照真實資料畫出來。
+- **上台當天用得到的：** 按 `P` 開講者視窗（講稿和計時），手機可以左右滑動換頁，`fonts.mjs` 給字型名稱就能從 Google Fonts 抓，分享檔裡附上每一頁的圖片，在不執行程式的預覽畫面也看得到內容。
+- **場景簡報：** 內建換頁不會再把舊頁留在新頁上面。
+- **`evals/`** 收錄用 skill 和不用 skill 的盲測比較，每次結果都寫下來，輸的也寫。
 
 ### v2.1 新增亮點：主角可有可無、先問再給方向、預設動態更順
 
@@ -41,7 +53,7 @@
 
 - **不用選單式轉場。** 淡入淡出、推移、擦除、縮放、模糊是 PowerPoint 和 Canva 一鍵就有的效果；骨架預設改為看不見的 `cut`。每種故事關係（新章節、下一頁、看細節）配一種從題材本身做出來的轉場，寫在 `MOTION.relations`。執行環境內建三種實際播放驗證過的機制（`{ kit: "brush" | "card" | "dive" }`），以及轉場時保持不動的 `data-persist` 介面。Lint 新增 `transition-fade`、`transition-monotone`、`transition-relation`。
 - **實速檢查。** `realtime.mjs` 以正常速度錄下每次換頁（往前與往回），每 100 ms 一格排成一張圖，並標出 `empty-frame`、`flat-frame`、`late-settle`。交付前以它取代慢動作膠捲。
-- **標題簡潔、邊緣對齊。** Lint 新增 `headline-length`（超過約 14 個中文字或 10 個英文字）、`edge-drift`（左緣差幾像素）、`anchor-jump`（主角在兩拍間跳動）。口號節奏檢查只抓句號結尾的對句，短名詞標題不再被誤判。
+- **標題簡潔、邊緣對齊。** Lint 新增 `headline-length`（超過約 14 個中文字或 10 個英文字，v2.2 已拿掉）、`edge-drift`（左緣差幾像素）、`anchor-jump`（主角在兩拍間跳動）。口號節奏檢查只抓句號結尾的對句，短名詞標題不再被誤判。
 - **品牌是轉譯，不是貼上。** 已有品牌時第一個方向就是它，從真實檔案取色取材質；`META.brand` 讓品牌自己的漸層或玻璃通過 lint。
 - **動態樣本關卡**：全面套用前先給樣本，被退兩輪就改問參考，不再瞎猜。`META.targetMinutes` 讓講稿匯出在時間超出或不足時提醒。
 
@@ -207,15 +219,16 @@ npx playwright install chromium
 
 ## 預覽示範簡報
 
-直接用瀏覽器打開內附的 12 拍示範簡報 `examples/beatdeck-intro/deck.html`，或執行 CLI 工具實測：
+直接用瀏覽器打開內附的示範簡報，或執行 CLI 工具實測：
 
 ```bash
-# macOS 直接開啟
-open examples/beatdeck-intro/deck.html
+# macOS 直接開啟：一份 22 拍的演講，一份用公開資料做的 10 頁深度簡報
+open examples/cast-intro/deck.html
+open examples/evidence/deck.html
 
 # 或啟動本地靜態伺服器
 npx serve .
-# 開啟 http://localhost:3000/examples/beatdeck-intro/deck.html
+# 開啟 http://localhost:3000/examples/cast-intro/deck.html
 ```
 
 ### 現場簡報快捷鍵
@@ -223,7 +236,10 @@ npx serve .
 - `ArrowRight` / `Space` / `PageDown` / 點擊畫面右側 75%：下一拍
 - `ArrowLeft` / `PageUp` / `Backspace` / 點擊畫面左側 25%：上一拍
 - `Home` / `End`：跳至第一拍 / 最後一拍
+- 手機：左右滑動換拍（演員引擎，也就是預設）
+- `P`：開講者視窗（講稿、下一拍、計時），投影畫面保持乾淨（演員引擎）
 - `N`：開關講者備忘錄（顯示章節、`say` 講稿、預估秒數）
+- `B`：畫面全黑，再按一次回來（演員引擎）
 - `C`：開關右下角 `400×300` 講者視訊子母畫面安全區（PiP Safe Zone）
 - `F`：切換全螢幕
 
@@ -242,10 +258,10 @@ npx serve .
 
 ```bash
 # 0. 產生已串好完整介面規範、不含視覺風格的簡報骨架
-node <skill-dir>/scripts/new-deck.mjs <path/to/deck.html> [--engine cast|scenes] [--title "簡報標題"] [--lang zh-Hant] [--beats 6 | --ids a,b,c] [--force]
+node <skill-dir>/scripts/new-deck.mjs <path/to/deck.html> [--format talk|deep|read] [--engine cast|scenes] [--title "簡報標題"] [--lang zh-Hant] [--beats 6 | --ids a,b,c] [--force]
 
 # 0b. 把字型子集化後嵌進簡報（改完文案要重跑）
-node <skill-dir>/scripts/fonts.mjs <path/to/deck.html> --font "字型名稱:字重=/path/font.ttf" [--font …] [--out dir]
+node <skill-dir>/scripts/fonts.mjs <path/to/deck.html> --font "Noto Serif TC:900" [--font "字型名稱:字重=/path/font.ttf"] [--out dir]
 
 # 1. 版面與介面規範檢查（零 console error、零破圖、零超框、零中英文意外斷行）＋設計警告
 node <skill-dir>/scripts/lint.mjs <path/to/deck.html> [--strict] [--json] [--motion=false]
@@ -255,7 +271,7 @@ node <skill-dir>/scripts/snapshot.mjs <path/to/deck.html> [--beats 1,3-5] [--col
 node <skill-dir>/scripts/snapshot.mjs <path/to/hero.html> --raw [--out dir]
 
 # 1c. 實速換頁檢查：每次換頁一張接觸表，往前與往回
-node <skill-dir>/scripts/realtime.mjs <path/to/deck.html> [--beats 2-5] [--back] [--width 844] [--hold 2600] [--strict] [--out dir]
+node <skill-dir>/scripts/realtime.mjs <path/to/deck.html> [--beats 2-5] [--back] [--width 844] [--hold 2000] [--strict] [--out dir]
 
 # 1c'. 慢動作膠捲：每一拍在 0～2.6 秒間的多個時間點各截一張
 node <skill-dir>/scripts/filmstrip.mjs <path/to/deck.html> [--beats 2-4] [--times 0,120,280,500,900,1500,2600] [--slow 4] [--frames] [--out dir]
@@ -270,7 +286,7 @@ node <skill-dir>/scripts/script-export.mjs <path/to/deck.html> [--out script.md]
 node <skill-dir>/scripts/pdf-export.mjs <path/to/deck.html> [--mode slides|storyboard] [--out deck.pdf] [--cols 2]
 
 # 4. 將本機 CSS、JS、字型與圖片內嵌為單一可離線分享的 HTML 檔（預設輸出 <deckDir>/<name>-share.html）
-node <skill-dir>/scripts/bundle-share.mjs <path/to/deck.html> [--out deck-share.html]
+node <skill-dir>/scripts/bundle-share.mjs <path/to/deck.html> [--out deck-share.html] [--pictures=false]
 
 # 5. 以虛擬慢動作時鐘錄製不掉幀的 60fps H.264 MP4（未加 --frames-only 時需安裝 ffmpeg）
 node <skill-dir>/scripts/record-video.mjs <path/to/deck.html> [--out deck.mp4] [--plan plan.json] [--fps 60] [--slow 3] [--audio track.wav] [--frames-only]
@@ -279,13 +295,14 @@ node <skill-dir>/scripts/record-video.mjs <path/to/deck.html> [--out deck.mp4] [
 在 `beatdeck` 目錄內直接用示範檔試跑：
 
 ```bash
-node ./scripts/lint.mjs examples/beatdeck-intro/deck.html --strict
-node ./scripts/snapshot.mjs examples/beatdeck-intro/deck.html --out /tmp/beatdeck-snaps
-node ./scripts/filmstrip.mjs examples/motion-gallery/deck.html --beats 2-5 --out /tmp/beatdeck-motion
+node ./scripts/lint.mjs examples/cast-intro/deck.html --strict
+node ./scripts/snapshot.mjs examples/cast-intro/deck.html --out /tmp/beatdeck-snaps
+node ./scripts/realtime.mjs examples/cast-intro/deck.html --beats 2-5 --out /tmp/beatdeck-motion
 node ./scripts/new-deck.mjs /tmp/my-talk/deck.html --title "我的簡報" --lang zh-Hant --ids opening,shift,proof
-node ./scripts/script-export.mjs examples/beatdeck-intro/deck.html --out /tmp/beatdeck-script.md
-node ./scripts/pdf-export.mjs examples/beatdeck-intro/deck.html --mode storyboard --cols 2 --out /tmp/beatdeck-storyboard.pdf
-node ./scripts/bundle-share.mjs examples/beatdeck-intro/deck.html --out /tmp/beatdeck-share.html
+node ./scripts/new-deck.mjs /tmp/my-report/deck.html --format read --title "我的報告" --lang zh-Hant
+node ./scripts/script-export.mjs examples/cast-intro/deck.html --out /tmp/beatdeck-script.md
+node ./scripts/pdf-export.mjs examples/cast-intro/deck.html --mode storyboard --cols 2 --out /tmp/beatdeck-storyboard.pdf
+node ./scripts/bundle-share.mjs examples/cast-intro/deck.html --out /tmp/beatdeck-share.html
 ```
 
 ---
@@ -298,17 +315,22 @@ node ./scripts/bundle-share.mjs examples/beatdeck-intro/deck.html --out /tmp/bea
 
 - `SKILL.md` — AI Agent Skill 核心指引與工作流程
 - `references/craft-and-direction.md` — 無卡片視覺構圖、主視覺精雕關卡、節拍敘事、字體斷行控制與三視角審查規範
+- `references/deep-decks.md` — 深度簡報與自己讀的報告專屬指引
 - `references/ai-tells.md` — 視覺與用字的 AI 痕跡清單（英文＋繁體中文）、改寫範例與人工檢查清單
 - `references/stage-contract.md` — `window.__beatdeck` v1.0 執行期介面規範
 - `references/export-and-recording.md` — CLI 參數細節與自訂 `--plan` 時間表格式
-- `scripts/` — 骨架產生器、Chromium 檢查器、快照與總覽圖、講稿匯出、PDF 匯出、單檔打包與 60fps 錄影工具
+- `scripts/` — 骨架產生器、Chromium 檢查器、快照與總覽圖、實速錄影檢查、字型嵌入、講稿匯出、PDF 匯出、單檔打包與 60fps 錄影工具
 - `runtime/beatdeck-stage.js` — 演員引擎（演員常駐台上），`new-deck.mjs` 的預設
+- `runtime/beatdeck-figures.js` — 圖表工具：座標圖、排名、差額拆解
 - `templates/cast.html` — `new-deck.mjs --engine cast` 使用的演員簡報骨架
+- `templates/evidence.html` — `--format deep` 和 `--format read` 使用的骨架
 - `templates/skeleton.html` — `new-deck.mjs --engine scenes` 使用的無風格場景骨架
 - `examples/cast-intro/deck.html` — 用演員引擎做的 22 拍示範簡報
-- `examples/beatdeck-intro/deck.html` — 用場景骨架做的 12 拍示範簡報
+- `examples/evidence/deck.html` — 用公開資料做的 10 頁深度簡報，其中兩頁可以操作
+- `examples/beatdeck-intro/deck.html` — 早期做的簡報，測試還會用到，所以留著
 - `examples/motion-gallery/deck.html` — 動態目錄：每拍示範一種換頁和一個動作，以骨架製作
 - `tests/e2e.test.mjs` — 端對端測試套件（`npm test`）
+- `evals/` — 用 skill 和不用 skill 的盲測比較，以及到目前為止的每次結果
 
 ---
 

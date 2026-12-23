@@ -11,9 +11,21 @@ An open-source Agent Skill and headless Chromium toolkit for crafting film-like,
 | :--- | :--- | :--- | :--- |
 | **Visual Model** | Disconnected card rectangles & bullet templates | React timeline components & build steps | One continuous `1920×1080` visual world with card-free compositions |
 | **Authoring Unit** | Static pages | Frame-accurate JSX animations | Narrative **beats** (`BEATS` array) with `at()` intra-beat choreography |
-| **Direction & Craft** | Fixed themes & canned transitions | Manual component wiring | **Single-topic taste questions, then one bespoke direction with a few options inside it** + **Hero Asset Craft Pass** + a motion register with 2–3 signature moments |
+| **Direction & Craft** | Fixed themes & canned transitions | Manual component wiring | **One direction worked out from the subject itself** + **Hero Asset Craft Pass** + a motion register with 2–3 signature moments |
 | **Single Source of Truth** | Separate speaker doc & slides drift quickly | Video-only output; no live talk mode | One HTML drives Live Talk, Notes, Script, PDF, Share HTML & MP4 |
 | **Dependencies** | Office / browser SaaS | Node + bundler + React ecosystem | Plain HTML/CSS/JS + Playwright Chromium (`ffmpeg` optional for MP4) |
+
+### What's New in v2.2: Quicker, Deeper, and Pages People Can Operate
+
+- **Quick and whole.** A click is answered at once. Actors move in 0.6 s (1.4 s before), text and numbers stand in their place, what leaves is gone in 0.15 s, and what belongs together arrives together. One thing after another is kept for the page where the order is the point; lint `motion-one-by-one` reports a deck that makes people wait for it again and again. A deck carries its own copy of the runtime, so decks you already have do not change.
+- **Decks with depth.** `new-deck.mjs --format deep` for research, lectures and operating reviews, `--format read` for reports people read on their own, with a guide of their own (`references/deep-decks.md`), a chart kit whose axes stay put while series are added (`runtime/beatdeck-figures.js`), appendix pages, and one printed sheet per page.
+- **Pages people can operate.** A beat can hold `values`. A slider or a row of answers changes them, and the finding, the chart and the data points follow. Lint sets every control to both ends and reports what breaks there.
+- **Pictures drawn from numbers.** `Beatdeck.figure` draws a picture from a few numbers; each beat gives new ones and the picture moves there.
+- **Titles name the page, the finding stands in it.** Lint `sentence-title`, `no-claim`, `same-build` and `number-crowd` replace `headline-length`. How much a page holds is decided for each deck, from how its audience meets it.
+- **One message to the deck maker instead of several rounds,** and only about facts and decisions. The look is worked out from the subject: two or three things that mean something, drawn from the real records.
+- **For the day itself:** `P` opens a speaker window with notes and a clock, a swipe turns the page on a phone, `fonts.mjs` fetches any Google Fonts family by name, and the share file carries a picture of every page for previews that run no scripts.
+- **Scene decks:** the stock beat changes no longer leave the old page standing in the new one.
+- **`evals/`** holds a standing blind comparison, decks made with the skill against decks made without it, with every result written down, losses included.
 
 ### What's New in v2.1: Optional Protagonist, Questions Before the Direction, Smoother Default Motion
 
@@ -41,7 +53,7 @@ A club deck reviewed at real speed showed what stills hid: fades between pages, 
 
 - **No menu transitions.** A fade, dissolve, push, wipe, zoom or blur between pages is what PowerPoint and Canva give anyone; the skeleton's default is now an invisible `cut`. Each story relation (new chapter, next page, a closer look) gets one change built from the subject, declared in `MOTION.relations`. The runtime ships a **kit** of three mechanisms that held up at real speed (`{ kit: "brush" | "card" | "dive" }`), plus `data-persist` UI that stays still through every change. Lint: `transition-fade`, `transition-monotone` (under half the changes designed), `transition-relation` (a chapter change used inside a chapter).
 - **Real-speed review.** `realtime.mjs` records every beat change at normal speed (forward and back), writes one contact sheet per change with a frame every 100 ms, and flags `empty-frame`, `flat-frame` and `late-settle`. It replaces the slow-motion filmstrip as the gate before delivery.
-- **Short headlines, steady edges.** Lint `headline-length` (over ~14 CJK characters or 10 words), `edge-drift` (left edges a few pixels apart), `anchor-jump` (a protagonist that hops between beats). The slogan check now only fires on full-stop couplets, so short noun phrases pass.
+- **Short headlines, steady edges.** Lint `headline-length` (over ~14 CJK characters or 10 words; dropped in v2.2), `edge-drift` (left edges a few pixels apart), `anchor-jump` (a protagonist that hops between beats). The slogan check now only fires on full-stop couplets, so short noun phrases pass.
 - **Brands are translated, not pasted.** An existing brand is the first direction offered, sampled from its real files; `META.brand` lets its own gradients or glass through lint.
 - **A motion sample gate** before rollout, and after two rejected rounds the skill asks for a reference instead of guessing again. `META.targetMinutes` makes the script export warn when the talk misses its slot.
 
@@ -200,15 +212,16 @@ npx playwright install chromium
 
 ## Preview the Demo
 
-Open the included 12-beat showcase directly in any modern browser, or run the CLI pipeline against it:
+Open an included deck directly in any modern browser, or run the CLI pipeline against it:
 
 ```bash
-# Open in your default browser (macOS)
-open examples/beatdeck-intro/deck.html
+# A talk of 22 beats, and a deep deck of 10 pages on public data (macOS)
+open examples/cast-intro/deck.html
+open examples/evidence/deck.html
 
 # Or serve locally
 npx serve .
-# then open http://localhost:3000/examples/beatdeck-intro/deck.html
+# then open http://localhost:3000/examples/cast-intro/deck.html
 ```
 
 ### Live Presenter Controls
@@ -216,7 +229,10 @@ npx serve .
 - `ArrowRight` / `Space` / `PageDown` / click right 75%: Next beat
 - `ArrowLeft` / `PageUp` / `Backspace` / click left 25%: Previous beat
 - `Home` / `End`: First / last beat
+- On a phone: swipe left or right (cast decks, the default)
+- `P`: Open the speaker window (notes, next beat and a clock) and keep the projector clean (cast decks)
 - `N`: Toggle speaker-notes drawer (`chapter`, `say`, estimated duration)
+- `B`: Blank the screen, and again to come back (cast decks)
 - `C`: Toggle `400×300` bottom-right presenter webcam PiP safe-zone guide
 - `F`: Toggle fullscreen
 
@@ -235,10 +251,10 @@ Invoke tools from any workspace using `<skill-dir>` (the directory containing `S
 
 ```bash
 # 0. Scaffold a style-free deck with the full runtime contract wired
-node <skill-dir>/scripts/new-deck.mjs <path/to/deck.html> [--engine cast|scenes] [--title "Deck Title"] [--lang en] [--beats 6 | --ids a,b,c] [--force]
+node <skill-dir>/scripts/new-deck.mjs <path/to/deck.html> [--format talk|deep|read] [--engine cast|scenes] [--title "Deck Title"] [--lang en] [--beats 6 | --ids a,b,c] [--force]
 
 # 0b. Embed subset web fonts (re-run after editing copy)
-node <skill-dir>/scripts/fonts.mjs <path/to/deck.html> --font "Family:weight=/path/font.ttf" [--font …] [--out dir]
+node <skill-dir>/scripts/fonts.mjs <path/to/deck.html> --font "Noto Serif TC:900" [--font "Family:weight=/path/font.ttf"] [--out dir]
 
 # 1. Verify runtime contract, console errors, broken images, overflow, line wraps + craft warnings
 node <skill-dir>/scripts/lint.mjs <path/to/deck.html> [--strict] [--json] [--motion=false]
@@ -248,7 +264,7 @@ node <skill-dir>/scripts/snapshot.mjs <path/to/deck.html> [--beats 1,3-5] [--col
 node <skill-dir>/scripts/snapshot.mjs <path/to/hero.html> --raw [--out dir]
 
 # 1c. Real-speed beat changes: one contact sheet per change, forward and back
-node <skill-dir>/scripts/realtime.mjs <path/to/deck.html> [--beats 2-5] [--back] [--width 844] [--hold 2600] [--strict] [--out dir]
+node <skill-dir>/scripts/realtime.mjs <path/to/deck.html> [--beats 2-5] [--back] [--width 844] [--hold 2000] [--strict] [--out dir]
 
 # 1c'. Slow-motion filmstrip: frames over time for each beat
 node <skill-dir>/scripts/filmstrip.mjs <path/to/deck.html> [--beats 2-4] [--times 0,120,280,500,900,1500,2600] [--slow 4] [--frames] [--out dir]
@@ -263,7 +279,7 @@ node <skill-dir>/scripts/script-export.mjs <path/to/deck.html> [--out script.md]
 node <skill-dir>/scripts/pdf-export.mjs <path/to/deck.html> [--mode slides|storyboard] [--out deck.pdf] [--cols 2]
 
 # 4. Bundle CSS, JS, fonts, and images into one offline-ready HTML file (default: <deckDir>/<name>-share.html)
-node <skill-dir>/scripts/bundle-share.mjs <path/to/deck.html> [--out deck-share.html]
+node <skill-dir>/scripts/bundle-share.mjs <path/to/deck.html> [--out deck-share.html] [--pictures=false]
 
 # 5. Record deterministic 60fps MP4 via virtual-clock slow-motion capture (requires ffmpeg unless --frames-only)
 node <skill-dir>/scripts/record-video.mjs <path/to/deck.html> [--out deck.mp4] [--plan plan.json] [--fps 60] [--slow 3] [--audio track.wav] [--frames-only]
@@ -272,13 +288,14 @@ node <skill-dir>/scripts/record-video.mjs <path/to/deck.html> [--out deck.mp4] [
 Try them from the cloned `beatdeck` directory on the demo deck:
 
 ```bash
-node ./scripts/lint.mjs examples/beatdeck-intro/deck.html --strict
-node ./scripts/snapshot.mjs examples/beatdeck-intro/deck.html --out /tmp/beatdeck-snaps
-node ./scripts/filmstrip.mjs examples/motion-gallery/deck.html --beats 2-5 --out /tmp/beatdeck-motion
+node ./scripts/lint.mjs examples/cast-intro/deck.html --strict
+node ./scripts/snapshot.mjs examples/cast-intro/deck.html --out /tmp/beatdeck-snaps
+node ./scripts/realtime.mjs examples/cast-intro/deck.html --beats 2-5 --out /tmp/beatdeck-motion
 node ./scripts/new-deck.mjs /tmp/my-talk/deck.html --title "My Talk" --ids opening,shift,proof
-node ./scripts/script-export.mjs examples/beatdeck-intro/deck.html --out /tmp/beatdeck-script.md
-node ./scripts/pdf-export.mjs examples/beatdeck-intro/deck.html --mode storyboard --cols 2 --out /tmp/beatdeck-storyboard.pdf
-node ./scripts/bundle-share.mjs examples/beatdeck-intro/deck.html --out /tmp/beatdeck-share.html
+node ./scripts/new-deck.mjs /tmp/my-report/deck.html --format read --title "My Report"
+node ./scripts/script-export.mjs examples/cast-intro/deck.html --out /tmp/beatdeck-script.md
+node ./scripts/pdf-export.mjs examples/cast-intro/deck.html --mode storyboard --cols 2 --out /tmp/beatdeck-storyboard.pdf
+node ./scripts/bundle-share.mjs examples/cast-intro/deck.html --out /tmp/beatdeck-share.html
 ```
 
 ---
@@ -291,17 +308,22 @@ A deck is a web page: opening, linting or exporting one runs its HTML and JavaSc
 
 - `SKILL.md` — Core Agent Skill instructions and ordered workflow
 - `references/craft-and-direction.md` — Card-free composition archetypes, hero asset craft pass, beat storytelling, typography & review gate
+- `references/deep-decks.md` — Guide for decks with depth and reports people read on their own
 - `references/ai-tells.md` — Visual and wording AI tells (English + 繁體中文), rewrite recipes, human checklist
 - `references/stage-contract.md` — Exact `window.__beatdeck` v1.0 runtime specification
 - `references/export-and-recording.md` — CLI documentation and custom `--plan` schema
-- `scripts/` — Skeleton scaffolder, headless Chromium linter, snapshot/contact-sheet renderer, motion filmstrip, script exporter, PDF exporter, share bundler, and 60fps recorder
+- `scripts/` — Skeleton scaffolder, headless Chromium linter, snapshot/contact-sheet renderer, real-speed recorder, motion filmstrip, font embedder, script exporter, PDF exporter, share bundler, and 60fps recorder
 - `runtime/beatdeck-stage.js` — Cast runtime (persistent actors), the default for `new-deck.mjs`
+- `runtime/beatdeck-figures.js` — Chart kit: plots, rankings and bridges
 - `templates/cast.html` — Cast deck scaffold used by `new-deck.mjs --engine cast`
+- `templates/evidence.html` — Scaffold for `--format deep` and `--format read`
 - `templates/skeleton.html` — Style-free scene skeleton used by `new-deck.mjs --engine scenes`
 - `examples/cast-intro/deck.html` — 22-beat showcase on the cast runtime
-- `examples/beatdeck-intro/deck.html` — Showcase presentation on the scene skeleton
+- `examples/evidence/deck.html` — Deep deck of ten pages on public data, two of them to operate
+- `examples/beatdeck-intro/deck.html` — An early deck, kept because the tests run on it
 - `examples/motion-gallery/deck.html` — Motion catalog: one beat change and one helper per beat, built on the skeleton
 - `tests/e2e.test.mjs` — End-to-end verification suite (`npm test`)
+- `evals/` — Blind comparison of decks made with and without the skill, and every result so far
 
 ---
 
