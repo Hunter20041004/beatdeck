@@ -1207,6 +1207,7 @@ async function main() {
           spine: meta.spine || null,
           brand: meta.brand || null,
           format: ['deep', 'read'].includes(meta.format) ? meta.format : 'talk',
+          dense: meta.density === 'dense', // a talk whose audience has to compare or check: more on a page, set large enough
           kits: api.kits || {},
         };
       });
@@ -1225,6 +1226,7 @@ async function main() {
       const total = apiInfo.beats.length;
       const lang = apiInfo.lang;
       const sayAllowed = (type) => apiInfo.lintAllow.includes(type);
+      const roomFor = apiInfo.format === 'talk' && apiInfo.dense ? 'deep' : apiInfo.format; // how much a page may hold
       const deckTally = { contrast: [], emDash: 0, exclaim: 0, slogans: [], headlines: 0 };
       const perBeat = []; // { headlineBox, anchors, hasClaim, filled } for the cross-beat checks
       const inkPage = await page.context().newPage();
@@ -1254,9 +1256,9 @@ async function main() {
             )
         );
 
-        const inspected = await inspectActiveBeat(page, apiInfo.format);
+        const inspected = await inspectActiveBeat(page, roomFor);
         if (beat.values && !Array.isArray(inspected)) {
-          const found = await tryControls(page, i, apiInfo.format, inspected, currentBeatLabel, (label) => { currentBeatLabel = label; });
+          const found = await tryControls(page, i, roomFor, inspected, currentBeatLabel, (label) => { currentBeatLabel = label; });
           found.forEach(({ error, ...w }) => (error ? failures : warnings).push(w));
         }
         if (Array.isArray(inspected)) {
@@ -1363,13 +1365,13 @@ async function main() {
 
       // One composition held page after page reads as one slide with a changing caption.
       // A talk is heard once: a page crowded with numbers is read by nobody.
-      if (apiInfo.format === 'talk' && !sayAllowed('number-crowd') && !isSkeleton) {
+      if (apiInfo.format === 'talk' && !apiInfo.dense && !sayAllowed('number-crowd') && !isSkeleton) {
         const crowded = perBeat.map((b, i) => (i > 0 && b && b.numbers > 10 && !apiInfo.beats[i].appendix ? i + 1 : 0)).filter(Boolean);
         if (crowded.length > Math.max(1, (total - 1) / 3)) {
           warnings.push({
             beat: 'deck',
             type: 'number-crowd',
-            message: `${crowded.length} of ${total} pages show more than ten numbers each (beats ${crowded.join(', ')}); keep the one to three that prove the headline, draw the others as things that can be counted, and move the rest to the notes`,
+            message: `${crowded.length} of ${total} pages show more than ten numbers each (beats ${crowded.join(', ')}); keep those that prove the headline, draw the others as things that can be counted, or move them to the notes. If this audience has to compare or check them, say so with META.density: "dense"`,
           });
         }
       }
@@ -1385,7 +1387,7 @@ async function main() {
           });
         }
       }
-      if (apiInfo.format === 'deep' && !sayAllowed('small-text') && !isSkeleton) {
+      if (roomFor === 'deep' && !sayAllowed('small-text') && !isSkeleton) {
         const small = perBeat.map((b, i) => (b && b.small ? i + 1 : 0)).filter(Boolean);
         const pages = perBeat.filter((b, i) => i > 0 && !apiInfo.beats[i].appendix).length;
         if (small.length > Math.max(1, pages / 3)) {

@@ -27,13 +27,13 @@ Finish with a list of findings, strongest first, each with its number, its evide
 - **Count the pages before drawing.** At most one a minute, with the pauses counted: 10 to 13 pages for 12 minutes, 12 to 15 for 15. A report to read runs as long as asked.
 - **One question, one page.** The page answers it at a glance, and the check that makes an expert believe it stands on the same exhibit, in the notes, or in the appendix. Then ask what a sceptic would say next: that is the next page, or a line you can answer from the appendix. A second page on the same question needs a reason.
 - **Say it in something they have felt or do every day.** Find the everyday size of each main number: not "12 minutes more" but "you now miss the first scene". Raw units an outsider has no feeling for stay in the appendix.
-- **A number costs attention.** Outside the axes, a presented page brings in three new ones at most. Each quantity has one value and one definition through the whole deck, never 12% on one page and 14% on another; where a second one is unavoidable, the page itself says why.
+- **A number costs attention.** Outside the axes, a presented page brings in only those its headline needs. Each quantity has one value and one definition through the whole deck, never 12% on one page and 14% on another; where a second one is unavoidable, the page itself says why.
 - **The close says no more than your own checks.** If the other methods put the middle at a third, the close says "about a third", also when your main method says half. What changes the wording of the answer is said in the talk, not only in the appendix.
 - **The appendix holds the depth** that no page can open by itself. After the close, pages with `appendix: true` and no `chapter`: the full table, the accounts, the other definitions, what changes if an assumption does, how the data were cleaned. Link to each from the page it supports with `data-goto="<id>"`, and back.
 
 ## 3. The page
 
-- **Headline:** a sentence someone could prove wrong, with its number or direction, on one line when it can be (up to about 24 Chinese characters), with one number. The exhibit carries the others. The exhibit must show that direction, that size and that certainty: "has", "may" and "is estimated to" are three different claims.
+- **Headline:** a sentence someone could prove wrong, with its number or direction, on one line when the claim allows, two when it does not. The exhibit must show that direction, that size and that certainty: "has", "may" and "is estimated to" are three different claims.
 - **Line under it:** what the exhibit shows: measure, unit, period, and the base it is compared with.
 - **Exhibit:** one, sometimes two or three on a shared scale, filling the stage from edge to edge.
 - **The explanation stands on the exhibit,** large, beside the mark it explains: the name at the end of the line, the size of the difference (`gap`), the stretch that matters (`zone`), the reason where the line turns. "The rule changed here" is a reason too. A chart with a column of small paragraphs next to it is a page from a report; in a talk, say those sentences instead.
@@ -74,7 +74,7 @@ Quiet does not mean pale, small or the same on every page. Decide these before t
 
   The text face stays plain (Noto Sans TC 500 and 700). A Latin face with good figures (Barlow, Archivo, IBM Plex Sans) in front of it carries the numbers.
 - **The subject's own colour at full strength.** `field: true` fills the stage with it for the few pages that carry the talk: the cover, the question, a task for the audience, the decision, the close. Evidence pages stay on white or near white, with saturated marks for what the headline is about. One colour means one thing through the whole deck.
-- **Large.**
+- **Large enough for where it is read.** Starting points; a face that runs small, a table that has to be scanned or a smaller room moves them.
 
   | On the 1920 stage | Presented | Read alone |
   | :--- | :--- | :--- |

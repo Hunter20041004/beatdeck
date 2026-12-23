@@ -82,10 +82,10 @@ Craft **warnings** (printed as `WARN`, fatal only with `--strict`):
 | `ai-gradient` / `gradient-text` | A CSS gradient with ≥ 2 saturated stops in the blue–violet–pink range (hue spread ≥ 25°), or gradient-filled text. |
 | `small-capture` | A raster `<img>` ≥ 600px wide shown below 40% of its pixel size. With `data-capture-dpr="N"` (the capture's deviceScaleFactor) it checks the UI's CSS scale exactly instead: below 110%, a 16px label lands under ~18px on stage. Crop tighter or enlarge. |
 | `glassmorphism` | ≥ 2 `backdrop-filter: blur()` panels on one beat. |
-| `small-text` | On a deck with `META.format: "deep"`, more than a third of the pages carry most of their text under 30px. Appendix pages, the source line and the page number do not count. |
-| `text-density` | > 80 word-equivalents on stage, 150 with `META.format: "deep"`, 260 with `"read"` (Latin words + CJK chars ÷ 2; ignores SVG art, tables in a deep or read deck, `aria-hidden="true"` decoration such as a deck-wide axis or spine, and text under 14px). |
+| `small-text` | On a deck with `META.format: "deep"` or `META.density: "dense"`, more than a third of the pages carry most of their text under 30px. Appendix pages, the source line and the page number do not count. |
+| `text-density` | > 80 word-equivalents on stage, 150 with `META.format: "deep"` or `META.density: "dense"`, 260 with `"read"` (Latin words + CJK chars ÷ 2; ignores SVG art, tables in a deep or read deck, `aria-hidden="true"` decoration such as a deck-wide axis or spine, and text under 14px). |
 | `bullet-stack` | ≥ 6 visible `<li>` on one beat. |
-| `number-crowd` | Talk format: more than a third of the pages after the cover show over ten numbers each (deck-level). Keep the one to three that prove the headline; the rest go into the notes or a sheet of answers. |
+| `number-crowd` | Talk format: more than a third of the pages after the cover show over ten numbers each (deck-level). Keep those that prove the headline; the rest go into the notes or a sheet of answers. If this audience has to compare or check them, set `META.density: "dense"`. |
 | `label-headline` | The largest text on the beat is a topic label (Agenda, Overview, Thank you, Q&A, 議程, 謝謝聆聽…). |
 | `ai-phrase` | Stock LLM phrasing in stage text or `say` (English and Chinese lists in `scripts/lib/copy-rules.mjs`). |
 | `placeholder` | TODO, TBD, XX%, `[Company]`, lorem ipsum, John Doe, Acme, 某某, 〇〇, and an unfilled `[missing: …]` mark (keep open questions in `note` instead, which is exempt). |
