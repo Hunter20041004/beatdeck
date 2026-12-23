@@ -1271,6 +1271,8 @@ async function main() {
         }
         // An existing brand (META.brand) brings its own materials; composition is still checked.
         const BRAND_MATERIALS = new Set(['ai-gradient', 'gradient-text', 'glassmorphism']);
+        const brokenText = await page.evaluate(() => (document.getElementById('stage').innerText.match(/\bNaN\b|\bundefined\b|\[object Object\]/) || [])[0]);
+        if (brokenText && !apiInfo.lintAllow.includes('broken-value')) failures.push({ beat: currentBeatLabel, type: 'broken-value', message: `the page shows "${brokenText}"; a number or a word it should print is missing` });
         for (const w of inspected.warnings) {
           if (apiInfo.brand && BRAND_MATERIALS.has(w.type)) continue;
           warnings.push({ beat: currentBeatLabel, ...w });

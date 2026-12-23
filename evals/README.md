@@ -54,3 +54,14 @@ Not a blind test: one deck, two versions, made for the same room from the same d
 - What the second did that the skill did not ask for: it opened the originals and the maker's earlier remarks before drawing, asked no question about the look, named three things and what each stands for, drew them from the real records, and tested the order of the story on fresh readers. It did that last one late and had to move seven pages.
 - What changed: craft-and-direction §1 starts with finding those things, the asking is down to one message, how much a page holds is decided for each deck from how its audience meets it, `say` is taken from a recording of the speaker. The amounts measured above belong to that one deck; for an hour the guide gave them as a rule for every talk, which would have pressed every other deck into its shape. The guide describes how the pictures were found and not what they look like, so that decks do not start to resemble that one.
 - Not compared with the no-skill side since.
+
+### 2026-12-23 · a dense deck with the new way of finding pictures
+
+A trial, not a comparison with the no-skill side: the operating review once more, one fresh builder, next to the deck an earlier version of the skill made from the same folder. 37 minutes, 15 pages and 7 of appendix.
+
+- **The amount on a page followed the room.** 297 characters and 27 numbers a page for people who came to compare, against 78 and 6 in the deck the new rules were learned from. Its things, colours and typefaces have nothing in common with that deck either.
+- It chose one thing, an order slip (its length is what was sold, the black tail what is left), and used it for one order, one shop and the whole company. It carries five of the fifteen pages; the others are ordinary charts.
+- 126 figures recomputed from the raw files, the two price sliders included: none differs. The projections for the coming year were not checked.
+- Three pages can be operated. The builder itself called the third the weakest and said that the rule had pushed it there.
+- **What still looks alike is the page itself.** Put next to decks on three other subjects, every page has the same skeleton: a small question at the top left, the headline under it, a grey line, one chart, a source line and a page number, with a full-colour page now and then. That comes from templates/evidence.html and the list in deep-decks §3, not from the subjects. Not changed yet.
+- Fixed since: "undefined" on a page is an error everywhere and not only behind a control, the appendix is counted by itself, and the guides say what to do with a fact nobody can supply.

@@ -85,6 +85,7 @@ Craft **warnings** (printed as `WARN`, fatal only with `--strict`):
 | `small-text` | On a deck with `META.format: "deep"` or `META.density: "dense"`, more than a third of the pages carry most of their text under 30px. Appendix pages, the source line and the page number do not count. |
 | `text-density` | > 80 word-equivalents on stage, 150 with `META.format: "deep"` or `META.density: "dense"`, 260 with `"read"` (Latin words + CJK chars ÷ 2; ignores SVG art, tables in a deep or read deck, `aria-hidden="true"` decoration such as a deck-wide axis or spine, and text under 14px). |
 | `bullet-stack` | ≥ 6 visible `<li>` on one beat. |
+| `broken-value` | Error: a page shows "undefined", "NaN" or "[object Object]", at rest or at one end of a control. |
 | `number-crowd` | Talk format: more than a third of the pages after the cover show over ten numbers each (deck-level). Keep those that prove the headline; the rest go into the notes or a sheet of answers. If this audience has to compare or check them, set `META.density: "dense"`. |
 | `label-headline` | The largest text on the beat is a topic label (Agenda, Overview, Thank you, Q&A, 議程, 謝謝聆聽…). |
 | `ai-phrase` | Stock LLM phrasing in stage text or `say` (English and Chinese lists in `scripts/lib/copy-rules.mjs`). |

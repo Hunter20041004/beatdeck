@@ -1790,6 +1790,8 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
     const denseTalk = crowdTypes(crowd(14, 'talk', 'dense'));
     assert.ok(!denseTalk.includes('number-crowd') && !denseTalk.includes('small-text'), 'a talk may be dense when its maker says that the audience needs it');
     assert.ok(crowdTypes(crowd(14, 'talk', 'dense 26px')).includes('small-text'), 'but then it still has to be readable');
+    const gap = JSON.parse(runNode('scripts/lint.mjs', [figDeck('gap', { beats: "{ id: 'a', say: 'x', text: [head('A cover that is fine')] }, { id: 'b', say: 'x', text: [head('One shop has no last year'), body('Last year: ' + ({}).last)] }" }), '--json', '--motion=false']).stdout);
+    assert.ok(gap.errors.some((e) => e.type === 'broken-value'), 'a value that is missing must not reach the page as "undefined"');
     const low = (top) => JSON.parse(runNode('scripts/lint.mjs', [figDeck(`low-${top}`, { beats: `{ id: 'a', say: 'x', text: [head('A cover that is fine')] }, { id: 'b', say: 'x', text: [head('A number that stands at the very foot'), { k: 'n', at: 'left:110px;top:${top}px', html: '<div style="font:700 200px/1 serif">2189</div>' }] }` }), '--json', '--motion=false']).stdout).errors.filter((e) => e.type === 'overflow').length;
     assert.deepEqual([low(884), low(960)], [0, 1], 'only letters that leave the stage are an overflow');
     const broken = figDeck('broken', { beats: "{ id: 'a', say: 'x', text: [head('A first page that is fine')] }, { id: 'b', say: 'x', enter: ({ at }) => at(200, () => { nothingHere.go(); }, { liveOnly: true }), text: [head('A second page that breaks while it plays')] }" });

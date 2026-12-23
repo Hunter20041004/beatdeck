@@ -82,8 +82,9 @@ if (toc) {
     return `<tr data-goto="${i >= 0 ? beats[i].id : 'contents'}"><td><b>${s.chapter}</b><span>${s.claim}</span></td><td>${i + 1}</td></tr>`;
   }).join('')}</table>` });
 }
+const talk = beats.filter((b) => !b.appendix); const extra = beats.filter((b) => b.appendix); // the appendix is counted by itself
 beats.forEach((b, i) => {
-  if (i) b.text.push({ k: 'foot', at: at(1510, 1012, 300), html: `<div class="foot">${toc && b !== toc ? '<span data-goto="contents">TODO contents</span>　' : ''}${i + 1} / ${beats.length}</div>` });
+  if (i) b.text.push({ k: 'foot', at: at(1510, 1012, 300), html: `<div class="foot">${toc && b !== toc ? '<span data-goto="contents">TODO contents</span>　' : ''}${b.appendix ? `A${extra.indexOf(b) + 1}` : `${talk.indexOf(b) + 1} / ${talk.length}`}</div>` });
 });
 
 Beatdeck.stage({ meta, beats });
