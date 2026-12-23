@@ -165,6 +165,18 @@ async function inspectActiveBeat(page, format) {
       }
     }
 
+    // A line box is much taller than its letters (1.45 em in Noto Serif TC), so a near miss, with other text or with the edge, is settled by the letters themselves.
+    const pen = document.createElement('canvas').getContext('2d');
+    const inkOf = (q) => {
+      if (q.ink) return q.ink;
+      const cs = getComputedStyle(q.el);
+      pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const m = pen.measureText(q.node.nodeValue.trim());
+      const k = q.h / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent || q.h);
+      const line = q.t + m.fontBoundingBoxAscent * k;
+      q.ink = [line - m.actualBoundingBoxAscent * k, line + m.actualBoundingBoxDescent * k];
+      return q.ink;
+    };
     // (c) Check visible text rects inside #stage stay within logical 1920x1080 bounds
     const walker = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
@@ -182,9 +194,10 @@ async function inspectActiveBeat(page, format) {
       for (const r of rects) {
         if (r.width <= 0.5 || r.height <= 0.5) continue;
         const left = (r.left - stageRect.left) / scale;
-        const top = (r.top - stageRect.top) / scale;
+        let top = (r.top - stageRect.top) / scale;
         const right = (r.right - stageRect.left) / scale;
-        const bottom = (r.bottom - stageRect.top) / scale;
+        let bottom = (r.bottom - stageRect.top) / scale;
+        if (top < -1 || bottom > logicalHeight + 1) [top, bottom] = inkOf({ node: textNode, el: parent, t: r.top, b: r.bottom, h: r.height }).map((y) => (y - stageRect.top) / scale);
         if (left < -1 || top < -1 || right > logicalWidth + 1 || bottom > logicalHeight + 1) {
           issues.push({
             type: 'overflow',
@@ -361,18 +374,6 @@ async function inspectActiveBeat(page, format) {
         textBoxes.push({ node: t2, el: p, l: r.left, t: r.top, r: r.right, b: r.bottom, h: r.height });
       }
     }
-    // A line box is much taller than its letters (1.45 em in Noto Serif TC), so a near miss is settled by the letters themselves.
-    const pen = document.createElement('canvas').getContext('2d');
-    const inkOf = (q) => {
-      if (q.ink) return q.ink;
-      const cs = getComputedStyle(q.el);
-      pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const m = pen.measureText(q.node.nodeValue.trim());
-      const k = q.h / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent || q.h);
-      const line = q.t + m.fontBoundingBoxAscent * k;
-      q.ink = [line - m.actualBoundingBoxAscent * k, line + m.actualBoundingBoxDescent * k];
-      return q.ink;
-    };
     const reported = new Set();
     for (let i = 0; i < textBoxes.length && warnings.length < 40; i += 1) {
       const a = textBoxes[i];
@@ -558,9 +559,8 @@ async function inspectActiveBeat(page, format) {
     let headlineBox = null;
     const sr = stage.getBoundingClientRect();
     const k = sr.width / 1920 || 1;
-    // On an evidence page the largest text may be the number that proves the point, inside the exhibit.
-    // The headline is the largest sentence in the top third.
-    if (format !== 'talk') {
+    // The largest text may be the number that proves the point. The headline is the largest sentence in the top third.
+    {
       const said = (t) => (t.match(/[㐀-鿿぀-ヿ]/g) || []).length >= 5 || (t.match(/[A-Za-z]{2,}/g) || []).length >= 3;
       const top = sizedText.filter((q) => q.font >= 40 && (q.el.getBoundingClientRect().top - sr.top) / k < 360 && said(textOf(blockOf(q.el))));
       if (top.length) topEl = top.reduce((a, q) => (q.font > a.font ? q : a)).el;
@@ -1362,6 +1362,17 @@ async function main() {
       }
 
       // One composition held page after page reads as one slide with a changing caption.
+      // A talk is heard once: a page crowded with numbers is read by nobody.
+      if (apiInfo.format === 'talk' && !sayAllowed('number-crowd') && !isSkeleton) {
+        const crowded = perBeat.map((b, i) => (i > 0 && b && b.numbers > 10 && !apiInfo.beats[i].appendix ? i + 1 : 0)).filter(Boolean);
+        if (crowded.length > Math.max(1, (total - 1) / 3)) {
+          warnings.push({
+            beat: 'deck',
+            type: 'number-crowd',
+            message: `${crowded.length} of ${total} pages show more than ten numbers each (beats ${crowded.join(', ')}); keep the one to three that prove the headline, draw the others as things that can be counted, and move the rest to the notes`,
+          });
+        }
+      }
       // Data decks and reports: the reader has to be able to check the numbers.
       if (apiInfo.format !== 'talk' && !sayAllowed('no-source') && !isSkeleton) {
         const evidence = perBeat.filter((b, i) => i > 0 && b && b.numbers >= 4).length;

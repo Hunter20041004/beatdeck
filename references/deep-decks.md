@@ -2,7 +2,7 @@
 
 Read this when the material is data, a mechanism or a set of metrics, when the talk runs past about eight minutes, or when people will read the deck on their own. Where it differs from the other files, this one wins.
 
-Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in ten pages, two of which can be operated; copy its method, not its look. Read this file, ai-tells §3 to §6 (wording, and the checklist for the end) and, before drawing, "A picture drawn from numbers" and "Pages people can operate" in stage-contract §8; the spine is in craft-and-direction §0.3. In SKILL.md, what is said about heroes, props and scenes is for talks. Skip workflow step 5 and the motion sample gate, but run every check of steps 7 and 8.
+Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in ten pages, two of which can be operated; copy its method, not its look. Read this file, ai-tells §3 to §6 (wording, and the checklist for the end) and, before drawing, "A picture drawn from numbers" and "Pages people can operate" in stage-contract §8; the spine is in craft-and-direction §0.3. In SKILL.md, what is said about heroes, props and scenes is for talks. Of workflow step 5, build the one or two hardest exhibits first and leave the rest; run every check of steps 7 and 8.
 
 **Depth is the work behind a page, not the amount on it.** Small print, seventeen pages in twelve minutes and five pages of figures where one picture would do make a deck deep and hard to follow. Do the work in §1 in full, then show the shortest chain that convinces this audience, large.
 
@@ -33,7 +33,7 @@ Finish with a list of findings, strongest first, each with its number, its evide
 
 ## 3. The page
 
-- **Headline:** a sentence someone could prove wrong, with its number or direction, in one or two lines (18 to 30 Chinese characters). The exhibit must show that direction, that size and that certainty: "has", "may" and "is estimated to" are three different claims.
+- **Headline:** a sentence someone could prove wrong, with its number or direction, on one line when it can be (up to about 24 Chinese characters), with one number. The exhibit carries the others. The exhibit must show that direction, that size and that certainty: "has", "may" and "is estimated to" are three different claims.
 - **Line under it:** what the exhibit shows: measure, unit, period, and the base it is compared with.
 - **Exhibit:** one, sometimes two or three on a shared scale, filling the stage from edge to edge.
 - **The explanation stands on the exhibit,** large, beside the mark it explains: the name at the end of the line, the size of the difference (`gap`), the stretch that matters (`zone`), the reason where the line turns. "The rule changed here" is a reason too. A chart with a column of small paragraphs next to it is a page from a report; in a talk, say those sentences instead.

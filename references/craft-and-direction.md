@@ -113,29 +113,32 @@ The spine orders the sections; it does not say what goes inside them. Without a 
 
 ---
 
-## 1. Visual Direction: Questions First, Then One Direction
+## 1. Visual Direction
 
-Taste differs from one deck maker to the next, and a whole look offered as a bundle cannot be corrected: when it is turned down, nobody knows whether the colour, the picture or the motion was wrong. So the direction is settled in two rounds (SKILL.md step 3): single-topic questions, then one direction built from the answers.
+The direction is yours to decide, from the subject and from what this deck maker liked and turned down before (SKILL.md step 3).
 
-### Round 1: one topic per question
-The topics and how to phrase them are in SKILL.md step 3. Each question holds one topic, so a rejected answer points at one thing. A brand's colours and type are givens, not questions (§3).
+### What the deck is drawn with
 
-### Round 2: one direction, a few options inside it
-Put the answers together into **one** overall direction, the place this spine (and its protagonist, when there is one) lives in, and make it concrete:
+Two versions of one deck were made on this runtime for the same room, from the same data, photographs and brand. The first showed 16 numbers and 166 characters a page under tidy headlines and passed lint without a warning; its maker called it ugly. The second showed 6 numbers and 78 characters, and every mark on it stood for something; its maker called it superb. What the second did first:
+
+1. **It named two or three things and what each stands for,** by asking the subject: What is counted here, and what does one of them look like? Where does it happen, seen from above or cut open? What do people there hold, hand over, fill or empty? What form do money, time or distance have there? Take what is really there, or a direct count of it, and nothing the speaker would have to explain.
+2. **It tied them to the records.** One object for each person, order or day, placed from the real rows: who came with whom, at what hour, how many were left. The same objects then answer page after page by lining up, pairing, going dark or being spent, so a page turn shows where the next fact comes from, and the page needs few numbers.
+3. **It drew the hardest pictures first,** with the real data and on pages of their own, and only then the rest.
+4. **It gave the one large change of look to the one large turn of the argument** (what happened, then what comes next) and used it nowhere else.
+
+**Then check that the vocabulary belongs to this subject alone.** Write it as one line, for a blood bank perhaps "a bag is one donor, a shelf is what one day needs". If the line fits another deck once a noun is changed, or if it brings back the things, the layout or the colours of an example in this skill or of an earlier deck, look again; that holds most of all for an earlier deck the maker loved. What carries over from a good deck is how its pictures were found, never what they look like. Where the subject offers no such things, the vocabulary may be photographs, type or one chart that grows.
+
+### One direction
+Put it together into **one** overall direction, the place this spine (and its protagonist, when there is one) lives in, and make it concrete:
 1. **Place**: Where does the `1920x1080` stage stand? Look first at where the story really happens and at what the audience has held in their hands (a kitchen counter, a bus stop, a game's own corridor). Use a metaphor only if it reads at once: if the speaker would have to say what the red thing is, choose again.
 2. **Surface & Palette**: Exact paper/ground tone, primary ink contrast, and 1–2 purposeful accents derived from the topic's real artifacts.
 3. **Typography Voice**: Display/serif/sans/mono pairing tuned to the subject (with realistic CJK/Latin system fallbacks for offline headless rendering).
-4. **Visual Signature**: One recurring structural motif or camera move that belongs uniquely to this topic (e.g., a vertical day/night split line, a continuous ledger spine, a zooming microscope reticle).
+4. **Visual Signature**: What the two or three things above do here that they would do in no other deck.
 5. **Primary Card-Free Archetype**: Which structural composition archetype(s) from Section 3 anchor the deck without falling back on boxed cards.
-6. **Motion Register**: How this deck moves (§2): the deck maker's motion answer, the default entrance and beat change, the deck's small vocabulary of designed beat changes (§2.7: which story relation each one carries), and the two or three signature moments (which beats, which gesture, why there; §2.5).
-7. **Copy Voice**: Who is speaking, in what register (plain-spoken engineer, editorial narrator, founder pitching), and a short list of words this speaker would never say. Draw the banned list from [ai-tells.md](ai-tells.md) plus anything the user's industry overuses.
+6. **Motion Register**: How this deck moves (§2): the default entrance and beat change, the deck's small vocabulary of designed beat changes (§2.7: which story relation each one carries), and the two or three signature moments (which beats, which gesture, why there; §2.5).
+7. **Copy Voice**: Who is speaking, in what register (plain-spoken engineer, editorial narrator, founder pitching), and a short list of words this speaker would never say. Draw that list from [ai-tells.md](ai-tells.md) plus anything the user's industry overuses.
 
-Then show two or three variants of this one direction that differ only in what is still open (two treatments of the hero visual, two accents, two headline faces), at real size. The answers already chose the world, so the variants are never whole alternative worlds, and never colour swaps of one boxed layout.
-
-### Alignment Protocol
-- Build the direction only for a spine the deck maker has confirmed (§0.3). If they have not answered yet, say which spine it assumes.
-- Mark the variant you recommend with the reason drawn from the subject and the audience ("recommended: the judges see twenty decks that day; the timetable-as-stage reads from the back row"), and ask the deck maker to pick, combine or tweak before you start crafting hero assets. Each variant is a lettered option.
-- Skip asking only if the user explicitly tells you to decide for them or when running in a non-interactive headless pipeline—in that case, state the chosen direction, archetype, and register upfront in your plan/summary before writing HTML.
+Say it to the deck maker in two or three sentences and start. If they want to choose, ask one topic at a time (light or dark ground, what carries the picture, how it moves), so that a "no" points at one thing, and show two or three variants of this one direction at real size, never whole alternative worlds or colour swaps of one layout.
 
 ---
 
@@ -373,7 +376,7 @@ A **beat** is one click: one point, stated on the page, and the change to the ca
 
 ### An existing brand: translate it, do not paste it
 
-When the subject already has a brand or a design system (a website, a style guide), the deck uses it: in step 3 its colours and type are givens, not questions. The brand is the **colours, typefaces, logo and materials** (glass, gradient type, a ribbon). The **layout is not**: a website's header, card grid and 26 px body text are made for a 1280 px page someone scrolls and reads; projected, they look like a screenshot of a website.
+When the subject already has a brand or a design system (a website, a style guide), the deck uses it: its colours and type are givens. The brand is the **colours, typefaces, logo and materials** (glass, gradient type, a ribbon). The **layout is not**: a website's header, card grid and 26 px body text are made for a 1280 px page someone scrolls and reads; projected, they look like a screenshot of a website.
 
 - Keep the materials, rebuild every layout by stage rules: one big thing per beat, display-size type (body 30 px and up), one hero image or diagram, and no more than one card group per beat.
 - Set `META.brand` (for example `{ name: "Glass V6", source: "the club website" }`). Lint then accepts the brand's own materials (frosted glass, gradient type, its gradients) but still checks composition: card shells, nested cards, repeated layouts, empty halves and small text.

@@ -1781,6 +1781,14 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
 
     const spoken = (say) => Number(/Estimated Duration\*\*: 00:(\d+\.\d)/.exec(runNode('scripts/script-export.mjs', [figDeck('spoken', { beats: `{ id: 'a', say: '${say}', text: [head('The year in question')] }` })]).stdout)[1]);
     assert.ok(spoken('從一九五一年到二零二五年的夏天') === spoken('從1951年到2025年的夏天'), 'digits in Chinese speech take the time they take to say');
+    // Numbers crowd a talk, not a data deck; a comma or a line box below the stage is no overflow, letters below it are.
+    const crowd = (n, format = 'talk') => figDeck(`crowd-${n}-${format}`, { meta: `, format: '${format}', lintAllow: ['layout-repeat']`,
+      beats: ['a', 'b', 'c', 'd', 'e'].map((id, i) => `{ id: '${id}', say: 'x', text: [head('Rain fell on more days than before'), body('${Array.from({ length: i ? n : 0 }, (_, k) => `town ${k + 11}`).join(', ')}', ${300 + i * 60})] }`).join(',') });
+    const crowdTypes = (file) => JSON.parse(runNode('scripts/lint.mjs', [file, '--json', '--motion=false']).stdout).warnings.map((w) => w.type);
+    assert.ok(crowdTypes(crowd(14)).includes('number-crowd'), 'a talk with fourteen numbers on every page must be reported');
+    assert.ok(!crowdTypes(crowd(5)).includes('number-crowd') && !crowdTypes(crowd(14, 'deep')).includes('number-crowd'));
+    const low = (top) => JSON.parse(runNode('scripts/lint.mjs', [figDeck(`low-${top}`, { beats: `{ id: 'a', say: 'x', text: [head('A cover that is fine')] }, { id: 'b', say: 'x', text: [head('A number that stands at the very foot'), { k: 'n', at: 'left:110px;top:${top}px', html: '<div style="font:700 200px/1 serif">2189</div>' }] }` }), '--json', '--motion=false']).stdout).errors.filter((e) => e.type === 'overflow').length;
+    assert.deepEqual([low(884), low(960)], [0, 1], 'only letters that leave the stage are an overflow');
     const broken = figDeck('broken', { beats: "{ id: 'a', say: 'x', text: [head('A first page that is fine')] }, { id: 'b', say: 'x', enter: ({ at }) => at(200, () => { nothingHere.go(); }, { liveOnly: true }), text: [head('A second page that breaks while it plays')] }" });
     const live = JSON.parse(runNode('scripts/lint.mjs', [broken, '--json']).stdout);
     assert.ok(live.errors.some((e) => e.type === 'runtime' && /nothingHere/.test(e.message)), `an error that only shows while playing must fail lint (${JSON.stringify(live.errors)})`);

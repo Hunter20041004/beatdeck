@@ -44,3 +44,13 @@ The same four folders. New decks from fresh builders with the skill, who had the
 - Why they look alike: both sides come from the same model and the same prepared folder of data, and both are a headline over a still chart. In the four decks made with the skill, about ten of 77 pages move on their own. In all eight decks there is nothing the audience can operate, and the skill never mentions that a page could be.
 
 The guide has now been written looking at these four topics. A win on them shows that the faults are gone, not that it holds on a new one.
+
+### 2026-12-23 · a deck its maker called superb, next to the version made before it
+
+Not a blind test: one deck, two versions, made for the same room from the same data, photographs and brand, both on this runtime. The first followed this skill; its maker called the look ugly. The second kept the runtime and dropped the way of working; its maker called it superb. It also had much more time, several rounds of its maker's remarks and fresh reviewers, so the way of working is not the only cause.
+
+- Per page, first against second: 166 characters against 78, 16 numbers against 6, smallest type 16px against 28px.
+- **Lint had it backwards.** The first version passed without a warning, the second had one error and four warnings, most of them false. The error and the headline-edge warning are fixed, and `number-crowd` now reports the first version (11 of 16 pages) and not the second.
+- What the second did that the skill did not ask for: it opened the originals and the maker's earlier remarks before drawing, asked no question about the look, named three things and what each stands for, drew them from the real records, and tested the order of the story on fresh readers. It did that last one late and had to move seven pages.
+- What changed: craft-and-direction §1 starts with finding those things, the asking is down to one message, a talk page holds one picture and about three numbers, headlines aim for one line, `say` is taken from a recording of the speaker. The guide describes how the pictures were found and not what they look like, so that decks do not start to resemble that one.
+- Not compared with the no-skill side since.
