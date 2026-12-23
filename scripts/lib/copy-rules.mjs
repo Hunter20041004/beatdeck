@@ -160,8 +160,8 @@ export const MAINLAND_TERMS = [
   ['二維碼', 'QR Code'], ['產品質量', '產品品質'], ['U盤', '隨身碟'], ['移動端', '行動裝置'], ['用戶體驗', '使用者體驗'],
 ];
 
-// Where the same two characters are ordinary Taiwan usage: 算法 as a way of calculating, 質量 as mass.
-const TAIWAN_SENSE = /(?:[這那哪兩幾各每同換別新舊照原的種]|一樣|不同|原來|計)算法|算法(?=[同是見和與：:，。、）)]|不同|一樣|如下|在第|寫在|$)|(?:太陽|原子|分子|空氣|物體|行星|恆星|地球|總)的?質量|質量(?=守恆|中心|數|密度|大|小|\s*\d)/g;
+// Where the same two characters are ordinary Taiwan usage: 算法 as a way of calculating, 質量 as mass, 菜單 in a restaurant.
+const TAIWAN_SENSE = /(?<!下拉|下拉式|彈出|側邊|右鍵|功能|導覽|主)菜單(?!列|欄|鍵|按鈕|選項)|(?:[這那哪兩幾各每同換別新舊照原的種]|一樣|不同|原來|計)算法|算法(?=[同是見和與：:，。、）)]|不同|一樣|如下|在第|寫在|$)|(?:太陽|原子|分子|空氣|物體|行星|恆星|地球|總)的?質量|質量(?=守恆|中心|數|密度|大|小|\s*\d)/g;
 
 /** @param {string} lang */
 export function isTraditionalChinese(lang) {

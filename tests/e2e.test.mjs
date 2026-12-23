@@ -916,6 +916,8 @@ async function runTests() {
     assert.ok(checkText('Ship date: [ Missing: date ]').some((w) => w.type === 'placeholder'), '[missing: …] match must be case/space tolerant');
     assert.ok(!checkText('時間由演算法和模型計算', { lang: 'zh-Hant' }).some((w) => w.type === 'zh-term'), '演算法 is the Taiwan term and must not be flagged as 算法');
     assert.ok(checkText('用算法排行程', { lang: 'zh-Hant' }).some((w) => w.type === 'zh-term'), 'a bare 算法 must still be flagged');
+    assert.ok(!checkText('早餐店的菜單有 24 項', { lang: 'zh-Hant' }).some((w) => w.type === 'zh-term'), 'a restaurant has a 菜單 in Taiwan too');
+    assert.ok(checkText('從下拉菜單選一家店', { lang: 'zh-Hant' }).some((w) => w.type === 'zh-term'), 'the 菜單 of an interface must still be flagged');
     assert.ok(!checkText('每個點是一趟的抵達時間', { lang: 'zh-Hant' }).some((w) => w.type === 'metaphor-frame'), 'a literal count (是一趟) is not a metaphor');
 
     // carry({ size: true }) eases width instead of stretching with scale.

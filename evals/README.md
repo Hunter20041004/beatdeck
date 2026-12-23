@@ -65,3 +65,13 @@ A trial, not a comparison with the no-skill side: the operating review once more
 - Three pages can be operated. The builder itself called the third the weakest and said that the rule had pushed it there.
 - **What still looks alike is the page itself.** Put next to decks on three other subjects, every page has the same skeleton: a small question at the top left, the headline under it, a grey line, one chart, a source line and a page number, with a full-colour page now and then. That comes from templates/evidence.html and the list in deep-decks §3, not from the subjects. Not changed yet.
 - Fixed since: "undefined" on a page is an error everywhere and not only behind a control, the appendix is counted by itself, and the guides say what to do with a fact nobody can supply.
+
+### 2026-12-23 · the same review again, with titles that name the page and no given layout
+
+The deck maker asked for two things: titles that say what a page holds instead of one-sentence verdicts, and pages that do not all share one frame. Same folder and same request as the trial above, one fresh builder, not told what was being looked at. 38 minutes, 15 pages and 6 of appendix.
+
+- **Titles.** All 15 are headings (「每天外送單數與尖峰等候時間」). In the two earlier decks on this folder 21 and 16 of 22 were sentences or verdicts. The findings stand beside the pictures. The builder noted that keeping the two apart made each page easier to write.
+- **Layout.** In both earlier decks all 14 pages after the cover had the title in one place; here it stands on the left, on the right, at the top or under the picture, depending on the page. The builder wrote that without the rule it would have put them all at the top left.
+- 86 figures and the daypart and member shares recomputed from the raw files: none differs. The four live pages were operated in the handed-over file. The projections for the coming quarters were not checked.
+- Weak spots: the page on two orders leaves its lower third empty, the small red line on the yellow cover is hard to read, and the shop picker looks much like the earlier one.
+- One run on one subject. Whether people like it better is for them to say.
