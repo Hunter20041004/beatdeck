@@ -28,6 +28,19 @@ function recorderClock(slow) {
   window.requestAnimationFrame = (cb) => origRAF(() => cb(t0 + (origPerfNow() - t0) / slow));
 }
 
+/** Goes to a page and returns every value a number shows on the way, read inside the page on each frame. */
+const watchCount = (page, selector, index) => page.evaluate(([sel, n]) => new Promise((done) => {
+  const seen = [];
+  const t0 = performance.now();
+  window.__beatdeck.goTo(n);
+  const look = () => {
+    const value = Number(document.querySelector(sel).textContent.replace(/,/g, ''));
+    if (seen[seen.length - 1] !== value) seen.push(value);
+    if (performance.now() - t0 < 1200) requestAnimationFrame(look); else done(seen);
+  };
+  look();
+}), [selector, index]);
+
 // 1x1 valid PNG (68 bytes)
 const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -1249,18 +1262,15 @@ async function runTests() {
       const live = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
       await live.goto(`${pathToFileURL(CAST_DECK).href}?bare&p=7`);
       await live.waitForFunction(() => document.body.dataset.ready === '1');
-      await live.waitForTimeout(2000); // let beat 7's own 0 -> 43 roll finish first
+      await live.waitForTimeout(700);
       await live.evaluate(() => {
         window.__t = {
           dot: document.querySelector('[data-member="people.40"]'),
           stat: document.querySelector('#bd-text [data-k="stat"]'),
         };
-        window.__beatdeck.goTo(7);
       });
-      await live.waitForTimeout(450);
-      const midRoll = Number(await live.evaluate(() => document.querySelector('#bd-text [data-k="stat"] [data-count]').textContent));
-      assert.ok(midRoll >= 37 && midRoll <= 43, `counter must roll on from 43 toward 37, not restart from 0 (saw ${midRoll} mid-roll)`);
-      await live.waitForTimeout(1750);
+      const rolled = await watchCount(live, '#bd-text [data-k="stat"] [data-count]', 7);
+      assert.ok(rolled[0] === 43 && rolled.at(-1) === 37 && rolled.length > 2 && rolled.every((v) => v >= 37 && v <= 43), `the number must roll on from 43 to 37, not restart from 0 (saw ${rolled})`);
       const carried = await live.evaluate(() => ({
         sameDot: window.__t.dot === document.querySelector('[data-member="people.40"]'),
         dotGray: window.__t.dot.classList.contains('gray'),
@@ -1282,12 +1292,13 @@ async function runTests() {
       const recCdp = await recCtx.newCDPSession(rec);
       await recCdp.send('Animation.enable');
       await recCdp.send('Animation.setPlaybackRate', { playbackRate: 1 / 3 });
-      await rec.goto(`${pathToFileURL(CAST_DECK).href}?video&p=6`);
+      await rec.goto(`${pathToFileURL(CAST_DECK).href}?video&p=7`);
       await rec.waitForFunction(() => document.body.dataset.ready === '1');
-      await rec.evaluate(() => window.__beatdeck.goTo(6));
-      await rec.waitForTimeout(6000); // ~2s of deck time at slow=3
-      const recCount = await rec.evaluate(() => document.querySelector('#bd-text [data-count]').textContent);
-      assert.equal(recCount, '43', `counter must reach 43 under the recorder clock (got ${recCount})`);
+      await rec.evaluate(() => window.__beatdeck.goTo(7));
+      const recCount = () => rec.evaluate(() => document.querySelector('#bd-text [data-count]').textContent);
+      assert.equal(await recCount(), '43', 'the roll to 37 starts from what was on the page');
+      await rec.waitForTimeout(4000); // ~1.3s of deck time at slow=3
+      assert.equal(await recCount(), '37', 'a number must reach its value under the recorder clock');
       await recCtx.close();
 
       // 19d) Engine edge cases on a small fixture deck.
@@ -1300,7 +1311,7 @@ async function runTests() {
 </div></div></div>
 <script src="beatdeck-stage.js"></script>
 <script>
-const N = (n) => ({ k: 'n', at: 'left:100px;top:100px', html: '<div>' + Beatdeck.count(n) + '</div>' });
+const N = (n) => ({ k: 'n', at: 'left:100px;top:100px', html: '<div>' + Beatdeck.count(n, { from: 0 }) + '</div>' });
 Beatdeck.stage({ beats: [
   { say: '0', cast: { a: { x: 500, w: 300 } }, groups: { g: () => ({ x: 900 }) }, text: [N(1000)] },
   { say: '1', cast: { a: { x: 600, cls: 'mine big' } }, keep: ['g'], text: [N(1000)] },
@@ -1316,11 +1327,13 @@ Beatdeck.stage({ beats: [
       await edge.goto(`${pathToFileURL(edgeDeck).href}?bare`);
       await edge.waitForFunction(() => document.body.dataset.ready === '1');
       // Interrupt a counter roll with a beat whose text is identical: it must still land on 1,000.
-      await edge.waitForTimeout(500);
-      await edge.evaluate(() => window.__beatdeck.goTo(1));
-      await edge.waitForTimeout(1500);
-      const settled = await edge.evaluate(() => document.querySelector('[data-k="n"] [data-count]').textContent);
-      assert.equal(settled, '1,000', `interrupted counter must settle on its target (saw ${settled})`);
+      const interrupted = await edge.evaluate(() => new Promise((done) => {
+        const shown = () => document.querySelector('[data-k="n"] [data-count]').textContent;
+        window.__beatdeck.goTo(4);
+        window.__beatdeck.goTo(0);
+        setTimeout(() => { const was = shown(); window.__beatdeck.goTo(1); setTimeout(() => done([was, shown()]), 900); }, 100);
+      }));
+      assert.ok(Number(interrupted[0]) < 1000 && interrupted[1] === '1,000', `an interrupted roll must settle on its target (saw ${interrupted.join(' then ')})`);
       const afterKeep = await edge.evaluate(() => {
         window.__beatdeck.goTo(2);
         const a = document.querySelector('[data-cast="a"]');
@@ -1387,15 +1400,12 @@ Beatdeck.stage({ beats: [
       stay.on('console', (m) => { if (m.type() === 'error') stayErrors.push(m.text()); });
       await stay.goto(`${pathToFileURL(stayDeck).href}?bare`);
       await stay.waitForFunction(() => document.body.dataset.ready === '1');
-      await stay.waitForTimeout(1600);
-      await stay.evaluate(() => window.__beatdeck.goTo(1));
-      await stay.waitForTimeout(450);
+      const between = await watchCount(stay, '#bd-text [data-k="n"] [data-count]', 1);
       const mid = await stay.evaluate(() => {
         const el = document.querySelector('#bd-text [data-k="n"]');
         const o = (sel) => document.querySelector(sel).style.getPropertyValue('--bd-o');
         return {
           cls: el.className,
-          value: Number(el.querySelector('[data-count]').textContent),
           heroO: o('[data-cast="hero"]'),
           heroBeam: document.querySelector('[data-cast="hero"]').style.getPropertyValue('--beam'),
           propO: o('[data-cast="prop"]'),
@@ -1403,7 +1413,7 @@ Beatdeck.stage({ beats: [
         };
       });
       assert.ok(/bd-stay/.test(mid.cls) && !/bd-swap/.test(mid.cls), `number-only change must not swap/fade the block (class: ${mid.cls})`);
-      assert.ok(mid.value > 10 && mid.value < 20, `number must roll on from 10 toward 20 (saw ${mid.value} mid-roll)`);
+      assert.ok(between[0] === 10 && between.at(-1) === 20 && between.some((v) => v > 10 && v < 20), `the number must roll on from 10 to 20 (saw ${between})`);
       assert.equal(mid.heroO, '1', 'a data-stay actor must hold its state when a beat does not mention it (and vars must not override --bd-o)');
       assert.ok(stayErrors.some((t) => /vars cannot set the engine's own "--bd-o"/.test(t)), 'reserved vars must be reported');
       assert.equal(mid.heroBeam, '100px', 'vars must carry over to the next beat');
@@ -1690,10 +1700,13 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en'${extra} }, beats: [${beats}] });
       const mid = await last();
       assert.ok(mid.t > 6 && mid.t < 14 && mid.r === 10, `half way through a 2 s run the clock stands near the middle (${JSON.stringify(mid)})`);
       await page.waitForFunction(() => window.calls[window.calls.length - 1].t === 20);
-      await page.keyboard.press('ArrowRight');
-      await page.waitForTimeout(80);
-      assert.equal(await at('pin'), 1500, 'an actor that comes back appears where it belongs');
-      assert.ok((await at('late')) < 1690, 'an actor with a start of its own travels in from it');
+      const early = await page.evaluate(() => new Promise((done) => {
+        const x = (id) => { const r = document.querySelector(`[data-cast=${id}]`).getBoundingClientRect(); return Math.round(r.x + r.width / 2); };
+        window.__beatdeck.goTo(2);
+        requestAnimationFrame(() => requestAnimationFrame(() => done({ pin: x('pin'), late: x('late') })));
+      }));
+      assert.equal(early.pin, 1500, 'an actor that comes back appears where it belongs');
+      assert.ok(early.late < 1690, 'an actor with a start of its own travels in from it');
       await page.waitForFunction(() => window.calls[window.calls.length - 1].r === 40);
       const before = await page.evaluate(() => window.calls.length);
       await page.keyboard.press('ArrowLeft');
@@ -2035,6 +2048,112 @@ figure('clock', (n) => { window.times.push(n.t); return \`<svg width="1000" heig
     assert.equal(runNode('scripts/snapshot.mjs', [opGood, '--beats', '2', '--out', opShots]).status, 0);
     assert.deepEqual(fs.readdirSync(opShots).sort(), ['beat-02-price=0.png', 'beat-02-price=50.png', 'beat-02-shop=south.png', 'beat-02.png', 'contact-sheet.png'], 'snapshots show the ends of the range');
     console.log('   Values, controls, keys, touch, runs, stills and the settings lint tries passed.');
+
+    // 24) The pace: a page stands complete at once, and what belongs together arrives together.
+    console.log('24) Checking the pace: text at once, quick leaving, figures in step, nothing one by one...');
+    const paceDir = path.join(tmpDir, 'pace');
+    fs.mkdirSync(paceDir);
+    fs.copyFileSync(RUNTIME, path.join(paceDir, 'beatdeck-stage.js'));
+    const paceDeck = (name, { setup = '', beats }) => {
+      const file = path.join(paceDir, `${name}.html`);
+      fs.writeFileSync(file, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title><style>.head{font:700 60px/1.2 sans-serif}.box{width:60px;height:60px;background:#c33}</style></head><body>
+<div id="viewport"><div id="stage"><div id="world"><div data-cast="drops" class="box"></div><div data-cast="fades" class="box"></div><div data-cast="slow"></div><div data-cast="fast"></div><div data-group="bars"></div></div></div></div>
+<script src="beatdeck-stage.js"></script><script>
+Beatdeck.spawn('[data-group="bars"]', 6, 'box');
+const head = (t) => ({ k: 'h' + t, at: 'left:110px;top:70px;width:1700px', html: \`<div class="head">\${t}</div>\` });
+const bars = (d) => ({ bars: (i) => ({ x: 400 + i * 200, y: 800, d: i * d }) });
+${setup}
+Beatdeck.stage({ meta: { title: 'T', lang: 'en', lintAllow: ['spine', 'protagonist', 'layout-repeat', 'same-build'] }, beats: [${beats}] });
+</script></body></html>`, 'utf8');
+      return file;
+    };
+    const pace = paceDeck('pace', {
+      setup: "window.moved = { slow: [], fast: [] }; ['slow', 'fast'].forEach((id) => Beatdeck.figure(id, (s) => { window.moved[id].push([performance.now(), s.v]); return '<svg width=\"100\" height=\"100\"></svg>'; }));",
+      beats: `{ say: 'x', cast: { drops: { x: 400, y: 300 }, fades: { x: 700, y: 300 }, slow: { x: 1000, y: 300, draw: { v: 0 } }, fast: { x: 1300, y: 300, draw: { v: 0 }, vars: { '--bd-move': '.2s' } } }, text: [head('The first page')] },
+  { say: 'x', cast: { drops: { x: 400, y: 900, o: 0 }, slow: { x: 1000, y: 300, draw: { v: 1 } }, fast: { x: 1300, y: 300, draw: { v: 1 } } },
+    text: [{ k: 'new', at: 'left:110px;top:70px;width:1700px', html: '<div class="head">' + Beatdeck.lines(['Two lines of a title', 'standing together']) + '</div><b>' + Beatdeck.count(312) + '</b>' }] },
+  { say: 'x', text: [{ k: 'masked', at: 'left:110px;top:70px;width:1700px', html: '<div class="head">' + Beatdeck.lines(['One line', 'and then another'], 100, 90) + '</div>' }] }`,
+    });
+    const paceBrowser = await launchBrowser();
+    try {
+      const page = await paceBrowser.newPage({ viewport: { width: 1920, height: 1080 } });
+      await page.goto(`${pathToFileURL(pace).href}?bare`);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      await page.waitForTimeout(300);
+      const change = await page.evaluate(() => new Promise((done) => {
+        const actor = (id) => document.querySelector(`[data-cast=${id}]`);
+        const seen = { drops: [], fades: [], text: [] };
+        const t0 = performance.now();
+        window.moved.slow.length = window.moved.fast.length = 0;
+        window.__beatdeck.goTo(1);
+        const look = () => {
+          const t = performance.now() - t0;
+          for (const id of ['drops', 'fades']) seen[id].push([t, Number(getComputedStyle(actor(id)).opacity), actor(id).getBoundingClientRect().y]);
+          const words = document.querySelector('#bd-text [data-k=new]');
+          seen.text.push([t, Number(getComputedStyle(words).opacity), words.getBoundingClientRect().y, words.querySelector('b').textContent, words.getAnimations({ subtree: true }).length]);
+          if (t < 1000) requestAnimationFrame(look); else done({ ...seen, slow: window.moved.slow, fast: window.moved.fast });
+        };
+        look();
+      }));
+      const gone = (rows) => rows.find(([, o]) => o < 0.03)[0];
+      assert.ok(new Set(change.text.map(([, , y]) => Math.round(y))).size === 1, 'text stands in its place from the first frame: it does not slide in');
+      assert.ok(change.text.every(([, , , n]) => n === '312'), 'a number that is new on the page stands there, it does not count up');
+      assert.ok(Math.max(...change.text.map(([, , , , n]) => n)) === 1, 'the lines of a text appear together, as one block');
+      assert.ok(gone(change.fades) < 350, `what leaves is out of the way at once (took ${Math.round(gone(change.fades))} ms)`);
+      const falling = change.drops.filter(([, o]) => o > 0.1);
+      assert.ok(gone(change.drops) > gone(change.fades) + 100 && falling.at(-1)[2] - falling[0][2] > 200, 'what leaves by going somewhere is seen going');
+      const span = (rows) => rows.at(-1)[0] - rows[0][0];
+      assert.ok(change.slow.at(-1)[1] === 1 && span(change.slow) > 400 && span(change.slow) < 900, `a figure keeps the pace of the actors (${Math.round(span(change.slow))} ms)`);
+      assert.ok(change.fast.at(-1)[1] === 1 && span(change.fast) < 400, `...and of the actor it is drawn in (${Math.round(span(change.fast))} ms)`);
+      const masked = await page.evaluate(() => { window.__beatdeck.goTo(2); return document.querySelector('#bd-text [data-k=masked]').getAnimations({ subtree: true }).length; });
+      assert.equal(masked, 3, 'lines rise one by one only when a delay or a step asks for it');
+    } finally {
+      await paceBrowser.close();
+    }
+    const oneByOne = (name, delays) => JSON.parse(runNode('scripts/lint.mjs', [paceDeck(name, { beats: `{ say: 'x', text: [head('A cover for the bars')] }, ${delays.map((d, i) => `{ say: 'x', groups: bars(${d}), text: [head('Bars on page ${i}')] }, { say: 'x', text: [head('A quiet page after ${i}')] }`).join(', ')}` }), '--json']).stdout).warnings.filter((w) => w.type === 'motion-one-by-one');
+    const [queueing, together, once] = [oneByOne('queueing', [90, 90, 90]), oneByOne('together', [0, 0, 0]), oneByOne('once', [0, 90, 0])];
+    assert.equal(queueing.length, 1, 'bars that queue up to appear on page after page are reported once');
+    assert.match(queueing[0].message, /^3 beats .*beat 2: 6 things over 0\.[45]/);
+    assert.deepEqual([together, once], [[], []], 'bars that arrive together, or one sequence in the whole deck, are fine');
+    const typedPath = path.join(tmpDir, 'typed', 'deck.html');
+    assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', typedPath, '--ids', 'a,b,c']).status, 0);
+    const typedSrc = fs.readFileSync(typedPath, 'utf8');
+    fs.writeFileSync(typedPath, typedSrc.replace(/\/\/ "a": \(scene[\s\S]*?\/\/ \},/, ['b', 'c'].map((id) => `"${id}": (scene, { typewriter }) => typewriter(scene.querySelector("h1"), "a sentence that is typed out", 600),`).join('\n')), 'utf8');
+    assert.match(JSON.parse(runNode('scripts/lint.mjs', [typedPath, '--json']).stdout).warnings.find((w) => w.type === 'motion-one-by-one')?.message || '', /beat 2: text typed out/);
+    // Scenes share one paper: past half way through any stock change, the old page no longer stands in the new one.
+    const stock = ['fade', 'dip', 'push-left', 'cover-up', 'reveal-right', 'wipe-down', 'iris', 'zoom', 'blur', 'match'];
+    const stockPath = path.join(tmpDir, 'stock', 'deck.html');
+    assert.equal(runNode('scripts/new-deck.mjs', ['--engine', 'scenes', stockPath, '--ids', ['start', ...stock].join(',')]).status, 0);
+    let stockSrc = fs.readFileSync(stockPath, 'utf8').replace(/(<section class="scene"[^>]*>)/g, '$1<div class="sheet" style="position:absolute;inset:0;pointer-events:auto"></div>');
+    stock.forEach((t) => { stockSrc = stockSrc.replace(`{ id: "${t}",`, `{ id: "${t}", transition: "${t}",`); });
+    fs.writeFileSync(stockPath, stockSrc, 'utf8');
+    const stockBrowser = await launchBrowser();
+    try {
+      const page = await stockBrowser.newPage({ viewport: { width: 1920, height: 1080 } });
+      await page.goto(`${pathToFileURL(stockPath).href}?bare`);
+      await page.waitForFunction(() => document.body.dataset.ready === '1');
+      const doubled = (n) => page.evaluate((index) => {
+        window.__beatdeck.goTo(index);
+        const change = document.getAnimations().filter((a) => a.id === 'bd-change');
+        const end = Math.max(...change.map((a) => a.effect.getComputedTiming().endTime));
+        change.forEach((a) => { a.pause(); a.currentTime = end * 0.6; });
+        let both = 0;
+        for (let x = 60; x < 1920; x += 120) for (let y = 60; y < 1080; y += 120) {
+          const seen = new Set(document.elementsFromPoint(x, y).filter((el) => el.classList.contains('sheet')).map((el) => el.closest('.scene')).filter((s) => Number(getComputedStyle(s).opacity) > 0.1));
+          both += seen.size > 1 ? 1 : 0;
+        }
+        return `${document.body.dataset.beatTransition} ${change.length > 0} ${both}`;
+      }, n);
+      for (const [i, t] of stock.entries()) {
+        const type = t.split('-')[0];
+        assert.equal(await doubled(i + 1), `${type} true 0`, `${t}: the old page must have made room`);
+        assert.equal(await doubled(i), `${type} true 0`, `${t}, going back: the page that leaves must have made room`);
+        await doubled(i + 1);
+      }
+    } finally {
+      await stockBrowser.close();
+    }
+    console.log('   Pace checks passed.');
 
     console.log('ALL E2E TESTS PASSED');
   } finally {

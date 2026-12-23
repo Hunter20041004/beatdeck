@@ -864,6 +864,16 @@ function motionProbeInitScript() {
       else if (m.type === 'attributes' && m.attributeName === 'style' && el.style && el.style.strokeDashoffset) prop = 'stroke-draw';
       else if (m.type === 'characterData' || m.type === 'childList') prop = 'text-roll';
       if (!prop) continue;
+      // Text that keeps growing from what it already said is being typed out.
+      if (prop === 'text-roll') {
+        const was = el.__bdTyped || { key: '', text: '', n: 0 };
+        const text = el.textContent;
+        if (text !== was.text) {
+          const grew = was.key === beat() && was.text && text.startsWith(was.text) && /\p{L}/u.test(text);
+          el.__bdTyped = { key: beat(), text, n: grew ? was.n + 1 : 0 };
+          if (el.__bdTyped.n === 3) log.push({ beat: beat(), props: ['typed'], easing: 'js', frames: 3, loop: false });
+        }
+      }
       // A tween writes many frames; a one-off reset (innerHTML, class swap) is not motion.
       const hitKey = `${beat()}|${prop}`;
       if (!el.__bdHits || el.__bdHits.key !== hitKey) el.__bdHits = { key: hitKey, n: 0 };
@@ -922,6 +932,7 @@ async function checkMotion(browser, input, total, allow, beatList = [], spine = 
     await page.evaluate((r) => window.__bdSetClockRate(r), speed);
     await cdp.send('Animation.setPlaybackRate', { playbackRate: speed });
     const transitions = [];
+    const sequences = new Map(); // beat index -> { n, ms }: things of one kind that start one after another
     const crossings = new Map(); // beat index -> Set of "moving element ⟂ frame" labels
     const protagonistBeats = [];
     let protagonistMarked = false;
@@ -970,13 +981,31 @@ async function checkMotion(browser, input, total, allow, beatList = [], spine = 
       return out;
     });
     for (let i = 0; i < total; i += 1) {
-      transitions.push(
-        await page.evaluate((idx) => {
-          window.__bdMotionBeat = idx;
-          window.__beatdeck.goTo(idx);
-          return document.body.dataset.beatTransition;
-        }, i)
-      );
+      const click = await page.evaluate((idx) => {
+        window.__bdMotionBeat = idx;
+        window.__beatdeck.goTo(idx);
+        // Neighbours (the members of a group, the items of a list, the text blocks of a page) and when each one starts.
+        const kin = new Map();
+        for (const a of document.getAnimations()) {
+          const el = a.effect && a.effect.target;
+          // What earlier beats left behind is finished and only held in place.
+          if (!(el instanceof Element) || a.playState !== 'running' || a.id === 'bd-change' || el.closest('.is-leaving, .bd-off, #bd-text-out, #hud, #notes')) continue;
+          const { delay, iterations } = a.effect.getTiming();
+          if (iterations === Infinity) continue;
+          if (!kin.has(el.parentElement)) kin.set(el.parentElement, new Map());
+          const starts = kin.get(el.parentElement);
+          starts.set(el, Math.min(delay, starts.has(el) ? starts.get(el) : Infinity));
+        }
+        let longest = null;
+        for (const starts of kin.values()) {
+          const at = [...starts.values()];
+          const ms = Math.max(...at) - Math.min(...at);
+          if (new Set(at.map((d) => Math.round(d / 10))).size >= 3 && ms >= 250 && !(longest && longest.ms >= ms)) longest = { n: at.length, ms };
+        }
+        return { transition: document.body.dataset.beatTransition, longest };
+      }, i);
+      transitions.push(click.transition);
+      if (click.longest) sequences.set(i, click.longest);
       for (const wait of [40, 60, 90, 150]) {
         await page.waitForTimeout(wait);
         for (const c of await sampleCrossings()) {
@@ -1029,6 +1058,17 @@ async function checkMotion(browser, input, total, allow, beatList = [], spine = 
             message: `${loud.length} different effects compete in one beat (${loud.join(', ')}); give the beat one gesture and let everything else stay still`,
           });
         }
+      });
+    }
+
+    // One thing after another makes people wait for the last one. An order is worth that only where it is what the page says.
+    anims.forEach((rs, i) => { if (!sequences.has(i) && (kinds[i].has('typewriter') || rs.some((r) => r.props.includes('typed')))) sequences.set(i, null); });
+    if (!skip('motion-one-by-one') && sequences.size > Math.max(1, Math.floor(total / 10))) {
+      const told = [...sequences].sort((a, b) => a[0] - b[0]);
+      warnings.push({
+        beat: 'deck',
+        type: 'motion-one-by-one',
+        message: `${told.length} beats make people wait while things come in one after another (${told.slice(0, 4).map(([i, q]) => `beat ${i + 1}: ${q ? `${q.n} things over ${(q.ms / 1000).toFixed(1)} s` : 'text typed out'}`).join('; ')}${told.length > 4 ? '; …' : ''}); what belongs together arrives together. Keep a sequence only where the order is what the page says (craft-and-direction §2.3)`,
       });
     }
 

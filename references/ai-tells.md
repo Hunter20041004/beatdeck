@@ -40,13 +40,13 @@ Motion gives a deck away faster than any colour. Today the usual failure is not 
 
 | Tell | Why it reads as AI | Do instead | Lint |
 | :--- | :--- | :--- | :--- |
-| An effect on every beat: stamps, shakes, typed text, split letters | Effects applied because they exist | Pick the register first; most beats `rise`/`unveil`/`fade`, two or three signature moments (craft-and-direction §2.5) | `motion-accent-overuse` |
+| An effect on every beat: stamps, shakes, typed text, split letters | Effects applied because they exist | Pick the register first; most beats `rise`/`unveil`, two or three signature moments (craft-and-direction §2.5) | `motion-accent-overuse` |
 | Three effects fighting inside one beat | Each helper added to make the beat "interesting" | One gesture per beat; fix the composition instead | `motion-busy` |
 | A different flashy transition at every click (iris, zoom, blur, cover…) | The transition menu used as a tour | One designed change per kind of story turn, made from the subject's own material (craft-and-direction §2.7); inside a scene, `cut` with `carry`, `match` or `camera` | `transition-variety` |
 | Everything bounces | Springs and `snap` used as decoration | Critically damped springs and `ease.out`; overshoot only in a play register | `motion-bounce` |
-| Things fly in from off-stage | Large travel instead of a mask or camera | 8–40 px lift, `unveil` masks, `camera` for big moves | `motion-travel` |
-| Short, snappy 250 ms pops | Library defaults | 700–1100 ms entrances on a long deceleration, then hold | review (`realtime.mjs`) |
-| Every number counts up, every line types itself | Effects applied because they exist | `countUp` for the one number that matters; `typewriter` only for things that are actually typed | `motion-accent-overuse` |
+| Things fly in from off-stage | Large travel instead of a mask or camera | 8–20 px lift, `unveil` masks, `camera` for big moves | `motion-travel` |
+| Points, bars, dots or lines that queue up to appear | A stagger is every library's showpiece | What belongs together arrives together, within half a second; a sequence only where the order is the point | `motion-one-by-one` |
+| Every number counts up from 0, every line types itself | Effects applied because they exist | Numbers and text stand there; a number rolls only from a value the room has just seen | `motion-accent-overuse`, `motion-one-by-one` |
 | Endless decorative loops (pulsing dots, floating blobs) | "Make it feel alive" filler | At most one `ambient` loop that means something (a caret, a live indicator) | review |
 | Motion that starts after a blank pause on every beat | Long uniform delays | The first frame of each beat should already show something | review (`realtime.mjs`) |
 | A long deck where nothing ever stands out | Restraint mistaken for absence | Give the turn of the story one gesture of its own | `motion-no-signature` |

@@ -7,14 +7,14 @@
  * It also measures each change and reports what real-speed recordings keep catching:
  *   - empty-frame: a frame during or right after the change that is far emptier than both pages
  *     (a gap between the old page leaving and the new one arriving);
- *   - late-settle: the new page is still assembling long after the change ended (content waits to enter);
+ *   - late-settle: the new page is still assembling well after the change ended (content waits to enter, or comes in one by one);
  *   - flat-frame: a colour from neither page takes over the stage mid-change (a zoom blown up into one shape).
  *
- * Usage: node scripts/realtime.mjs <deck.html> [--beats 2-5] [--back] [--hold 2600] [--width 960]
+ * Usage: node scripts/realtime.mjs <deck.html> [--beats 2-5] [--back] [--hold 2000] [--width 960]
  *        [--step 100] [--strict] [--out dir]
  *   --beats   which beats to arrive at (default: all, 2..N); each is entered from the beat before it
  *   --back    also play every change backwards (N..1), as a presenter going back would
- *   --hold    how long to record after each click, in ms (default 2600)
+ *   --hold    how long to record after each click, in ms (default 2000)
  *   --width   viewport width; 844 approximates a phone held sideways (default 960)
  *   --strict  exit 1 when any change is flagged
  */
@@ -23,7 +23,7 @@ import path from 'node:path';
 import { launchBrowser, parseBeatSelection, parseCliArgs, resolveDeckUrl, waitForDeckReady } from './lib/browser.mjs';
 
 function printUsage() {
-  console.error('Usage: node scripts/realtime.mjs <deck.html> [--beats 2-5] [--back] [--hold 2600] [--width 960] [--step 100] [--strict] [--out dir]');
+  console.error('Usage: node scripts/realtime.mjs <deck.html> [--beats 2-5] [--back] [--hold 2000] [--width 960] [--step 100] [--strict] [--out dir]');
 }
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -33,7 +33,7 @@ async function main() {
   if (!positional.length) { printUsage(); process.exit(1); }
   const input = positional[0];
   const outDir = path.resolve(flags.out || path.join(path.dirname(path.resolve(input)), 'realtime'));
-  const hold = Number(flags.hold) || 2600;
+  const hold = Number(flags.hold) || 2000;
   const step = Number(flags.step) || 100;
   const width = Number(flags.width) || 960;
   const height = Math.round((width * 9) / 16);
@@ -66,7 +66,7 @@ async function main() {
     for (const [k, { from, to }] of plan.entries()) {
       // Settle on the starting beat first, then click and record.
       await page.evaluate((i) => window.__beatdeck.goTo(i), from);
-      await page.waitForTimeout(2400); // the first one too: a page that has just loaded drops frames and looks frozen
+      await page.waitForTimeout(k ? 1200 : 2400); // longer for the first: a page that has just loaded drops frames and looks frozen
       frames = frames.slice(-1); // a still page sends no frames, so keep the one it settled on
       await page.waitForTimeout(150);
       const t0 = await page.evaluate((i) => {
@@ -146,7 +146,7 @@ async function main() {
       for (let i = metrics.length - 1; i >= 0; i -= 1) { if (metrics[i].diff > 3) break; settle = pick[i].ms; }
       // A figure told to run for some seconds (`over`) is meant to keep moving after the change.
       const runs = dir === 'fwd' && beats[to] ? beats[to].runs : 0;
-      if (!(runs && settle < runs * 1000 + 600) && settle > changeMs + (cast ? 600 : 1200)) issues.push({ type: 'late-settle', message: `the new page keeps assembling until ~${settle}ms, ${Math.round(settle - changeMs)}ms after the change ends; start its content as the change lands` });
+      if (!(runs && settle < runs * 1000 + 600) && settle > changeMs + (cast ? 400 : 800)) issues.push({ type: 'late-settle', message: `the new page keeps assembling until ~${settle}ms, ${Math.round(settle - changeMs)}ms after the change ends; let its content arrive with the change, all of it together` });
       report.push({ change: name, from: from + 1, to: to + 1, transition: beats[dir === 'fwd' ? to : from].transition || null, changeMs: Math.round(changeMs), settleMs: settle, sheet: file, issues, frames: metrics.map((m, i) => ({ ms: pick[i].ms, sd: Math.round(m.sd * 10) / 10, mean: Math.round(m.mean), flat: Math.round(m.flat * 100) / 100, diff: Math.round(m.diff * 10) / 10 })) });
     }
     await cdp.send('Page.stopScreencast').catch(() => {});

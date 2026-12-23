@@ -1,5 +1,5 @@
 /*!
- * Beatdeck stage runtime v2.0 — persistent-cast engine + window.__beatdeck v1.0 contract.
+ * Beatdeck stage runtime v2.2 — persistent-cast engine + window.__beatdeck v1.0 contract.
  * MIT License. Copy this file next to your deck (or inline it); bundle-share.mjs inlines it automatically.
  *
  * The idea: one stage, one cast. Actors live inside #world for the whole talk. Each beat only
@@ -17,7 +17,7 @@
   const LIVE = !MODE.still && !MODE.video && !MODE.bare;
 
   const BASE_CSS = `
-:root{--bd-ease:cubic-bezier(.16,1,.3,1);--bd-move:1.4s;--bd-fade:.9s;--bd-cam:1.6s;--bd-accent:#E8452C;--bd-paper:#FFFFFF;--bd-ink:#15171A;--bd-chrome-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif}
+:root{--bd-ease:cubic-bezier(.16,1,.3,1);--bd-move:.6s;--bd-fade:.15s;--bd-cam:.7s;--bd-accent:#E8452C;--bd-paper:#FFFFFF;--bd-ink:#15171A;--bd-chrome-font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0F11)}
 #viewport{position:fixed;inset:0;overflow:hidden}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;background:var(--bd-paper);color:var(--bd-ink);transition:background-color .2s ease}
@@ -31,6 +31,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0
     box-shadow var(--bd-fade) var(--bd-ease) var(--bd-d,0ms),filter var(--bd-fade) var(--bd-ease) var(--bd-d,0ms),
     clip-path var(--bd-move) var(--bd-ease) var(--bd-d,0ms);
   will-change:transform,opacity}
+/* What leaves is out of the way at once, or it ghosts over the new page. What leaves by going somewhere is seen going. */
+.cast.bd-off{--bd-fade:.15s}
+.cast.bd-away{--bd-fade:var(--bd-move)}
 #bd-text,#bd-text-out{position:absolute;inset:0;pointer-events:none}
 .bd-tx [data-goto]{pointer-events:auto;cursor:pointer}
 .bd-tx :is([data-set],[data-bind],[data-run],button,input,select,label){pointer-events:auto}
@@ -53,22 +56,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bd-viewport,#0E0
 .bd-choices button:only-child{border-radius:14px}
 .bd-choices button[aria-pressed=true]{background:var(--bd-ink);color:var(--bd-paper);border-color:var(--bd-ink)}
 :is([data-set],[data-bind],[data-run]):focus-visible{outline:6px solid var(--bd-accent);outline-offset:4px}
-.bd-tx{position:absolute;transition:left var(--bd-move) var(--bd-ease),top var(--bd-move) var(--bd-ease),opacity .5s ease}
-.bd-tx.bd-enter{animation:bd-rise .9s var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms))}
-.bd-tx.bd-enter:has(.bd-ln),.bd-tx.bd-enter:has(.fig),body.bd-steady .bd-tx.bd-enter{animation-name:bd-fade}
-.bd-tx.bd-swap{animation:bd-fade .5s ease both;animation-delay:var(--bd-base,0ms)}
-#bd-text-out>.bd-tx{animation:bd-out .28s ease-in both}
+.bd-tx{position:absolute;transition:left var(--bd-move) var(--bd-ease),top var(--bd-move) var(--bd-ease),opacity var(--bd-fade) ease}
+/* Text stands in its place at once, whole: it does not slide, and it does not come line by line. */
+.bd-tx.bd-enter{animation:bd-fade var(--bd-fade) ease both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms))}
+.bd-tx.bd-swap{animation:bd-fade var(--bd-fade) ease both;animation-delay:var(--bd-base,0ms)}
+#bd-text-out>.bd-tx{animation:bd-out .15s var(--bd-ease) both}
 #bd-text-out>.bd-tx *{animation:none!important}
-.bd-ln{display:block;overflow:hidden;padding-bottom:.06em}
-.bd-ln>span{display:block;animation:bd-mask 1.05s var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms) + var(--bd-ld,0ms))}
-@keyframes bd-rise{from{opacity:0;transform:translateY(28px);filter:blur(6px)}}
+.bd-ln{display:block}
+.bd-ln.bd-up{overflow:hidden;padding-bottom:.06em}
+.bd-ln.bd-up>span{display:block;animation:bd-mask var(--bd-move) var(--bd-ease) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms) + var(--bd-ld,0ms))}
 @keyframes bd-fade{from{opacity:0}}
 @keyframes bd-mask{from{transform:translateY(105%)}}
-@keyframes bd-out{to{opacity:0;transform:translateY(-14px);filter:blur(5px)}}
+@keyframes bd-out{to{opacity:0}}
 #stage.bd-snap,#stage.bd-snap .cast,.cast.bd-place,#stage.bd-snap #world,#stage.bd-snap .bd-tx{transition:none!important}
 #bd-veil{position:absolute;inset:0;background:var(--bd-paper);opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:50}
 #bd-veil.on{opacity:1;transition-duration:.18s}
-#bd-progress{position:absolute;left:0;bottom:0;width:100%;height:4px;background:var(--bd-accent);transform-origin:left;transform:scaleX(0);transition:transform .8s var(--bd-ease);z-index:40}
+#bd-progress{position:absolute;left:0;bottom:0;width:100%;height:4px;background:var(--bd-accent);transform-origin:left;transform:scaleX(0);transition:transform var(--bd-move) var(--bd-ease);z-index:40}
 #subtitle{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:1500px;padding:14px 28px;border-radius:10px;background:rgba(10,10,12,.78);color:#fff;font:500 34px/1.45 var(--bd-chrome-font);text-align:center;display:none;z-index:45}
 #subtitle.on{display:block}
 #cam-safe{position:absolute;right:0;bottom:0;width:400px;height:300px;border:3px dashed var(--bd-accent);background:rgba(232,69,44,.08);display:none;z-index:46;box-sizing:border-box}
@@ -114,6 +117,12 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
   };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const expoOut = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+  /** How long a move takes for this element (--bd-move), so figures and numbers keep the pace of the actors around them. */
+  const moveMs = (el) => {
+    const v = getComputedStyle(el).getPropertyValue('--bd-move').trim();
+    const ms = parseFloat(v) * (/ms$/.test(v) ? 1 : 1000);
+    return Number.isFinite(ms) ? ms : 600;
+  };
 
   function injectBaseCss() {
     if (document.getElementById('beatdeck-base')) return;
@@ -132,13 +141,17 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     return host;
   }
 
-  /** Line-mask reveal: each string becomes a masked line rising into place, staggered by `step` ms. */
-  function lines(list, delay = 0, step = 160) {
+  /**
+   * A headline set line by line. The lines stand there together. With a `step` (ms) they rise out of a mask one after
+   * another instead, for the rare headline whose order is the point.
+   */
+  function lines(list, delay = 0, step = 0) {
     const arr = Array.isArray(list) ? list : String(list).split(/<br\s*\/?>/i);
-    return arr.map((t, k) => `<span class="bd-ln"><span style="--bd-ld:${delay + k * step}ms">${t}</span></span>`).join('');
+    const up = delay > 0 || step > 0;
+    return arr.map((t, k) => `<span class="bd-ln${up ? ' bd-up' : ''}"><span${up ? ` style="--bd-ld:${delay + k * step}ms"` : ''}>${t}</span></span>`).join('');
   }
 
-  /** A number that rolls from its previous on-screen value (same text key) to `to`. */
+  /** A number. New on the page, it stands there at once; already showing (same text key), it rolls on from what it said. `from` makes it roll in. */
   function count(to, opts = {}) {
     const dec = opts.dec ?? 0;
     const attrs = [`data-count="${to}"`, `data-dec="${dec}"`];
@@ -207,8 +220,6 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
 
     const beats = config.beats;
     const meta = Object.assign({ title: document.title || 'Beatdeck', width: W, height: H, speechRate: 3.6 }, config.meta || {});
-    // On evidence pages a label must not slide or blur against the chart it belongs to: text fades in where it stands.
-    if (meta.format === 'deep' || meta.format === 'read') document.body.classList.add('bd-steady');
     const zh = /^zh/i.test(meta.lang || document.documentElement.lang || '');
     const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
     // A reader needs to know how to turn the page; a speaker also gets the keys for notes, camera box and blank screen.
@@ -347,13 +358,16 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
 
     const applied = new WeakMap(); // el -> classes the engine added
     const appliedVars = new WeakMap(); // el -> CSS custom properties the engine set
-    function applyActor(el, st) {
+    function applyActor(el, st, was) {
       el.style.setProperty('--bd-x', `${st.x}px`);
       el.style.setProperty('--bd-y', `${st.y}px`);
       el.style.setProperty('--bd-s', String(st.s));
       el.style.setProperty('--bd-r', `${st.r}deg`);
       el.style.setProperty('--bd-o', String(st.o));
-      el.classList.toggle('bd-off', !(st.o > 0.01)); // what cannot be seen cannot be clicked
+      const gone = !(st.o > 0.01);
+      el.classList.toggle('bd-off', gone); // what cannot be seen cannot be clicked
+      const travels = () => ['x', 'y', 'w', 'h'].some((k) => Math.abs((st[k] ?? 0) - (was[k] ?? 0)) > 1) || Math.abs(st.s - was.s) > 0.01;
+      el.classList.toggle('bd-away', Boolean(gone && !instant && was && was.o > 0.01 && travels())); // leaving by going somewhere
       el.style.setProperty('--bd-d', `${st.d}ms`);
       const prevVars = appliedVars.get(el) || {};
       Object.keys(prevVars).forEach((k) => { if (!(k in st.vars)) el.style.removeProperty(k); });
@@ -389,7 +403,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       if (/data-bind=/.test(markup)) console.error(`Beatdeck: figure "${id}" draws its own slider or input, which is replaced while it is being used; put it in the text layer`);
       if (/data-(set|out)=/.test(markup)) reflect(el);
     }
-    function moveFigure(id, st, forward, wasHidden, { glide = 1400, speed = 1 } = {}) {
+    function moveFigure(id, st, forward, wasHidden, { speed = 1 } = {}) {
       cancelAnimationFrame(running.get(id));
       const now = shown.get(id);
       const to = st.draw;
@@ -399,10 +413,10 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       const clock = timed && entersMoving; // with a start named, only what `from` names runs; the rest is as this page says at once
       const start = { ...(!now || wasHidden || clock ? to : now), ...(entersMoving ? st.from : null) };
       if (JSON.stringify(start) === JSON.stringify(to)) { if (!now || wasHidden || clock) drawFigure(id, to); return; }
-      const ms = timed ? (st.over * 1000) / speed : glide;
+      const ms = timed ? (st.over * 1000) / speed : moveMs(actors.get(id));
       const t0 = performance.now();
       const step = () => {
-        const t = clamp((performance.now() - t0) / ms, 0, 1);
+        const t = ms > 0 ? clamp((performance.now() - t0) / ms, 0, 1) : 1;
         const p = timed ? t : expoOut(t);
         drawFigure(id, Object.fromEntries(Object.entries(to).map(([k, v]) => [k, start[k] === undefined ? v : mix(start[k], v, p)])));
         if (t < 1 || pressing) running.set(id, requestAnimationFrame(step));
@@ -429,7 +443,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       states.forEach((st, id) => {
         const was = onStage.get(id);
         if (['x', 'y', 's', 'r', 'o', 'w', 'h', 'cls'].some((k) => was[k] !== st[k]) || JSON.stringify(was.vars) !== JSON.stringify(st.vars)) {
-          applyActor(actors.get(id), st);
+          applyActor(actors.get(id), st, was);
         }
         onStage.set(id, st);
         if (!figures.has(id) || !(st.o > 0)) return;
@@ -438,7 +452,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         if (timed) { moveFigure(id, st, true, false, { speed }); return; }
         if (dragging) { cancelAnimationFrame(running.get(id)); drawFigure(id, st.draw); return; }
         if (JSON.stringify(shown.get(id)) === JSON.stringify(st.draw)) drawFigure(id, st.draw); // only the values differ
-        else moveFigure(id, st, false, false, { glide: 700 });
+        else moveFigure(id, st, false, false);
       });
       (beats[cur].text || []).forEach((t, i) => {
         if (!t || typeof t.html !== 'function') return;
@@ -498,7 +512,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       states.forEach((st, id) => {
         const was = onStage.get(id);
         if (st.stays && was && was.o > 0 && !instant) st = { ...was, o: 0, d: 0 };
-        applyActor(actors.get(id), st);
+        applyActor(actors.get(id), st, was);
         if (figures.has(id) && st.o > 0) moveFigure(id, st, forward, hidden.has(id));
         onStage.set(id, st);
       });
@@ -537,7 +551,7 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
       // CDP Animation.setPlaybackRate the rAF timestamp follows a differently-scaled timeline.
       const t0 = performance.now();
       const tick = () => {
-        const t = clamp((performance.now() - t0) / ms, 0, 1);
+        const t = ms > 0 ? clamp((performance.now() - t0) / ms, 0, 1) : 1;
         onFrame(ease(t));
         if (t < 1) rafs.push(requestAnimationFrame(tick));
       };
@@ -549,16 +563,17 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     // The same markup with every counter blanked out: equal shapes mean only numbers changed.
     const shape = (h) => String(h || '').replace(/^\d+:/, '')
       .replace(/(<span[^>]*data-count=")[^"]*("[^>]*>)[^<]*(<\/span>)/g, '$1#$2#$3');
-    function rollCounters(host, previousValues, baseDelay) {
+    // A number that is new on the page stands there at once; one that was showing rolls on, in step with the actors.
+    function rollCounters(host, previousValues, delay) {
+      const ms = moveMs(host);
       host.querySelectorAll('[data-count]').forEach((el, idx) => {
         const to = Number(el.dataset.count);
         const dec = Number(el.dataset.dec || 0);
         const plain = Boolean(el.dataset.plain);
-        let from = el.dataset.from !== undefined ? Number(el.dataset.from) : previousValues[idx];
-        if (from === undefined || Number.isNaN(from)) from = 0;
-        if (MODE.still || from === to) { el.textContent = format(to, dec, plain); return; }
+        const from = el.dataset.from !== undefined ? Number(el.dataset.from) : previousValues[idx];
+        if (MODE.still || !Number.isFinite(from) || from === to) { el.textContent = format(to, dec, plain); return; }
         el.textContent = format(from, dec, plain);
-        at(baseDelay + 200, () => animateValue(1100, (p) => { el.textContent = format(from + (to - from) * p, dec, plain); }));
+        at(delay, () => animateValue(ms, (p) => { el.textContent = format(from + (to - from) * p, dec, plain); }));
       });
     }
     const readCounters = (el) => Array.from(el.querySelectorAll('[data-count]')).map((c) => Number(c.textContent.replace(/,/g, '')));
@@ -593,8 +608,8 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
         textOut.appendChild(el);
         exits += 1;
       });
-      if (!MODE.still && exits) clearOutTimer = setTimeout(() => { textOut.innerHTML = ''; }, 420);
-      const base = exits && !MODE.still ? 120 : 0; // the new page arrives while the old one is still leaving
+      if (!MODE.still && exits) clearOutTimer = setTimeout(() => { textOut.innerHTML = ''; }, 300);
+      const base = exits && !MODE.still ? 80 : 0; // the old words are gone before the new ones can be read
       textLayer.style.setProperty('--bd-base', `${base}ms`);
 
       items.forEach((t) => {
@@ -904,5 +919,5 @@ body.bare #hud,body.bare #notes,body.bare #cam-safe,body.bare #subtitle,body.bar
     return api;
   }
 
-  window.Beatdeck = Object.assign(window.Beatdeck || {}, { version: '2.0', stage, spawn, lines, count, figure, slider, choices });
+  window.Beatdeck = Object.assign(window.Beatdeck || {}, { version: '2.2', stage, spawn, lines, count, figure, slider, choices });
 })();

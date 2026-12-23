@@ -28,7 +28,7 @@
     --font-body: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', 'WenQuanYi Zen Hei', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
     --ease-cam: cubic-bezier(0.7, 0, 0.2, 1);
-    --cam-ms: 1100ms;
+    --cam-ms: 800ms;
   }
 
   /* ============ RUNTIME: stage frame & modes (keep) ============ */
@@ -347,7 +347,7 @@
   // lintAllow: narration-wide lint exemptions, e.g. ["contrast-frame"]; see references/ai-tells.md §7.
   // This is a catalogue that shows every effect once, so it deliberately breaks the motion budget.
   // A real deck should not copy its density: see references/craft-and-direction.md §2.
-  const META = { title: "Beatdeck 動態目錄", subtitle: "十二種換頁與動作，各自適合的時機", lang: "zh-Hant", width: 1920, height: 1080, speechRate: 3.6, lintAllow: ["motion-accent-overuse", "motion-busy", "motion-bounce", "motion-travel", "transition-variety", "transition-fade", "transition-monotone", "protagonist", "spine"] };
+  const META = { title: "Beatdeck 動態目錄", subtitle: "十二種換頁與動作，各自適合的時機", lang: "zh-Hant", width: 1920, height: 1080, speechRate: 3.6, lintAllow: ["motion-accent-overuse", "motion-busy", "motion-one-by-one", "motion-bounce", "motion-travel", "transition-variety", "transition-fade", "transition-monotone", "protagonist", "spine"] };
 
   // One point per beat, stated on the page. `cam` positions the #world camera (logical px + zoom).
   const BEATS = [
@@ -381,15 +381,15 @@
       spring(odd, { scale: [1, 1.16], rotate: ["0deg", "-4deg"] }, { delay: t, stiffness: 320, damping: 11 });
     },
 
-    verdict: (scene, { stagger, wipe, stamp }) => {
-      stagger(scene.querySelectorAll(".s2-row"), (el, delay) => wipe(el, { from: "left", delay, ms: 380, ease: "out" }), { each: 110, delay: 120 });
-      stamp(scene.querySelector(".s2-stamp"), { delay: 820, rotate: "-8deg", impact: scene.querySelector(".s2-paper"), amp: 9 });
+    verdict: (scene, { wipe, stamp }) => {
+      scene.querySelectorAll(".s2-row").forEach((el) => wipe(el, { from: "left", delay: 80, ms: 380, ease: "out" }));
+      stamp(scene.querySelector(".s2-stamp"), { delay: 460, rotate: "-8deg", impact: scene.querySelector(".s2-paper"), amp: 9 });
     },
 
     rewrite: (scene, { strike, wipe, tween }) => {
-      strike(scene.querySelector(".s3-old"), { delay: 520, ms: 520, color: "#c8402a", thickness: "0.08em" });
-      tween(scene.querySelector(".s3-old"), { opacity: [1, 0.55] }, { delay: 1000, ms: 400 });
-      wipe(scene.querySelector(".s3-new"), { from: "left", delay: 1050, ms: 820, ease: "inOut" });
+      strike(scene.querySelector(".s3-old"), { delay: 400, ms: 360, color: "#c8402a", thickness: "0.08em" });
+      tween(scene.querySelector(".s3-old"), { opacity: [1, 0.55] }, { delay: 700, ms: 250 });
+      wipe(scene.querySelector(".s3-new"), { from: "left", delay: 720, ms: 520, ease: "inOut" });
     },
 
     route: (scene, { draw, followPath, spring, at }) => {
@@ -408,20 +408,20 @@
           stops.appendChild(g);
         });
       }
-      draw(route, 1300, { delay: 200, ease: "inOut" });
+      draw(route, 700, { delay: 150, ease: "inOut" });
       const pops = stops.querySelectorAll(".pop");
       const labels = stops.querySelectorAll(".stop-label");
       fr.forEach((f, i) => {
-        const t = 1500 + f * 1700;
-        spring(pops[i], { scale: [0, 1] }, { delay: i === 0 ? 300 : t, stiffness: 380, damping: 14 });
-        spring(labels[i], { opacity: [0, 1], translate: ["0 14px", "0 0"] }, { delay: (i === 0 ? 300 : t) + 60 });
+        const t = 850 + f * 1000; // each stop opens as the marker reaches it: here the order is what the page says
+        spring(pops[i], { scale: [0, 1] }, { delay: i === 0 ? 200 : t, stiffness: 380, damping: 14 });
+        spring(labels[i], { opacity: [0, 1], translate: ["0 14px", "0 0"] }, { delay: i === 0 ? 200 : t });
       });
-      followPath(scene.querySelector("#b4-marker"), route, { delay: 1500, ms: 1700, rotate: true, ease: "inOut" });
+      followPath(scene.querySelector("#b4-marker"), route, { delay: 850, ms: 1000, rotate: true, ease: "inOut" });
     },
 
     "hand-off": (scene, { countUp, tween }) => {
-      countUp(scene.querySelector("#b5-num"), 12, 900, { delay: 650, ease: "out" });
-      tween(scene.querySelector(".s5-cap"), { opacity: [0, 1], clipPath: ["inset(0 50% 0 50%)", "inset(0 0 0 0)"] }, { delay: 1100, ms: 500, ease: "out" });
+      countUp(scene.querySelector("#b5-num"), 12, 600, { delay: 420, ease: "out" });
+      tween(scene.querySelector(".s5-cap"), { opacity: [0, 1], clipPath: ["inset(0 50% 0 50%)", "inset(0 0 0 0)"] }, { delay: 520, ms: 400, ease: "out" });
     },
 
     scatter: (scene, { stagger, spring }) => {
@@ -443,7 +443,7 @@
       stagger(table.children, (el, delay) => {
         const r = Number(el.dataset.r);
         spring(el, { translate: ["0 -260px", "0 0"], rotate: [`${r + 28}deg`, `${r}deg`], opacity: [0, 1] }, { delay, stiffness: 300, damping: 17 });
-      }, { each: 26, from: "random", seed: 5, delay: 350 });
+      }, { each: 9, from: "random", seed: 5, delay: 250 });
     },
 
     reshape: (scene, { draw, morph, tween, at, isStill }) => {
@@ -456,11 +456,11 @@
       const linear = pts((t) => t);
       const springD = pts((t) => sim[Math.round(t * N)]);
       curve.setAttribute("d", linear);
-      draw(curve, 700, { delay: 250, ease: "out" });
-      at(1000, () => { curve.style.strokeDasharray = "none"; });
-      morph(curve, springD, { delay: 1300, ms: 1000, ease: "inOut", fromD: linear });
-      tween(scene.querySelector("#b7-name-a"), { opacity: [1, 0], translate: ["0 0", "0 -24px"] }, { delay: 1300, ms: 380, ease: "in" });
-      tween(scene.querySelector("#b7-name-b"), { opacity: [0, 1], translate: ["0 24px", "0 0"] }, { delay: 1600, ms: 500, ease: "out" });
+      draw(curve, 450, { delay: 150, ease: "out" });
+      at(650, () => { curve.style.strokeDasharray = "none"; });
+      morph(curve, springD, { delay: 900, ms: 650, ease: "inOut", fromD: linear });
+      tween(scene.querySelector("#b7-name-a"), { opacity: [1, 0], translate: ["0 0", "0 -24px"] }, { delay: 900, ms: 220, ease: "in" });
+      tween(scene.querySelector("#b7-name-b"), { opacity: [0, 1], translate: ["0 24px", "0 0"] }, { delay: 1100, ms: 350, ease: "out" });
     },
 
     click: (scene, { cursor, tween }) => {
@@ -470,21 +470,21 @@
       btn.classList.remove("is-clicked");
       cursor(scene.querySelector("#b8-pointer"), [
         [1500, 960],
-        { x: 920, y: 428, ms: 800, click: o2, hold: 380 },
-        { x: 1000, y: 670, ms: 620, click: btn, hold: 300,
-          onClick: () => tween(scene.querySelector("#b8-bar"), { transform: ["scaleX(0)", "scaleX(1)"] }, { ms: 1100, ease: "inOut" }) },
-        { x: 1120, y: 720, ms: 500 },
-      ], { delay: 450 });
+        { x: 920, y: 428, ms: 600, click: o2, hold: 240 },
+        { x: 1000, y: 670, ms: 450, click: btn, hold: 220,
+          onClick: () => tween(scene.querySelector("#b8-bar"), { transform: ["scaleX(0)", "scaleX(1)"] }, { ms: 700, ease: "inOut" }) },
+        { x: 1120, y: 720, ms: 350 },
+      ], { delay: 350 });
     },
 
     depth: (scene, { splitText, stagger, tween }) => {
-      stagger(splitText(scene.querySelector(".h"), { by: "char" }), (el, delay) => tween(el, { opacity: [0, 1], filter: ["blur(10px)", "blur(0px)"] }, { delay, ms: 520, ease: "out" }), { each: 26, delay: 700 });
-      tween(scene.querySelector(".s9-use"), { opacity: [0, 1] }, { delay: 1300, ms: 500 });
+      stagger(splitText(scene.querySelector(".h"), { by: "char" }), (el, delay) => tween(el, { opacity: [0, 1], filter: ["blur(10px)", "blur(0px)"] }, { delay, ms: 380, ease: "out" }), { each: 12, delay: 450 });
+      tween(scene.querySelector(".s9-use"), { opacity: [0, 1] }, { delay: 550, ms: 350 });
     },
 
-    type: (scene, { typewriter, stagger, tween, ambient }) => {
-      typewriter(scene.querySelector("#b10-typed"), "週末 台北 親子 展覽", 1300, { delay: 500 });
-      stagger(scene.querySelectorAll(".s10-out"), (el, delay) => tween(el, { opacity: [0, 1], translate: ["0 -12px", "0 0"] }, { delay, ms: 260, ease: "out" }), { each: 90, delay: 2000 });
+    type: (scene, { typewriter, tween, ambient }) => {
+      typewriter(scene.querySelector("#b10-typed"), "週末 台北 親子 展覽", 800, { delay: 300 });
+      scene.querySelectorAll(".s10-out").forEach((el) => tween(el, { opacity: [0, 1], translate: ["0 -12px", "0 0"] }, { delay: 1250, ms: 260, ease: "out" }));
       ambient(scene.querySelector("#b10-caret"), [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0, offset: 1 }], { ms: 1000, ease: "linear", alternate: false });
     },
 
@@ -497,12 +497,12 @@
       at(4100, replay, { liveOnly: true });
     },
 
-    pick: (scene, { stagger, wipe, tween }) => {
-      const rows = scene.querySelectorAll(".s12-tr");
-      stagger(rows, (el, delay) => {
-        wipe(el, { from: "left", delay, ms: 620, ease: "out" });
-        tween(el.querySelector(".hair"), { transform: ["scaleX(0)", "scaleX(1)"] }, { delay: delay + 120, ms: 700, ease: "inOut" });
-      }, { each: 150, delay: 500 });
+    pick: (scene, { wipe, tween }) => {
+      // The rows of one table come in together: nobody should have to wait for the last one.
+      scene.querySelectorAll(".s12-tr").forEach((el) => {
+        wipe(el, { from: "left", delay: 250, ms: 500, ease: "out" });
+        tween(el.querySelector(".hair"), { transform: ["scaleX(0)", "scaleX(1)"] }, { delay: 250, ms: 500, ease: "inOut" });
+      });
     },
   };
 
@@ -684,7 +684,7 @@
   function stagger(targets, fn, opts = {}) {
     const els = toEls(targets);
     const n = els.length;
-    const each = opts.each === undefined ? 70 : opts.each;
+    const each = opts.each === undefined ? 40 : opts.each;
     const from = opts.from === undefined ? "start" : opts.from;
     let seed = opts.seed || 7;
     const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -729,40 +729,41 @@
     return Array.from(el.querySelectorAll(":scope .bd-split"));
   }
 
-  // rise(targets, { y: 18, ms: 900, each: 70, delay, blur: false, from }) — the quiet, premium entrance:
-  // a short lift with a fade on a long deceleration. Use it for most content; it is meant to be invisible.
+  // rise(targets, { y: 12, ms: 450, each: 0, delay, blur: false, from }) — the quiet entrance: a short lift with a fade,
+  // everything at once. Use it for most content; it is meant to be invisible. `each` brings the targets in one after
+  // another: only where that order is what the page says, or people sit waiting for the last one.
   function rise(targets, opts = {}) {
-    const y = opts.y === undefined ? 18 : opts.y;
+    const y = opts.y === undefined ? 12 : opts.y;
     const kf = { opacity: [0, 1], translate: [`0 ${y}px`, "0 0"] };
     if (opts.blur) kf.filter = [`blur(${opts.blur === true ? 6 : opts.blur}px)`, "blur(0px)"];
     note("rise");
     const out = [];
-    stagger(targets, (el, d) => out.push(...tween(el, kf, { ms: opts.ms || 900, ease: opts.ease || "out", delay: d, kind: "rise" })),
-      { each: opts.each === undefined ? 70 : opts.each, delay: opts.delay || 0, from: opts.from });
+    stagger(targets, (el, d) => out.push(...tween(el, kf, { ms: opts.ms || 450, ease: opts.ease || "out", delay: d, kind: "rise" })),
+      { each: opts.each || 0, delay: opts.delay || 0, from: opts.from });
     return out;
   }
 
-  // unveil(target, { from: "bottom", ms: 1000, delay, ease }) — editorial line reveal: the text rises out of
+  // unveil(target, { from: "bottom", ms: 600, delay, ease }) — editorial line reveal: the text rises out of
   // its own baseline mask. Use for headlines and key statements; one per beat at most.
   const UNVEIL_FROM = { bottom: ["inset(0 0 100% 0)", "0 0.5em"], top: ["inset(100% 0 0 0)", "0 -0.5em"], left: ["inset(0 100% 0 0)", "-0.4em 0"], right: ["inset(0 0 0 100%)", "0.4em 0"] };
   function unveil(target, opts = {}) {
     const [clip, off] = UNVEIL_FROM[opts.from || "bottom"] || UNVEIL_FROM.bottom;
     note("unveil");
-    return tween(target, { clipPath: [clip, "inset(0 0 0 0)"], translate: [off, "0 0"] }, { ms: 1000, ease: "out", kind: "unveil", ...opts });
+    return tween(target, { clipPath: [clip, "inset(0 0 0 0)"], translate: [off, "0 0"] }, { ms: 600, ease: "out", kind: "unveil", ...opts });
   }
 
-  // focus(keep, { dim: 0.28, ms: 700, delay, within }) — emphasis without effects: everything else in the
+  // focus(keep, { dim: 0.28, ms: 400, delay, within }) — emphasis without effects: everything else in the
   // scene (or `within`) recedes so `keep` stands alone. Prefer this to stamps and shakes.
   function focus(keep, opts = {}) {
     const keepEls = toEls(keep);
     const pool = opts.within ? toEls(opts.within) : Array.from((currentScene || document).querySelectorAll("[data-focus]"));
     note("focus");
     pool.filter((el) => !keepEls.includes(el) && !keepEls.some((k) => el.contains(k) || k.contains(el)))
-      .forEach((el) => tween(el, { opacity: [1, opts.dim === undefined ? 0.28 : opts.dim] }, { ms: opts.ms || 700, delay: opts.delay || 0, ease: "inOut", kind: "focus" }));
+      .forEach((el) => tween(el, { opacity: [1, opts.dim === undefined ? 0.28 : opts.dim] }, { ms: opts.ms || 400, delay: opts.delay || 0, ease: "inOut", kind: "focus" }));
     return keepEls;
   }
 
-  // carry(fromBeat, { select, ms: 1100, delay, each, ease: "inOut", scale: false, size: false }) — persistent objects:
+  // carry(fromBeat, { select, ms: 600, delay, each, ease: "inOut", scale: false, size: false }) — persistent objects:
   // every element here whose data-match also exists in beat `fromBeat` (an id, or omit for the previous
   // beat) starts where it was there and travels to its place here. Pair it with transition "cut" so the
   // change is invisible and only the objects that changed move: a schedule re-planning itself, rows
@@ -800,7 +801,7 @@
         kf.width = [`${a.width / k - padX}px`, `${b.width / k - padX}px`];
         kf.height = [`${a.height / k - padY}px`, `${b.height / k - padY}px`];
       }
-      out.push(...tween(el, kf, { ms: opts.ms || 1100, delay: (opts.delay || 0) + i * (opts.each || 0), ease: opts.ease || "inOut", kind: "carry" }));
+      out.push(...tween(el, kf, { ms: opts.ms || 600, delay: (opts.delay || 0) + i * (opts.each || 0), ease: opts.ease || "inOut", kind: "carry" }));
     });
     return out;
   }
@@ -809,14 +810,14 @@
   const WIPE_FROM = { left: "inset(0 100% 0 0)", right: "inset(0 0 0 100%)", top: "inset(0 0 100% 0)", bottom: "inset(100% 0 0 0)", center: "inset(0 50% 0 50%)", middle: "inset(50% 0 50% 0)" };
   function wipe(target, opts = {}) {
     note("wipe");
-    return tween(target, { clipPath: [WIPE_FROM[opts.from || "left"] || WIPE_FROM.left, "inset(0 0 0 0)"] }, { ms: 700, ease: "inOut", kind: "wipe", ...opts });
+    return tween(target, { clipPath: [WIPE_FROM[opts.from || "left"] || WIPE_FROM.left, "inset(0 0 0 0)"] }, { ms: 500, ease: "inOut", kind: "wipe", ...opts });
   }
 
   // iris(target, { x: "50%", y: "50%", ms, delay, ease }) — circular aperture opening from a point.
   function iris(target, opts = {}) {
     const p = `${opts.x || "50%"} ${opts.y || "50%"}`;
     note("iris");
-    return tween(target, { clipPath: [`circle(0% at ${p})`, `circle(150% at ${p})`] }, { ms: 800, ease: "inOut", kind: "iris", ...opts });
+    return tween(target, { clipPath: [`circle(0% at ${p})`, `circle(150% at ${p})`] }, { ms: 600, ease: "inOut", kind: "iris", ...opts });
   }
 
   // stamp(target, { rotate: "-3deg", scale: 1.35, ms, delay, impact: element-to-shake }) — ink-stamp hit.
@@ -879,7 +880,7 @@
     const a = opts.from || 0;
     const b = opts.to === undefined ? 1 : opts.to;
     const m = () => (el.parentNode.getCTM() || pathEl.getCTM()).inverse().multiply(pathEl.getCTM());
-    animate(opts.ms || 1200, (t) => {
+    animate(opts.ms || 900, (t) => {
       const l = len * (a + (b - a) * t);
       const mm = m();
       const p = pathEl.getPointAtLength(l).matrixTransform(mm);
@@ -905,7 +906,7 @@
     const shape = (d) => d.replace(num, "#");
     if (a.length !== b.length || shape(fromD) !== shape(toD)) { at(opts.delay || 0, () => pathEl.setAttribute("d", toD)); return; }
     const parts = toD.split(num);
-    animate(opts.ms || 800, (t) => {
+    animate(opts.ms || 600, (t) => {
       pathEl.setAttribute("d", parts.reduce((acc, s, i) => acc + s + (i < b.length ? +(a[i] + (b[i] - a[i]) * t).toFixed(2) : ""), ""));
     }, { ease: "inOut", ...opts });
   }
@@ -922,7 +923,7 @@
     const presses = [];
     steps.forEach((s, i) => {
       const p = Array.isArray(s) ? { x: s[0], y: s[1] } : s;
-      if (i > 0) t += p.ms || opts.stepMs || 700;
+      if (i > 0) t += p.ms || opts.stepMs || 500;
       moves.push({ t, p });
       if (p.click || p.onClick) presses.push({ t, p });
       if (p.click || p.onClick || p.hold) { t += p.hold || 320; moves.push({ t, p }); }
@@ -1011,7 +1012,7 @@
     // A new chapter is painted over the old one with broad strokes. The mask edge is feathered and the old
     // page recedes (blur, slight scale) under it, so the edge never cuts crisp letters in half.
     brush: (cfg) => ({ from, to, run, W, H }) => {
-      const ms = cfg.ms || 1300;
+      const ms = cfg.ms || 800;
       const strokes = cfg.strokes || [
         ["M -300 420 C 300 120, 900 40, 1500 -260", 720, 0, 0.5],
         ["M -200 1180 C 500 760, 1300 420, 2200 -60", 760, 0.14, 0.52],
@@ -1033,7 +1034,7 @@
     // The next page in the same chapter: this page shrinks into a card and slides away while the next card
     // slides in and opens to full stage. Going back slides the other way. Persistent UI shrinks with it.
     card: (cfg) => ({ from, to, run, reverse }) => {
-      const ms = cfg.ms || 1400, D = reverse ? -1 : 1, k = cfg.scale || 0.82;
+      const ms = cfg.ms || 850, D = reverse ? -1 : 1, k = cfg.scale || 0.82;
       const look = { borderRadius: `${cfg.radius || 48}px`, boxShadow: cfg.shadow || "0 40px 90px rgba(11,31,58,.18), inset 0 1px 0 rgba(255,255,255,.9)" };
       const restore = solidify([from, to], cfg.background || stageBackground(), cfg.edge || "1px solid rgba(255,255,255,.7)");
       const o = { duration: ms, easing: "cubic-bezier(0.65,0,0.35,1)", fill: "both" };
@@ -1048,7 +1049,7 @@
     // cell) and comes out on the next page. The two cross over mid-flight, so the screen never fills with
     // one enlarged flat colour; going back flies out again.
     dive: (cfg) => ({ from, to, run, reverse }) => {
-      const ms = cfg.ms || 1200, depth = cfg.depth || 9;
+      const ms = cfg.ms || 800, depth = cfg.depth || 9;
       const outer = reverse ? to : from;
       const x = outer.querySelector(cfg.target || "[data-dive]");
       const o = x ? stagePoint(x) : { x: 960, y: 540 };
@@ -1127,10 +1128,17 @@
   function playTransition(fromEl, toEl, spec) {
     const type = spec.type || "fade";
     if (type === "cut") return;
-    const ms = spec.ms || (type === "camera" ? parseFloat(getComputedStyle(stage).getPropertyValue("--cam-ms")) || 900 : 640);
+    const ms = spec.ms || (type === "camera" ? parseFloat(getComputedStyle(stage).getPropertyValue("--cam-ms")) || 700 : 400);
     const easing = cssEase(spec.ease || (type === "fade" || type === "blur" ? "inOut" : "inOut"));
     const o = { duration: ms, easing, fill: "both" };
-    const run = (el, kf, opts = o) => { const a = el.animate(kf, { ...opts, id: "bd-change" }); running.push(a); return a; };
+    // run(el, keyframes, opts?): the change's own timing by default; opts may override it in WAAPI terms
+    // ({ duration, delay, easing }) or in the helpers' terms ({ ms, delay, ease: "out" }).
+    const run = (el, kf, opts = {}) => {
+      const t = { ...o, ...opts };
+      if (opts.ms !== undefined) { t.duration = opts.ms; delete t.ms; }
+      if (opts.ease !== undefined) { t.easing = cssEase(opts.ease); delete t.ease; }
+      const a = el.animate(kf, { ...t, id: "bd-change" }); running.push(a); return a;
+    };
     leaving = fromEl;
     fromEl.classList.add("is-leaving");
     const top = (el) => { if (el === fromEl) fromEl.classList.add("on-top"); };
@@ -1145,25 +1153,34 @@
     }
     const ox = `${origin.x}px ${origin.y}px`;
     const radius = Math.hypot(Math.max(origin.x, W - origin.x), Math.max(origin.y, H - origin.y)) + 4;
+    // The scenes share one paper, so neither hides the other. While they change places each is shown only where
+    // the other is not, or the old one is gone early; otherwise the old words stand in the new ones to the end.
+    const cut = (side, pct) => ({ left: `inset(0 0 0 ${pct}%)`, right: `inset(0 ${pct}% 0 0)`, up: `inset(${pct}% 0 0 0)`, down: `inset(0 0 ${pct}% 0)` }[side]);
+    const leave = (part) => run(fromEl, { opacity: [1, 0] }, { duration: ms * part });
     let main = null;
-    if (type === "fade") main = run(toEl, { opacity: [0, 1] });
+    const arrive = () => run(toEl, { opacity: [0, 1] }, { ease: "out" }); // most of it at once, so the stage is never empty
+    if (type === "fade") { leave(0.4); main = arrive(); }
     else if (type === "dip") { run(fromEl, { opacity: [1, 0] }, { ...o, duration: ms * 0.45 }); main = run(toEl, { opacity: [0, 1] }, { ...o, delay: ms * 0.45, duration: ms * 0.55 }); }
     else if (type === "push") { main = run(toEl, { transform: [off(-1), "none"] }); run(fromEl, { transform: ["none", off(1)] }); }
-    else if (type === "cover") { main = run(toEl, { transform: [off(-1), "none"] }); run(fromEl, { transform: ["none", off(0.18)], filter: ["brightness(1)", "brightness(0.7)"] }); }
-    else if (type === "reveal") { top(fromEl); main = run(fromEl, { transform: ["none", off(1)] }); run(toEl, { transform: [off(-0.18), "none"] }); }
+    else if (type === "cover") { main = run(toEl, { transform: [off(-1), "none"] }); run(fromEl, { transform: ["none", off(0.18)], filter: ["brightness(1)", "brightness(0.7)"], clipPath: [cut(OPPOSITE[spec.dir], 0), cut(OPPOSITE[spec.dir], 82)] }); }
+    else if (type === "reveal") { top(fromEl); main = run(fromEl, { transform: ["none", off(1)] }); run(toEl, { transform: [off(-0.18), "none"], clipPath: [cut(spec.dir, 82), cut(spec.dir, 0)] }); }
     else if (type === "wipe") {
-      const from = { left: "inset(0 0 0 100%)", right: "inset(0 100% 0 0)", up: "inset(100% 0 0 0)", down: "inset(0 0 100% 0)" }[spec.dir];
-      main = run(toEl, { clipPath: [from, "inset(0 0 0 0)"] });
+      main = run(toEl, { clipPath: [cut(spec.dir, 100), cut(spec.dir, 0)] });
+      run(fromEl, { clipPath: [cut(OPPOSITE[spec.dir], 0), cut(OPPOSITE[spec.dir], 100)] });
     } else if (type === "iris") {
-      if (spec.reverse) { top(fromEl); main = run(fromEl, { clipPath: [`circle(${radius}px at ${ox})`, `circle(0px at ${ox})`] }); }
+      leave(0.45);
+      if (spec.reverse) { top(fromEl); main = run(fromEl, { clipPath: [`circle(${radius}px at ${ox})`, `circle(0px at ${ox})`] }); arrive(); }
       else main = run(toEl, { clipPath: [`circle(0px at ${ox})`, `circle(${radius}px at ${ox})`] });
     } else if (type === "zoom") {
       const into = { transformOrigin: ox };
-      if (spec.reverse) { main = run(toEl, { transform: ["scale(1.4)", "none"], opacity: [0, 1], ...into }); run(fromEl, { transform: ["none", "scale(0.86)"], ...into }); }
-      else { top(fromEl); main = run(fromEl, { transform: ["none", "scale(1.4)"], opacity: [1, 0], ...into }); run(toEl, { transform: ["scale(0.86)", "none"], ...into }); }
+      leave(0.4);
+      arrive();
+      if (spec.reverse) { main = run(toEl, { transform: ["scale(1.4)", "none"], ...into }); run(fromEl, { transform: ["none", "scale(0.86)"], ...into }); }
+      else { top(fromEl); main = run(fromEl, { transform: ["none", "scale(1.4)"], ...into }); run(toEl, { transform: ["scale(0.86)", "none"], ...into }); }
     } else if (type === "blur") {
       main = run(toEl, { opacity: [0, 1], filter: ["blur(22px)", "blur(0px)"] });
       run(fromEl, { filter: ["blur(0px)", "blur(22px)"] });
+      leave(0.6);
     } else if (type === "match") main = playMatch(fromEl, toEl, o, run);
     else if (bridgeFn(type)) {
       bridgeLayer = document.createElement("div");
@@ -1311,6 +1328,7 @@
     meta: { ...META },
     bridges: Object.keys(MOTION.bridges || {}),
     relations: { ...(MOTION.relations || {}) },
+    kits: Object.fromEntries(Object.entries(MOTION.bridges || {}).map(([k, v]) => [k, v && v.kit ? v.kit : null])),
     list: () => BEATS.map((b, index) => ({
       index, id: b.id, chapter: b.chapter, speaker: b.speaker, say: b.say || "",
       duration: b.duration, note: b.note, pdfSkip: Boolean(b.pdfSkip),

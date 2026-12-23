@@ -93,7 +93,7 @@ function main() {
         const f = FRAMINGS[(i - 1) % FRAMINGS.length];
         return `  { id: ${jsString(id)}, chapter: "${String(i).padStart(2, '0')} · TODO chapter", say: "TODO: one speakable line for this beat.",
     cast: { hero: ${f.hero} },
-    groups: { crowd: (i) => ({ ...${f.crowd}, cls: i < ${Math.max(1, 24 - i * 3)} ? '' : 'gray', d: i * 20 }) },
+    groups: { crowd: (i) => ({ ...${f.crowd}, cls: i < ${Math.max(1, 24 - i * 3)} ? '' : 'gray' }) },
     text: [page(["TODO: what this", "page holds"], "TODO: the one sentence the picture shows", ${f.at})] },`;
       })
       .join('\n');
@@ -148,11 +148,11 @@ function main() {
     .join('\n');
 
   const choreoJs = `    // ${jsString(ids[0])}: (scene, { at, rise, unveil, focus, draw, countUp, isStill }) => {
-    //   // Quiet by default: one headline reveal, content lifts in, one thing draws attention.
+    //   // Quiet by default: what belongs together arrives together, within half a second of the click.
     //   unveil(scene.querySelector("h1"));
-    //   rise(scene.querySelectorAll(".point"), { delay: 260, each: 80 });
-    //   draw(scene.querySelector("path.trend"), 1100, { delay: 500, ease: "inOut" });
-    //   countUp(scene.querySelector(".metric"), 92.5, 1400, { decimals: 1, suffix: "%", delay: 700 });
+    //   rise(scene.querySelectorAll(".point"));
+    //   draw(scene.querySelector("path.trend"), 600, { ease: "inOut" });
+    //   countUp(scene.querySelector(".metric"), 92.5, 600, { from: 80, decimals: 1, suffix: "%" });
     //   // Save wipe, iris, stamp, shake, cursor and springs for the one or two beats where the story turns.
     // },`;
 

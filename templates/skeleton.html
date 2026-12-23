@@ -25,7 +25,7 @@
     --font-body: system-ui, 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif;
     --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
     --ease-cam: cubic-bezier(0.65, 0, 0.35, 1);
-    --cam-ms: 900ms;
+    --cam-ms: 700ms;
   }
 
   /* ============ RUNTIME: stage frame & modes (keep) ============ */
@@ -154,7 +154,7 @@
     // push, wipe, iris and zoom: none of them is a design (lint: transition-fade, transition-monotone).
     // Map each story relation the deck has to one change built from the subject's own world (bridges
     // below, declared in `relations`), and leave `cut` only where an object is handed across (carry, match).
-    // Per beat: `transition: "chapter"` or { type: "chapter", ms: 1300 }.
+    // Per beat: `transition: "chapter"` or { type: "chapter", ms: 900 }.
     // Stock types: cut, fade, dip, push-<dir>, cover-<dir>, reveal-<dir>, wipe-<dir>, iris, zoom, blur, match, camera
     // (<dir> = left | right | up | down; going back plays the same change in reverse).
     transition: { type: "cut" },
@@ -357,7 +357,7 @@
   function stagger(targets, fn, opts = {}) {
     const els = toEls(targets);
     const n = els.length;
-    const each = opts.each === undefined ? 70 : opts.each;
+    const each = opts.each === undefined ? 40 : opts.each;
     const from = opts.from === undefined ? "start" : opts.from;
     let seed = opts.seed || 7;
     const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -402,40 +402,41 @@
     return Array.from(el.querySelectorAll(":scope .bd-split"));
   }
 
-  // rise(targets, { y: 18, ms: 900, each: 70, delay, blur: false, from }) — the quiet, premium entrance:
-  // a short lift with a fade on a long deceleration. Use it for most content; it is meant to be invisible.
+  // rise(targets, { y: 12, ms: 450, each: 0, delay, blur: false, from }) — the quiet entrance: a short lift with a fade,
+  // everything at once. Use it for most content; it is meant to be invisible. `each` brings the targets in one after
+  // another: only where that order is what the page says, or people sit waiting for the last one.
   function rise(targets, opts = {}) {
-    const y = opts.y === undefined ? 18 : opts.y;
+    const y = opts.y === undefined ? 12 : opts.y;
     const kf = { opacity: [0, 1], translate: [`0 ${y}px`, "0 0"] };
     if (opts.blur) kf.filter = [`blur(${opts.blur === true ? 6 : opts.blur}px)`, "blur(0px)"];
     note("rise");
     const out = [];
-    stagger(targets, (el, d) => out.push(...tween(el, kf, { ms: opts.ms || 900, ease: opts.ease || "out", delay: d, kind: "rise" })),
-      { each: opts.each === undefined ? 70 : opts.each, delay: opts.delay || 0, from: opts.from });
+    stagger(targets, (el, d) => out.push(...tween(el, kf, { ms: opts.ms || 450, ease: opts.ease || "out", delay: d, kind: "rise" })),
+      { each: opts.each || 0, delay: opts.delay || 0, from: opts.from });
     return out;
   }
 
-  // unveil(target, { from: "bottom", ms: 1000, delay, ease }) — editorial line reveal: the text rises out of
+  // unveil(target, { from: "bottom", ms: 600, delay, ease }) — editorial line reveal: the text rises out of
   // its own baseline mask. Use for headlines and key statements; one per beat at most.
   const UNVEIL_FROM = { bottom: ["inset(0 0 100% 0)", "0 0.5em"], top: ["inset(100% 0 0 0)", "0 -0.5em"], left: ["inset(0 100% 0 0)", "-0.4em 0"], right: ["inset(0 0 0 100%)", "0.4em 0"] };
   function unveil(target, opts = {}) {
     const [clip, off] = UNVEIL_FROM[opts.from || "bottom"] || UNVEIL_FROM.bottom;
     note("unveil");
-    return tween(target, { clipPath: [clip, "inset(0 0 0 0)"], translate: [off, "0 0"] }, { ms: 1000, ease: "out", kind: "unveil", ...opts });
+    return tween(target, { clipPath: [clip, "inset(0 0 0 0)"], translate: [off, "0 0"] }, { ms: 600, ease: "out", kind: "unveil", ...opts });
   }
 
-  // focus(keep, { dim: 0.28, ms: 700, delay, within }) — emphasis without effects: everything else in the
+  // focus(keep, { dim: 0.28, ms: 400, delay, within }) — emphasis without effects: everything else in the
   // scene (or `within`) recedes so `keep` stands alone. Prefer this to stamps and shakes.
   function focus(keep, opts = {}) {
     const keepEls = toEls(keep);
     const pool = opts.within ? toEls(opts.within) : Array.from((currentScene || document).querySelectorAll("[data-focus]"));
     note("focus");
     pool.filter((el) => !keepEls.includes(el) && !keepEls.some((k) => el.contains(k) || k.contains(el)))
-      .forEach((el) => tween(el, { opacity: [1, opts.dim === undefined ? 0.28 : opts.dim] }, { ms: opts.ms || 700, delay: opts.delay || 0, ease: "inOut", kind: "focus" }));
+      .forEach((el) => tween(el, { opacity: [1, opts.dim === undefined ? 0.28 : opts.dim] }, { ms: opts.ms || 400, delay: opts.delay || 0, ease: "inOut", kind: "focus" }));
     return keepEls;
   }
 
-  // carry(fromBeat, { select, ms: 1100, delay, each, ease: "inOut", scale: false, size: false }) — persistent objects:
+  // carry(fromBeat, { select, ms: 600, delay, each, ease: "inOut", scale: false, size: false }) — persistent objects:
   // every element here whose data-match also exists in beat `fromBeat` (an id, or omit for the previous
   // beat) starts where it was there and travels to its place here. Pair it with transition "cut" so the
   // change is invisible and only the objects that changed move: a schedule re-planning itself, rows
@@ -473,7 +474,7 @@
         kf.width = [`${a.width / k - padX}px`, `${b.width / k - padX}px`];
         kf.height = [`${a.height / k - padY}px`, `${b.height / k - padY}px`];
       }
-      out.push(...tween(el, kf, { ms: opts.ms || 1100, delay: (opts.delay || 0) + i * (opts.each || 0), ease: opts.ease || "inOut", kind: "carry" }));
+      out.push(...tween(el, kf, { ms: opts.ms || 600, delay: (opts.delay || 0) + i * (opts.each || 0), ease: opts.ease || "inOut", kind: "carry" }));
     });
     return out;
   }
@@ -482,14 +483,14 @@
   const WIPE_FROM = { left: "inset(0 100% 0 0)", right: "inset(0 0 0 100%)", top: "inset(0 0 100% 0)", bottom: "inset(100% 0 0 0)", center: "inset(0 50% 0 50%)", middle: "inset(50% 0 50% 0)" };
   function wipe(target, opts = {}) {
     note("wipe");
-    return tween(target, { clipPath: [WIPE_FROM[opts.from || "left"] || WIPE_FROM.left, "inset(0 0 0 0)"] }, { ms: 700, ease: "inOut", kind: "wipe", ...opts });
+    return tween(target, { clipPath: [WIPE_FROM[opts.from || "left"] || WIPE_FROM.left, "inset(0 0 0 0)"] }, { ms: 500, ease: "inOut", kind: "wipe", ...opts });
   }
 
   // iris(target, { x: "50%", y: "50%", ms, delay, ease }) — circular aperture opening from a point.
   function iris(target, opts = {}) {
     const p = `${opts.x || "50%"} ${opts.y || "50%"}`;
     note("iris");
-    return tween(target, { clipPath: [`circle(0% at ${p})`, `circle(150% at ${p})`] }, { ms: 800, ease: "inOut", kind: "iris", ...opts });
+    return tween(target, { clipPath: [`circle(0% at ${p})`, `circle(150% at ${p})`] }, { ms: 600, ease: "inOut", kind: "iris", ...opts });
   }
 
   // stamp(target, { rotate: "-3deg", scale: 1.35, ms, delay, impact: element-to-shake }) — ink-stamp hit.
@@ -552,7 +553,7 @@
     const a = opts.from || 0;
     const b = opts.to === undefined ? 1 : opts.to;
     const m = () => (el.parentNode.getCTM() || pathEl.getCTM()).inverse().multiply(pathEl.getCTM());
-    animate(opts.ms || 1200, (t) => {
+    animate(opts.ms || 900, (t) => {
       const l = len * (a + (b - a) * t);
       const mm = m();
       const p = pathEl.getPointAtLength(l).matrixTransform(mm);
@@ -578,7 +579,7 @@
     const shape = (d) => d.replace(num, "#");
     if (a.length !== b.length || shape(fromD) !== shape(toD)) { at(opts.delay || 0, () => pathEl.setAttribute("d", toD)); return; }
     const parts = toD.split(num);
-    animate(opts.ms || 800, (t) => {
+    animate(opts.ms || 600, (t) => {
       pathEl.setAttribute("d", parts.reduce((acc, s, i) => acc + s + (i < b.length ? +(a[i] + (b[i] - a[i]) * t).toFixed(2) : ""), ""));
     }, { ease: "inOut", ...opts });
   }
@@ -595,7 +596,7 @@
     const presses = [];
     steps.forEach((s, i) => {
       const p = Array.isArray(s) ? { x: s[0], y: s[1] } : s;
-      if (i > 0) t += p.ms || opts.stepMs || 700;
+      if (i > 0) t += p.ms || opts.stepMs || 500;
       moves.push({ t, p });
       if (p.click || p.onClick) presses.push({ t, p });
       if (p.click || p.onClick || p.hold) { t += p.hold || 320; moves.push({ t, p }); }
@@ -684,7 +685,7 @@
     // A new chapter is painted over the old one with broad strokes. The mask edge is feathered and the old
     // page recedes (blur, slight scale) under it, so the edge never cuts crisp letters in half.
     brush: (cfg) => ({ from, to, run, W, H }) => {
-      const ms = cfg.ms || 1300;
+      const ms = cfg.ms || 800;
       const strokes = cfg.strokes || [
         ["M -300 420 C 300 120, 900 40, 1500 -260", 720, 0, 0.5],
         ["M -200 1180 C 500 760, 1300 420, 2200 -60", 760, 0.14, 0.52],
@@ -706,7 +707,7 @@
     // The next page in the same chapter: this page shrinks into a card and slides away while the next card
     // slides in and opens to full stage. Going back slides the other way. Persistent UI shrinks with it.
     card: (cfg) => ({ from, to, run, reverse }) => {
-      const ms = cfg.ms || 1400, D = reverse ? -1 : 1, k = cfg.scale || 0.82;
+      const ms = cfg.ms || 850, D = reverse ? -1 : 1, k = cfg.scale || 0.82;
       const look = { borderRadius: `${cfg.radius || 48}px`, boxShadow: cfg.shadow || "0 40px 90px rgba(11,31,58,.18), inset 0 1px 0 rgba(255,255,255,.9)" };
       const restore = solidify([from, to], cfg.background || stageBackground(), cfg.edge || "1px solid rgba(255,255,255,.7)");
       const o = { duration: ms, easing: "cubic-bezier(0.65,0,0.35,1)", fill: "both" };
@@ -721,7 +722,7 @@
     // cell) and comes out on the next page. The two cross over mid-flight, so the screen never fills with
     // one enlarged flat colour; going back flies out again.
     dive: (cfg) => ({ from, to, run, reverse }) => {
-      const ms = cfg.ms || 1200, depth = cfg.depth || 9;
+      const ms = cfg.ms || 800, depth = cfg.depth || 9;
       const outer = reverse ? to : from;
       const x = outer.querySelector(cfg.target || "[data-dive]");
       const o = x ? stagePoint(x) : { x: 960, y: 540 };
@@ -800,7 +801,7 @@
   function playTransition(fromEl, toEl, spec) {
     const type = spec.type || "fade";
     if (type === "cut") return;
-    const ms = spec.ms || (type === "camera" ? parseFloat(getComputedStyle(stage).getPropertyValue("--cam-ms")) || 900 : 640);
+    const ms = spec.ms || (type === "camera" ? parseFloat(getComputedStyle(stage).getPropertyValue("--cam-ms")) || 700 : 400);
     const easing = cssEase(spec.ease || (type === "fade" || type === "blur" ? "inOut" : "inOut"));
     const o = { duration: ms, easing, fill: "both" };
     // run(el, keyframes, opts?): the change's own timing by default; opts may override it in WAAPI terms
@@ -825,25 +826,34 @@
     }
     const ox = `${origin.x}px ${origin.y}px`;
     const radius = Math.hypot(Math.max(origin.x, W - origin.x), Math.max(origin.y, H - origin.y)) + 4;
+    // The scenes share one paper, so neither hides the other. While they change places each is shown only where
+    // the other is not, or the old one is gone early; otherwise the old words stand in the new ones to the end.
+    const cut = (side, pct) => ({ left: `inset(0 0 0 ${pct}%)`, right: `inset(0 ${pct}% 0 0)`, up: `inset(${pct}% 0 0 0)`, down: `inset(0 0 ${pct}% 0)` }[side]);
+    const leave = (part) => run(fromEl, { opacity: [1, 0] }, { duration: ms * part });
     let main = null;
-    if (type === "fade") main = run(toEl, { opacity: [0, 1] });
+    const arrive = () => run(toEl, { opacity: [0, 1] }, { ease: "out" }); // most of it at once, so the stage is never empty
+    if (type === "fade") { leave(0.4); main = arrive(); }
     else if (type === "dip") { run(fromEl, { opacity: [1, 0] }, { ...o, duration: ms * 0.45 }); main = run(toEl, { opacity: [0, 1] }, { ...o, delay: ms * 0.45, duration: ms * 0.55 }); }
     else if (type === "push") { main = run(toEl, { transform: [off(-1), "none"] }); run(fromEl, { transform: ["none", off(1)] }); }
-    else if (type === "cover") { main = run(toEl, { transform: [off(-1), "none"] }); run(fromEl, { transform: ["none", off(0.18)], filter: ["brightness(1)", "brightness(0.7)"] }); }
-    else if (type === "reveal") { top(fromEl); main = run(fromEl, { transform: ["none", off(1)] }); run(toEl, { transform: [off(-0.18), "none"] }); }
+    else if (type === "cover") { main = run(toEl, { transform: [off(-1), "none"] }); run(fromEl, { transform: ["none", off(0.18)], filter: ["brightness(1)", "brightness(0.7)"], clipPath: [cut(OPPOSITE[spec.dir], 0), cut(OPPOSITE[spec.dir], 82)] }); }
+    else if (type === "reveal") { top(fromEl); main = run(fromEl, { transform: ["none", off(1)] }); run(toEl, { transform: [off(-0.18), "none"], clipPath: [cut(spec.dir, 82), cut(spec.dir, 0)] }); }
     else if (type === "wipe") {
-      const from = { left: "inset(0 0 0 100%)", right: "inset(0 100% 0 0)", up: "inset(100% 0 0 0)", down: "inset(0 0 100% 0)" }[spec.dir];
-      main = run(toEl, { clipPath: [from, "inset(0 0 0 0)"] });
+      main = run(toEl, { clipPath: [cut(spec.dir, 100), cut(spec.dir, 0)] });
+      run(fromEl, { clipPath: [cut(OPPOSITE[spec.dir], 0), cut(OPPOSITE[spec.dir], 100)] });
     } else if (type === "iris") {
-      if (spec.reverse) { top(fromEl); main = run(fromEl, { clipPath: [`circle(${radius}px at ${ox})`, `circle(0px at ${ox})`] }); }
+      leave(0.45);
+      if (spec.reverse) { top(fromEl); main = run(fromEl, { clipPath: [`circle(${radius}px at ${ox})`, `circle(0px at ${ox})`] }); arrive(); }
       else main = run(toEl, { clipPath: [`circle(0px at ${ox})`, `circle(${radius}px at ${ox})`] });
     } else if (type === "zoom") {
       const into = { transformOrigin: ox };
-      if (spec.reverse) { main = run(toEl, { transform: ["scale(1.4)", "none"], opacity: [0, 1], ...into }); run(fromEl, { transform: ["none", "scale(0.86)"], ...into }); }
-      else { top(fromEl); main = run(fromEl, { transform: ["none", "scale(1.4)"], opacity: [1, 0], ...into }); run(toEl, { transform: ["scale(0.86)", "none"], ...into }); }
+      leave(0.4);
+      arrive();
+      if (spec.reverse) { main = run(toEl, { transform: ["scale(1.4)", "none"], ...into }); run(fromEl, { transform: ["none", "scale(0.86)"], ...into }); }
+      else { top(fromEl); main = run(fromEl, { transform: ["none", "scale(1.4)"], ...into }); run(toEl, { transform: ["scale(0.86)", "none"], ...into }); }
     } else if (type === "blur") {
       main = run(toEl, { opacity: [0, 1], filter: ["blur(22px)", "blur(0px)"] });
       run(fromEl, { filter: ["blur(0px)", "blur(22px)"] });
+      leave(0.6);
     } else if (type === "match") main = playMatch(fromEl, toEl, o, run);
     else if (bridgeFn(type)) {
       bridgeLayer = document.createElement("div");

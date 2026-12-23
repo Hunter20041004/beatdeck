@@ -59,7 +59,7 @@ const own = (t, wrap) => (typeof t === 'function' ? (v) => wrap(t(v)) : wrap(t))
 const title = (t, place) => ({ k: `title:${t}`, at: place, html: `<div class="head" data-title data-expected-lines="${[].concat(t).length}">${lines([].concat(t))}</div>` });
 // finding: the one sentence this page proves, beside the marks that show it.
 const finding = (t, place) => ({ k: `find:${typeof t === 'function' ? t.toString().length : t}`, at: place, html: own(t, (s) => `<div class="find">${s}</div>`) });
-const source = (t, place) => ({ k: `src:${t}`, at: place, html: `<div class="src">${t}</div>` }); // source, period, n
+const source = (t, place) => ({ k: `src:${t}:${place}`, at: place, html: `<div class="src">${t}</div>` }); // source, period, n; the place is in the key, or the line would slide across the exhibit when the build changes
 const words = (k, t, place) => ({ k, at: place, html: own(t, (s) => `<div class="body">${s}</div>`) });
 
 // ---------- the builds: TODO, work them out for this subject (deep-decks §4) ----------

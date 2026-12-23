@@ -3190,19 +3190,11 @@
         failCount.textContent = "多換行 · 2 / 1 LINES";
       });
 
-      const steps = 10;
-      for (let s = 1; s <= steps; s += 1) {
-        at(860 + s * 60, () => {
-          const frac = s / steps;
-          const totalLen = errPart1.length + errPart2.length;
-          const chars = Math.round(totalLen * frac);
-          const p1 = errPart1.slice(0, Math.min(errPart1.length, chars));
-          const p2 = chars > errPart1.length ? errPart2.slice(0, chars - errPart1.length) : "";
-          errLog.innerHTML = `<span style="color:#FF8C6B;">ERR</span> ${p1}${p2 ? "<br>" + p2 : ""}`;
-        });
-      }
+      at(860, () => {
+        errLog.innerHTML = `<span style="color:#FF8C6B;">ERR</span> ${errPart1}<br>${errPart2}`;
+      });
 
-      at(1700, () => {
+      at(1300, () => {
         brPill.classList.add("is-snapped");
         passTag.style.opacity = "1";
         passCount.style.opacity = "1";
@@ -3388,19 +3380,11 @@
       at(280, () => m2.classList.add("is-revealed"));
       at(500, () => lead.classList.add("is-in"));
 
-      let clock = 700;
-      cmds.forEach((line, idx) => {
-        const chunks = 6;
-        for (let c = 1; c <= chunks; c += 1) {
-          const text = line.slice(0, Math.round((line.length * c) / chunks));
-          at(clock + c * 52, () => {
-            cmdEls[idx].textContent = text;
-          });
-        }
-        clock += chunks * 52 + 85;
+      const clock = 640;
+      at(clock, () => {
+        cmds.forEach((line, idx) => { cmdEls[idx].textContent = line; });
+        footer.classList.add("is-in");
       });
-
-      at(clock + 80, () => footer.classList.add("is-in"));
 
       let blinkOff = false;
       function blinkCursor() {

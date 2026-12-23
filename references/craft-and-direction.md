@@ -145,7 +145,7 @@ Say it to the deck maker in two or three sentences and start. If they want to ch
 
 ## 2. Motion: Fit First, Restraint Always
 
-Motion is where decks most often look cheap. The cause is almost never too little motion; it is effects used as decoration: a stamp on every claim, letters bouncing in, a different flashy transition at every click, things flying across the stage. Audiences read that as a template showing off, and it pulls their eyes away from the speaker. Premium motion is mostly invisible: soft, consistent, precisely timed, and it spends its one loud gesture on the moment the story turns.
+Motion is where decks most often look cheap. The cause is almost never too little motion; it is effects used as decoration: a stamp on every claim, letters bouncing in, a different flashy transition at every click, things flying across the stage. Audiences read that as a template showing off, and it pulls their eyes away from the speaker. Premium motion is mostly invisible: quick, soft, consistent, and it spends its one loud gesture on the moment the story turns. The other way to lose a room is to make it wait: a deck whose bars, points and lines queue up to appear feels slow however short each step is.
 
 Decide motion in three steps, in this order: **register** (from what the talk is for), **beat intent** (from what each beat does), **signature** (two or three moments where the content itself moves, §2.5). Then apply the craft defaults in §2.4.
 
@@ -156,10 +156,10 @@ The register sets the deck's whole motion budget. The table is where your recomm
 | Presentation | Register | Default beat change | Default entrance | Signature moments (§2.5) | Avoid |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Investor / business pitch** | Confident, calm | one designed change per relation (§2.7); `cut` + `carry` where an object is handed on | `rise`, `unveil` on the headline | 2: the problem landing, the key number | stamps, shakes, typed text, bounce |
-| **Research / thesis / academic** | Precise, explanatory | `match` between chart states; a dive into the figure for a closer look | `rise`; data `draw`n in order | 2: the method at work, the finding (a `morph` or `draw`) | anything that moves without meaning |
-| **Product / software demo** | Clear, functional | `match` between UI states; the product's own surface (a window, a card) for the next page | panels `rise`; real UI state changes | 2–3: each moment the product does the thing (`cursor` once) | fake typing everywhere, zooms |
-| **Story / documentary / brand** | Cinematic, paced | the world's material (a torch, ink, a page), one hard `cut` | `unveil`, slow `rise` with long holds | 2–3: the reveal, the turn | fast tempo, bounce |
-| **Teaching / class / training** | Patient, stepwise | the diagram itself carries on (`cut` + `carry`), a dive into each part | `rise` one point at a time; `focus` the current step | 2: the setup, the "aha" step | anything fast or decorative |
+| **Research / thesis / academic** | Precise, explanatory | `match` between chart states; a dive into the figure for a closer look | `rise`; the data stands complete | 2: the method at work, the finding (a `morph` or `draw`) | anything that moves without meaning |
+| **Product / software demo** | Clear, functional | `match` between UI states; the product's own surface (a window, a card) for the next page | panels `rise`; real UI state changes | 2–3: each moment the product does the thing (`cursor` once) | fake typing, zooms |
+| **Story / documentary / brand** | Cinematic, paced | the world's material (a torch, ink, a page), one hard `cut` | `unveil`, `rise`, then long holds | 2–3: the reveal, the turn | restless cutting, bounce |
+| **Teaching / class / training** | Patient, stepwise | the diagram itself carries on (`cut` + `carry`), a dive into each part | the whole step at once; `focus` the part being explained | 2: the setup, the "aha" step | anything decorative |
 | **Game / consumer launch / event** | Lively, playful | the game's own mechanics (a level door, a card flip) | springs; a little overshoot once the deck maker picks livelier | 2–3 | still no effect on every beat |
 
 If the deck's world has a material (a dossier, a map, a factory floor), let it flavour the *signature* only: a paper world may stamp once at the verdict, a map world draws its route, a machine world lets one gauge snap. The material never licenses an effect on every beat.
@@ -171,10 +171,10 @@ Choose each beat's motion from its job, not from the helper list. The quiet colu
 | The beat… | Quiet (default) | Accent (signature beats only) |
 | :--- | :--- | :--- |
 | states a headline or thesis | `unveil` the headline, `rise` the support | none by default; `splitText` by word only in a deck whose maker chose livelier |
-| lists points or options | `rise` with `each: 80–120`, one at a time | none; build it across beats instead |
+| lists points or options | `rise`, all of them together | none; a point that needs a moment of its own gets its own beat |
 | compares before / after, A vs B | `match` the shared element; `focus` the winner | `wipe` the old state away, `strike` the replaced claim |
-| lands a key number | `countUp` (1.2–1.8 s, `ease: "out"`), then hold | a single `draw` underline or ring |
-| shows change over time / data | `draw` axes then series; `morph` between states | `followPath` a marker along the trend |
+| lands a key number | it stands there; `countUp` (about 0.6 s, with `from`) only when it changes from one the room has just seen | a single `draw` underline or ring |
+| shows change over time / data | the chart stands complete; `morph` between states | `draw` the line, or `followPath` a marker along it, where its course is the point |
 | goes deeper into a detail | dive into a real point of the page (`{ kit: "dive" }`, `data-dive`) | none |
 | turns the story, delivers a verdict | a hard `cut`, then stillness | `stamp` (only if something is literally approved or stamped) |
 | demonstrates a product | real state change with `match` | `cursor` with one meaningful click |
@@ -182,37 +182,38 @@ Choose each beat's motion from its job, not from the helper list. The quiet colu
 
 ### 2.3 Budget and rhythm
 
-- **Most beats are quiet inside.** About three quarters of the beats use only `rise`, `unveil`, `focus`, `draw`, `countUp` or `morph`. Quiet inside does not mean a fade between pages: the change into each beat is designed (§2.7).
+- **Most beats are quiet inside.** About three quarters of the beats use only `rise`, `unveil`, `focus` or `morph`. Quiet inside does not mean a fade between pages: the change into each beat is designed (§2.7).
 - **The protagonist moves most.** When something on stage has a character, the signature moments are it acting, not effects around it.
 - **Accents are rare** (about one beat in six): stamp, shake, iris, cursor, typewriter, and split type in livelier decks only. Lint: `motion-accent-overuse`. This is a different thing from the two or three signature moments in §2.5, which make the content itself move.
+- **Together, not one by one.** What belongs together arrives together: the points of a list, the bars of a chart, the members of a group, the words in a search box. A sequence is earned where the order is what the page says (people drop out step by step, a route is walked, one thing sets off the next), on about one page in ten, and the whole run is over within about 0.6 s. Lint: `motion-one-by-one`.
 - **One gesture per beat.** If a beat needs three effects to be interesting, the composition is the problem. Lint: `motion-busy`.
 - **At most two showy stock beat-change types per deck** (push, wipe, iris, zoom, blur…), each tied to a story turn. Lint: `transition-variety`. The deck's own designed changes (§2.7) do not count against this.
 - **No fades between pages.** A fade, dip or blur is what any slide tool does when nobody designed the change; more than one is flagged (`transition-fade`), and fewer than half designed changes is flagged too (`transition-monotone`).
-- **Content arrives with the change.** When a change lands, the new page is already there or arrives within ~300 ms; a page that keeps assembling for a second after the change reads as empty. Keep entrance delays short on beats entered by a designed change (realtime.mjs: `late-settle`, `empty-frame`).
+- **Content arrives with the change.** When a change lands, the new page is already there; one that is still assembling reads as slow. Leave entrance delays out on beats entered by a designed change (realtime.mjs: `late-settle`, `empty-frame`).
 - **Bounce is the deck maker's choice, not a default.** The default spring is critically damped and `ease.out` does not overshoot; overshoot waits for a livelier answer to the motion question (§1). Lint: `motion-bounce`.
-- **Small travel.** Entrances move 8–40 px; large travel belongs to the camera. Lint: `motion-travel`.
+- **Small travel.** Entrances move 8–20 px; large travel belongs to the camera. Lint: `motion-travel`.
 - **Still is a move.** After the signature moment, hold. A beat where nothing moves for two seconds after one reveal reads as confidence.
 - **Not nothing at all.** Quiet is the baseline, not the goal. A deck with no signature moment looks like a slide tool made it (§2.5). Lint: `motion-no-signature`.
 
 ### 2.4 Craft defaults (what "premium" means in numbers)
 
-**The default feel is smooth and crisp: one camera that keeps travelling, with few tricks.** The deck maker can ask for calmer or livelier (§1); without that, an expert eye checks four things:
-- **One curve.** Entrances and actor moves all use `out` (a quick start, a long soft landing). `inOut` is for camera moves and `in` for a short exit; `snap` and loose springs wait for a livelier deck.
-- **Text arrives as a block, then holds still.** No letter-by-letter or word-by-word entrances. A headline's lines rising out of their masks inside one entrance still read as one block.
-- **Old leaves as new arrives, overlapping.** A change never reads as stop, gap, restart. The one exception is a chapter `cut`, the quick dip to the paper colour between chapters.
+**The default feel is quick, smooth and whole.** The deck maker can ask for calmer or livelier (§1); without that, an expert eye checks four things:
+- **One curve, one start.** What moves uses `out` (a quick start, a soft landing) and sets off together. `inOut` is for camera moves; `snap` and loose springs wait for a livelier deck.
+- **Text stands there whole.** It fades in where it belongs in about 0.15 s. It does not slide across the page, type itself, or come letter by letter, word by word or line by line.
+- **The old is out of the way at once, and the stage never stops.** What leaves is gone in about 0.15 s, or it ghosts over the new page; what stays keeps moving through the change, so it never reads as stop, gap, restart. The one exception is a chapter `cut`, the quick dip to the paper colour between chapters.
 - **Nothing idles for decoration, and no move ends abruptly.** A hold after a soft landing is stillness; a linear move that stops dead is a glitch.
 
 | Property | Premium range | Cheap tell |
 | :--- | :--- | :--- |
-| Entrance duration | 700–1100 ms | 200–400 ms pops |
-| Beat change | 1000–1400 ms for a designed change (§2.7), with the new page's content landing as it ends; a true `cut` only where an object is carried across | fades and dips; 300 ms slides on every click; a page that is still empty when the change ends |
+| Entrance duration | 350–600 ms; text about 150 ms | anything the room has to wait for |
+| Beat change | 600–900 ms for a designed change (§2.7), with the new page complete as it ends; a true `cut` only where an object is carried across | fades and dips; a slide at every click; a page still assembling when the change ends |
 | Easing | `MOTION.ease.out` = `cubic-bezier(0.16, 1, 0.3, 1)`; `inOut` for camera | overshoot (`snap`, loose springs) everywhere |
-| Distance | 8–40 px lift; masks instead of travel | elements flying in from off-stage |
-| Stagger | 70–120 ms, from the reading start, ≤ 6 items | 30 ms machine-gun letters, random order |
+| Distance | 8–20 px lift; masks instead of travel | elements flying in from off-stage |
+| Stagger | none; where the order is the point, the whole run within 600 ms | bars, points or lines that queue up to appear |
 | Blur | ≤ 6 px on entrances; heavier only under a moving mask or a dive, where it hides the seam | blur used as a crossfade |
 | Scale | 0.98–1.02 on entrance | zoom pops, scale 1.5 → 1 |
 | Rotation | none (a stamp may tilt 2–3°) | spinning anything |
-| Simultaneity | one thing moves at a time, the rest is still | everything animates at once |
+| Simultaneity | one gesture: what belongs together moves at once, the rest is still | several effects, each on its own clock |
 
 Write the chosen register, transition and easings into the deck's `MOTION` block. The skeleton's defaults already follow this table.
 
@@ -231,7 +232,7 @@ Patterns that pass the test:
 | **History collapses into a summary** | Elements from earlier beats fly back from where they appeared and shrink into a recap, record or timeline (`carry(beatId, { scale: true })`). | A decision log whose nodes are the stop mark, the 40 minutes and the pick, flown in from their beats. |
 | **State change in place** | Two states of the same image or diagram; only the difference transforms (a masked ghost of the old state dissolves, a path `morph`s, a number rolls). | Night 2 starts as an exact copy of night 1, then only the almanac card changes. |
 
-Rules for them: give each deck **two or three** such moments, each tied to the beat where the idea lives; build them from the deck's own objects, never from stock effects; keep their craft premium (soft curves, real timing, one thing moving at a time); and make sure `?still` lands on the explained end state.
+Rules for them: give each deck **two or three** such moments, each tied to the beat where the idea lives; build them from the deck's own objects, never from stock effects; keep their craft premium (soft curves, real timing, one gesture at a time); and make sure `?still` lands on the explained end state.
 
 ### 2.6 Watch it, don't imagine it
 
@@ -286,7 +287,7 @@ A declared bridge may repeat: one relation, one change, is a system, not a patte
 **Step 4 · Sample before rolling out.** Build the change system on two or three beats, run `realtime.mjs --beats …`, and show the deck maker the sheets or a recording before applying it to the whole deck. If the deck maker rejects a motion direction twice, stop inventing: ask for a reference (a video, a site, a deck they liked), or offer two or three three-second samples and let them pick.
 
 Rules:
-- **Same craft bar as everything else**: 1000–1400 ms for a designed change, one curve shared by the whole system, physically correct (§2.8), readable in reverse (going back plays it with `reverse: true`).
+- **Same craft bar as everything else**: 600–900 ms for a designed change, one curve shared by the whole system, physically correct (§2.8), readable in reverse (going back plays it with `reverse: true`).
 - **Persistent UI.** Anything that stays on stage across several beats (a chapter nav, a progress strip, the protagonist's badge) lives outside the scenes with `[data-persist]`, and every change moves it with the pages or hides it; it never hangs still while the pages move under it.
 - **Shared things hold still.** An element that appears on consecutive beats (the protagonist, a `data-match` pair) sits in exactly the same place on both, or travels on purpose (`match`, `carry`). A 20–40 px hop reads as a glitch (`anchor-jump`). The same goes for margins: titles of one build share one left edge (`edge-drift`).
 - **Brand elements are drawn from the source.** A ribbon, a brush or a card taken from the brand is checked against the original logo or component (width, folds, light and shade) before it moves; a lookalike reads worse than none.
@@ -333,7 +334,7 @@ Layouts that swap a whole scene per beat lose this, even with a camera pan betwe
 A **beat** is one click: one point, stated on the page, and the change to the cast that shows it.
 
 - **One point per beat.** 43 signed up, 37 finished a profile, 14 got a match: that is one point, a funnel. Let the dots drain click by click if the room should watch it happen, but give each click its own claim against the whole ("Six of 43 never finished a profile"), and end on the page that says it: "Of 43 sign-ups, one pair met."
-- **Staggers are fine and timelines are rare.** Members of a group may start a few tens of milliseconds apart, with the whole group spread over 600ms or less. Text enters with the move, within about 300ms of it, as one block. Use `enter({ at })` only for moments that genuinely happen inside a beat, such as typing a query or a cursor clicking. A beat that needs four or more `at()` steps is probably several beats.
+- **Everyone moves at once.** Actors and text start together, so leave `d` out. Give the members of a group a delay (`d: i * 40`, the whole group within about 600 ms) only where the order is what the page says. A line drawn through actors that are still travelling may wait until they have nearly landed (`d: 200`). Use `enter({ at })` only for moments that genuinely happen inside a beat, such as a cursor clicking. A beat that needs four or more `at()` steps is probably several beats.
 - **Whole-picture changes only at chapter breaks** (`cut: true`: a quick fade to the paper color, the cast is rearranged out of sight, then the fade lifts). Inside a chapter, nothing should disappear and reappear as a whole picture.
 - **Text layer rules.**
   - Captions live outside `#world`, so they don't move with the camera.
@@ -480,7 +481,7 @@ All helpers arrive in `CHOREO[id](scene, helpers)`. Every one is `?still`-safe (
 | `at(ms, fn, { liveOnly })` | Schedule a step inside the beat. | Sequencing; `liveOnly` loops. |
 | `tween(el, keyframes, { ms, delay, ease })` | Web Animations keyframes, held at both ends. One tween per property per element per beat; chain with keyframe offsets. | Any custom move. |
 | `spring(el, keyframes, { stiffness, damping, mass, delay })` | Real damped-spring settle. The default is critically damped (no bounce); lower `damping` only when the deck maker chose a livelier feel. | Physical arrivals, snaps. |
-| `rise(els, { y, ms, each, delay, blur })` | **Quiet default.** Short lift with a fade on a long deceleration, staggered. | Most content on most beats. |
+| `rise(els, { y, ms, each, delay, blur })` | **Quiet default.** A short lift with a fade, all of `els` together. `each` brings them in one after another, for the rare page where the order is the point. | Most content on most beats. |
 | `unveil(el, { from, ms, delay })` | **Quiet.** Text rises out of its own baseline mask. | Headlines, key statements (one per beat). |
 | `focus(keep, { dim, within })` | **Quiet emphasis.** Everything marked `data-focus` (or `within`) recedes except `keep`. | Pointing at one item without effects. |
 | `carry(fromBeat, { select, ms, delay, each, size, scale })` | **Living objects.** Elements sharing `data-match` with another beat (default: the previous one) start where they were there and travel here. Pair with `transition: "cut"`. `size: true` also eases width and height, so text reflows (a block that halves to make room); `scale: true` eases a transform scale, so text scales with it (shrinking into a summary). Never use `scale` when only one side changes: the text stretches. | Schedules re-planning, rows re-sorting, earlier details flying into a summary (§2.5). |
@@ -493,7 +494,7 @@ All helpers arrive in `CHOREO[id](scene, helpers)`. Every one is `?still`-safe (
 | `followPath(svgEl, path, { rotate })` | Moves an SVG element along a path. | Journeys, flows, a marker riding a chart. |
 | `morph(path, toD, { fromD })` | Interpolates two `d` strings with the same command structure. | Chart state changes, shapes that transform. |
 | `cursor(pointer, steps)` | **Accent.** Moves a pointer through `[x, y]` / `{ x, y, click, onClick, hold }` steps and presses. | Product walkthroughs. |
-| `countUp(el, to, ms, opts)` / `typewriter(el, text, ms)` | Number roll-up / typed text. Typewriter only for things that are actually typed. | Metrics, search boxes, commands. |
+| `countUp(el, to, ms, { from })` / `typewriter(el, text, ms)` | A number that rolls from one value to the next / typed text. Start a number from what the room has just seen, never from 0 for show. | A total that changes; someone typing, where that is the scene. |
 | `ambient(el, keyframes, { ms })` | Infinite loop, live only. | Something that is live in the subject: a blinking caret, a recording light. Never decoration. |
 | `data-depth="0.4"` (markup) | Parallax: drifts at that fraction of a `cam` move. | Depth during `camera` changes. |
 | `data-match="key"` (markup) | Pairs elements across beats for the `match` change. | Objects that persist across beats. |

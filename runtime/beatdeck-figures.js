@@ -156,7 +156,7 @@
   }
 
   const css = document.createElement('style');
-  css.textContent = ':where(.fig text){font-family:inherit;font-variant-numeric:tabular-nums}.fig-draw{stroke-dasharray:1;stroke-dashoffset:0}.bd-enter .fig-draw{animation:fig-draw 1.1s cubic-bezier(.3,.1,.2,1) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms))}@keyframes fig-draw{from{stroke-dashoffset:1}}';
+  css.textContent = ':where(.fig text){font-family:inherit;font-variant-numeric:tabular-nums}.fig-draw{stroke-dasharray:1;stroke-dashoffset:0}.bd-enter .fig-draw{animation:fig-draw var(--bd-move,.6s) cubic-bezier(.3,.1,.2,1) both;animation-delay:calc(var(--bd-base,0ms) + var(--bd-d,0ms))}@keyframes fig-draw{from{stroke-dashoffset:1}}';
   document.head.appendChild(css);
   window.Beatdeck = Object.assign(window.Beatdeck || {}, { plot, ranking, bridge, ticks });
 })();
