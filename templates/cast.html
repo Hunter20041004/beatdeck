@@ -22,6 +22,7 @@ body{font-family:var(--text)}
 /* TYPE */
 .title{font:400 132px/1.08 var(--display);color:var(--ink)}
 .head{font:400 84px/1.14 var(--display);color:var(--ink)}
+.says{font:500 46px/1.36 var(--text);color:var(--ink);margin-top:26px}
 .body{font:400 38px/1.5 var(--text);color:var(--muted)}
 .fig b{display:block;font:400 150px/1 var(--display);color:var(--ink)}
 .fig span{display:block;font:500 34px/1.3 var(--text);color:var(--muted);margin-top:14px}
@@ -54,11 +55,11 @@ const cover = (title, line) => [
   { k: 'title', at: 'left:140px;top:320px;width:1040px', html: `<div class="title">${lines(title)}</div>` },
   { k: 'line', at: 'left:140px;top:660px;width:900px', html: `<div class="body">${line}</div>`, d: 400 },
 ];
-// The headline says the point of the page: one plain sentence, one string per line, two lines at most.
-// Its key is its own text, so the old headline leaves while the new one arrives.
-const head = (text, at = LEFT) => ({ k: `head:${text}`, at, html: `<div class="head" data-expected-lines="${text.length}">${lines(text)}</div>` });
-// A number is evidence for the headline. Put it next to the ones it is compared with, on the same page:
-//   text: [head(['The queue halved once people', 'could order ahead'], WIDE),
+// name: what this page holds, as a short heading (no sentence, no verdict), one string per line, two lines at most.
+// says: the one sentence the picture shows. The key is the words themselves, so the old ones leave while the new ones arrive.
+const page = (name, says, at = LEFT) => ({ k: `page:${name}:${says}`, at, html: `<div class="head" data-title data-expected-lines="${name.length}">${lines(name)}</div><div class="says">${says}</div>` });
+// A number is evidence for the sentence. Put it next to the ones it is compared with, on the same page:
+//   text: [page(['Waiting time before and after pre-ordering'], 'The queue halved once people could order ahead', WIDE),
 //          fig('before', 12, 'minutes in May', 'left:140px;top:760px'), fig('after', 6, 'minutes in June', 'left:760px;top:760px')]
 const fig = (k, n, label, at) => ({ k, at, html: `<div class="fig"><b>${count(n)}</b><span>${label}</span></div>` });
 const grid = (i, cx, cy, cols = 6) => ({ x: cx + ((i % cols) - (cols - 1) / 2) * 64, y: cy + (Math.floor(i / cols) - (Math.ceil(24 / cols) - 1) / 2) * 64 });

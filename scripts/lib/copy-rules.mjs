@@ -133,7 +133,7 @@ export const LABEL_HEADLINES = new Set([
   'key takeaways', 'takeaways', 'thank you', 'thanks', 'thank you for listening', 'questions',
   'any questions', 'q&a', 'qa', 'next steps', 'table of contents', 'contents', 'about us', 'our team',
   'the problem', 'the solution', 'problem', 'solution', 'outline',
-  '議程', '目錄', '大綱', '前言', '背景', '簡介', '介紹', '總結', '結論', '結語', '謝謝', '謝謝聆聽',
+  '議程', '目錄', '大綱', '前言', '背景', '簡介', '介紹', '總結', '結論', '結語', '現況', '現況分析', '分析', '數據分析', '問題', '解決方案', '成果', '重點整理', '謝謝', '謝謝聆聽',
   '感謝聆聽', '謝謝大家', '感謝大家', '問答', '問題與討論', 'q＆a', '下一步', '團隊介紹', '關於我們',
   '议程', '目录', '大纲', '简介', '介绍', '总结', '结论', '结语', '谢谢', '谢谢聆听', '感谢聆听', '问答',
 ]);
@@ -279,6 +279,34 @@ export function narrationOverlap(say, stageText) {
     if (b.includes(a.slice(i, i + 4))) hit += 1;
   }
   return total ? hit / total : 0;
+}
+
+/**
+ * A title that is a sentence, a verdict, a question or a colon pair (「外送變多，利潤卻變少」, "Signups doubled, but
+ * nobody came back") instead of a heading that names what the page holds (「外送單量與利潤率」). A heuristic for a whole
+ * deck: a single hit proves nothing.
+ * @param {string} title
+ */
+export function isSentenceTitle(title) {
+  const t = String(title || '').replace(/\s+/g, ' ').trim();
+  if (!t) return false;
+  if (/[。．！!？?]$/.test(t)) return true;
+  const body = t.replace(/[（(][^）)]*[）)]/g, '').replace(/(\d)[,，](?=\d{3})/g, '$1').trim();
+  const cjk = (body.match(/[㐀-鿿]/g) || []).length;
+  if (cjk >= body.replace(/\s/g, '').length * 0.4) {
+    if (/[：:；;。]/.test(body)) return true;
+    // A comma may only add the unit or the period: 「各店等候時間，2025 年」.
+    if (body.split(/[，,]/).slice(1).some((p) => !/^\s*(單位|每|以|\d{2,4}\s*年|\d+\s*月|第.{1,2}季|民國)/.test(p))) return true;
+    if (/卻|竟|其實|原來|反而|只剩|不是|並非|越來越|沒有|才是|才會|就會|就是|也會|都是|都在/.test(body)) return true;
+    if (/(多|少|升|降|漲|跌|掉|賠|賺|剩|超過|增加|減少|成長|下降|變)(了|到|成|得)/.test(body)) return true;
+    if (/^(讓|把|請|先|別|不要|如何|為什麼|怎麼|我們|你)/.test(body)) return true;
+    return Array.from(body).length > 24;
+  }
+  const words = body.split(/\s+/);
+  if (/\b(is|are|was|were|has|have|had|does|do|did|can|cannot|could|will|would|may|might|must|should|isn['’]t|aren['’]t|doesn['’]t|don['’]t|won['’]t|can['’]t)\b/i.test(body)) return true;
+  if (/^(we|you|it|they|she|he|i|let|make|keep|stop|start|how|why|what)\b/i.test(body)) return true;
+  if (/:\s/.test(body) || /[,;]\s*(but|so|and then|yet|not)\b/i.test(body)) return true;
+  return words.length > 12;
 }
 
 /**

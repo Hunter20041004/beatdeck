@@ -288,7 +288,7 @@ A declared bridge may repeat: one relation, one change, is a system, not a patte
 Rules:
 - **Same craft bar as everything else**: 1000–1400 ms for a designed change, one curve shared by the whole system, physically correct (§2.8), readable in reverse (going back plays it with `reverse: true`).
 - **Persistent UI.** Anything that stays on stage across several beats (a chapter nav, a progress strip, the protagonist's badge) lives outside the scenes with `[data-persist]`, and every change moves it with the pages or hides it; it never hangs still while the pages move under it.
-- **Shared things hold still.** An element that appears on consecutive beats (the protagonist, a `data-match` pair) sits in exactly the same place on both, or travels on purpose (`match`, `carry`). A 20–40 px hop reads as a glitch (`anchor-jump`). The same goes for margins: left-aligned headlines share one left edge (`edge-drift`).
+- **Shared things hold still.** An element that appears on consecutive beats (the protagonist, a `data-match` pair) sits in exactly the same place on both, or travels on purpose (`match`, `carry`). A 20–40 px hop reads as a glitch (`anchor-jump`). The same goes for margins: titles of one build share one left edge (`edge-drift`).
 - **Brand elements are drawn from the source.** A ribbon, a brush or a card taken from the brand is checked against the original logo or component (width, folds, light and shade) before it moves; a lookalike reads worse than none.
 - Check every change in `realtime.mjs`, forward and back, and fix what the sheets show before showing anyone.
 
@@ -339,8 +339,8 @@ A **beat** is one click: one point, stated on the page, and the change to the ca
   - Captions live outside `#world`, so they don't move with the camera.
   - Keep a running label, such as the chapter or a stat, on the same key `k` so it stays put while the cast moves.
   - Numbers roll on from their previous value.
-  - The headline carries the point. Spoken-length subtitles belong in `say` and the `#subtitle` track, not on the canvas.
-- **Bookend.** After the cover, open on a concrete person, moment, or friction. Close by returning to that same scene, changed by what the talk showed, with the request as its headline.
+  - The title names the page and one sentence beside the picture says what it shows. Spoken-length subtitles belong in `say` and the `#subtitle` track, not on the canvas.
+- **Bookend.** After the cover, open on a concrete person, moment, or friction. Close by returning to that same scene, changed by what the talk showed, with the request in the largest words.
 
 ---
 
@@ -361,7 +361,7 @@ A **beat** is one click: one point, stated on the page, and the change to the ca
   - One beam actor is a hole in a dark layer, for example `box-shadow: 0 0 0 3200px rgba(0,0,0,.94)` on a round element.
   - Its `w`/`h` set the radius (0 means off) and `x`/`y` aim it.
   - The real image sits underneath as a separate actor that can change between beats.
-- **Framing and sizes**: a character that carries a beat fills about a third to half of the stage height, and shrinks to a corner on the beats where a screenshot, a table or a comparison needs the room. Move the headline to whichever side the picture leaves free, always at the top. No framing holds for more than three beats (`layout-repeat`). Props that carry a beat's change should be at least about 150px. Check the `realtime.mjs` sheets from a distance: if a change is only visible zoomed in, scale it up.
+- **Framing and sizes**: a character that carries a beat fills about a third to half of the stage height, and shrinks to a corner on the beats where a screenshot, a table or a comparison needs the room. Put the title and the sentence where the picture leaves room. No framing holds for more than three beats (`layout-repeat`). Props that carry a beat's change should be at least about 150px. Check the `realtime.mjs` sheets from a distance: if a change is only visible zoomed in, scale it up.
 
 ---
 
@@ -400,7 +400,7 @@ Reject this shell outright. Let content breathe directly on the canvas and vary 
 1. **Clean Canvas + Single Character/Hero**
    - Open, uncluttered ground with oversized display typography on one side and a single layered character, mascot, or focal physical artifact on the other—zero enclosing borders, zero header chrome, zero corner brackets.
 2. **Full-Bleed Scene / Architectural Cross-Section**
-   - Edge-to-edge cutaway, streetscape, or environmental panorama occupying `65–85%` of `#stage` (or panning across `#world`), anchored by one minimal headline or marginal callout.
+   - Edge-to-edge cutaway, streetscape, or environmental panorama occupying `65–85%` of `#stage` (or panning across `#world`), anchored by one short title or marginal callout.
 3. **Real Product Window + Hairline Callouts**
    - An actual high-res application, website, or game frame occupying most of the stage, annotated directly via thin SVG hairline leader lines (`stroke-dashoffset`) pointing to exact UI details.
 4. **Raw Physical Artifact / Print Spread**
@@ -504,11 +504,11 @@ All helpers arrive in `CHOREO[id](scene, helpers)`. Every one is `?still`-safe (
 
 ## 6. Beat-Driven Storytelling (`BEATS`)
 
-A **beat** is a page worth stopping on: **one point, stated on the page and shown by the picture**.
+A **beat** is a page worth stopping on: **one point, said on the page and shown by the picture**.
 
 - **Beats live inside the spine** (§0.3). Each beat's `chapter` is one of `META.spine.sections`, chapters run in spine order and never come back, and each beat moves its section's claim one step. A beat that fits no section is either a missing section to confirm with the deck maker or a beat to cut.
 - **Cover, then a human scene**: Beat 1 names the subject: the title and one line on what this is, on the deck's own stage. Beat 2 opens on a recognizable person, moment, friction, or physical stake, before any KPIs, benchmarks, or architecture diagrams.
-- **The page stands alone**: Hide the narration and read the page. If the point is gone, it was only in `say`; move it into the headline. Put numbers that explain each other side by side.
+- **The page stands alone**: Hide the narration and read the page. If the point is gone, it was only in `say`; write it on the page beside what shows it. Put numbers that explain each other side by side.
 - **Speakable `say` lines**: Write `say` as natural spoken prose—never copy-pasted slide bullets. A beat takes as long as its point needs, usually ~15–60 English words or ~30–120 CJK characters. The points decide how many pages there are, not the clock.
 - **Use `pdfSkip: true` thoughtfully**: If two rapid beats exist purely for live-talk pacing or progressive reveal (e.g., step 1 highlight -> step 2 highlight on the same diagram), mark the intermediate state `pdfSkip: true` so static slide and storyboard PDFs stay uncluttered.
 

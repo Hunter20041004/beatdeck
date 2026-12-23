@@ -76,7 +76,9 @@ Craft **warnings** (printed as `WARN`, fatal only with `--strict`):
 | `emoji` | Visible text contains an emoji pictograph (draw an SVG or typographic mark instead). |
 | `text-collision` | The letters of two different text nodes overlap by more than 2px each way, or text lies under a control. Line boxes that only cross in their empty space do not count. |
 | `layout-repeat` | More than three beats in a row (eight in a `deep` or `read` deck) hold one composition (content and empty space sit in the same places), or two consecutive beats share the same boxed layout. |
-| `no-claim` | More than a quarter of the beats after the cover have no headline-size sentence (≥ 44px, at least 8 CJK characters or 5 words), only a number or a label (deck-level). |
+| `no-claim` | More than a quarter of the beats after the cover have no sentence besides the title (≥ 30px, at least 8 CJK characters or 5 words) that says what the page shows (deck-level). |
+| `sentence-title` | Three titles or more, and at least a third of them, are sentences, verdicts, questions or colon pairs instead of naming what the page holds (deck-level). The title is the element marked `data-title`, or else the largest line in the top third. |
+| `same-build` | `deep` and `read` decks of eight pages or more: over 70% of the pages after the cover, appendix aside, have the title in one place (deck-level). Work the builds out from the subject (deep-decks §4). |
 | `no-source` | Deep decks and reports: more than a third of the pages with four or more numbers have no line saying where they come from. |
 | `skeleton` | A `[data-beatdeck-skeleton]` placeholder from `new-deck.mjs` is still visible. |
 | `ai-gradient` / `gradient-text` | A CSS gradient with ≥ 2 saturated stops in the blue–violet–pink range (hue spread ≥ 25°), or gradient-filled text. |
@@ -86,7 +88,7 @@ Craft **warnings** (printed as `WARN`, fatal only with `--strict`):
 | `text-density` | > 80 word-equivalents on stage, 150 with `META.format: "deep"` or `META.density: "dense"`, 260 with `"read"` (Latin words + CJK chars ÷ 2; ignores SVG art, tables in a deep or read deck, `aria-hidden="true"` decoration such as a deck-wide axis or spine, and text under 14px). |
 | `bullet-stack` | ≥ 6 visible `<li>` on one beat. |
 | `broken-value` | Error: a page shows "undefined", "NaN" or "[object Object]", at rest or at one end of a control. |
-| `number-crowd` | Talk format: more than a third of the pages after the cover show over ten numbers each (deck-level). Keep those that prove the headline; the rest go into the notes or a sheet of answers. If this audience has to compare or check them, set `META.density: "dense"`. |
+| `number-crowd` | Talk format: more than a third of the pages after the cover show over ten numbers each (deck-level). Keep those that prove the finding; the rest go into the notes or a sheet of answers. If this audience has to compare or check them, set `META.density: "dense"`. |
 | `label-headline` | The largest text on the beat is a topic label (Agenda, Overview, Thank you, Q&A, 議程, 謝謝聆聽…). |
 | `ai-phrase` | Stock LLM phrasing in stage text or `say` (English and Chinese lists in `scripts/lib/copy-rules.mjs`). |
 | `placeholder` | TODO, TBD, XX%, `[Company]`, lorem ipsum, John Doe, Acme, 某某, 〇〇, and an unfilled `[missing: …]` mark (keep open questions in `note` instead, which is exempt). |

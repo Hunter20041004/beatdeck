@@ -6,7 +6,7 @@ Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody
 
 **Depth is the work behind a page, not the amount on it.** Small print, seventeen pages in twelve minutes and five pages of figures where one picture would do make a deck deep and hard to follow. Do the work in §1 in full, then show the shortest chain that convinces this audience, large.
 
-**And a page can answer back.** People who paged through finished decks, some made with an earlier version of this guide and some without any, called them about the same: a headline over a still chart is what every assistant makes. What none of them had was a page the audience could operate. That is also how a page stays simple and goes deep: it opens on the finding, and the rest is one touch away (§5).
+**And a page can answer back.** People who paged through finished decks, some made with an earlier version of this guide and some without any, called them about the same: a sentence over a still chart is what every assistant makes. What none of them had was a page the audience could operate. That is also how a page stays simple and goes deep: it opens on the finding, and the rest is one touch away (§5).
 
 ## 1. Work the material first
 
@@ -27,14 +27,15 @@ Finish with a list of findings, strongest first, each with its number, its evide
 - **Count the pages before drawing.** At most one a minute, with the pauses counted: 10 to 13 pages for 12 minutes, 12 to 15 for 15. A report to read runs as long as asked.
 - **One question, one page.** The page answers it at a glance, and the check that makes an expert believe it stands on the same exhibit, in the notes, or in the appendix. Then ask what a sceptic would say next: that is the next page, or a line you can answer from the appendix. A second page on the same question needs a reason.
 - **Say it in something they have felt or do every day.** Find the everyday size of each main number: not "12 minutes more" but "you now miss the first scene". Raw units an outsider has no feeling for stay in the appendix.
-- **A number costs attention.** Outside the axes, a presented page brings in only those its headline needs. Each quantity has one value and one definition through the whole deck, never 12% on one page and 14% on another; where a second one is unavoidable, the page itself says why.
+- **A number costs attention.** Outside the axes, a presented page brings in only those its finding needs. Each quantity has one value and one definition through the whole deck, never 12% on one page and 14% on another; where a second one is unavoidable, the page itself says why.
 - **The close says no more than your own checks.** If the other methods put the middle at a third, the close says "about a third", also when your main method says half. What changes the wording of the answer is said in the talk, not only in the appendix.
 - **The appendix holds the depth** that no page can open by itself. After the close, pages with `appendix: true` and no `chapter`: the full table, the accounts, the other definitions, what changes if an assumption does, how the data were cleaned. Link to each from the page it supports with `data-goto="<id>"`, and back.
 
 ## 3. The page
 
-- **Headline:** a sentence someone could prove wrong, with its number or direction, on one line when the claim allows, two when it does not. The exhibit must show that direction, that size and that certainty: "has", "may" and "is estimated to" are three different claims.
-- **Line under it:** what the exhibit shows: measure, unit, period, and the base it is compared with.
+- **Title:** names what the page holds, like a heading in a good report: 「平日與週末的到館人數」, "Bill length and depth by species". No sentence, no verdict, no question (ai-tells §2, Titles).
+- **Finding:** the sentence someone could prove wrong, with its number or direction, in the second-largest words, beside the marks that show it. The exhibit must show that direction, that size and that certainty: "has", "may" and "is estimated to" are three different claims.
+- **What is measured** (unit, period, the base it is compared with) stands on the exhibit: at the axis, or with its name.
 - **Exhibit:** one, sometimes two or three on a shared scale, filling the stage from edge to edge.
 - **The explanation stands on the exhibit,** large, beside the mark it explains: the name at the end of the line, the size of the difference (`gap`), the stretch that matters (`zone`), the reason where the line turns. "The rule changed here" is a reason too. A chart with a column of small paragraphs next to it is a page from a report; in a talk, say those sentences instead.
 - **Last line, small:** source, period, n, and what was left out. Open it with 「資料：」 or "Source:"; lint looks for the word.
@@ -67,27 +68,38 @@ Quiet does not mean pale, small or the same on every page. Decide these before t
   | Noto Sans TC 900 | news, science, public service: plain and strong |
   | Noto Serif TC 900 | history, law, money, books: weight and care |
   | Chiron GoRound TC 900 | food, children, health: round and warm |
-  | WDXL Lubrifont TC 400 | a poster, a shop sign, machines: tall and narrow, for headlines only |
+  | WDXL Lubrifont TC 400 | a poster, a shop sign, machines: tall and narrow, for the cover and a few large words |
   | LXGW WenKai TC 700 | teaching, letters, culture: brush strokes |
   | LXGW Marker Gothic 400 | a market, a match, a hand-painted sign |
   | Huninn 400, Iansui 400 | a soft voice; a note in pencil (small doses) |
 
   The text face stays plain (Noto Sans TC 500 and 700). A Latin face with good figures (Barlow, Archivo, IBM Plex Sans) in front of it carries the numbers.
-- **The subject's own colour at full strength.** `field: true` fills the stage with it for the few pages that carry the talk: the cover, the question, a task for the audience, the decision, the close. Evidence pages stay on white or near white, with saturated marks for what the headline is about. One colour means one thing through the whole deck.
+- **The subject's own colour at full strength.** `field: true` fills the stage with it for the few pages that carry the talk: the cover, the question, a task for the audience, the decision, the close. Evidence pages stay on white or near white, with saturated marks for what the finding is about. One colour means one thing through the whole deck.
 - **Large enough for where it is read.** Starting points; a face that runs small, a table that has to be scanned or a smaller room moves them.
 
   | On the 1920 stage | Presented | Read alone |
   | :--- | :--- | :--- |
-  | headline | 60 to 66 px | 52 to 56 |
+  | title | 52 to 66 px | 44 to 56 |
+  | finding | 42 to 56 | 34 to 42 |
   | the number that proves the point | 64 to 120 | 48 to 72 |
   | remarks | 34 to 44 | 29 to 32 |
   | chart labels | 28 to 34 | 25 to 28 |
   | source | 23 | 22 |
 
   Remarks are in ink or a strong colour at a medium or bold weight; muted grey is for the axes and the source line.
-- **Change the build of the page.** Full-width exhibit, picture bleeding off one side with words on the other, two panels, one number with its working, a table, a full-colour question. No more than two in a row share a build, unless one exhibit is growing. After three or four evidence pages comes one that lets people breathe.
-- **Say where we are in words.** The template puts the section's question above the headline. A row of numbered dots has to be remembered.
-- **The cover is the material:** every observation in one picture, large, with the title.
+- **Rhythm.** After three or four evidence pages comes one that lets people breathe.
+- **The cover is the material:** every observation in one picture, large, with the name of the talk.
+
+### The build of the pages
+
+The template hands you the parts of a page (title, finding, source, page number, exhibits) and no place for any of them. A small line, a large title, a grey line, one chart, a source at the bottom: that frame, page after page, is what every assistant makes, and a new chart in a new colour does not hide it. Work the builds out before the first page.
+
+1. **List what people do on each page:** compare all the units, follow one thing through its steps, see one moment large, try a setting, decide. Each kind gets a build of its own; most decks need three to five.
+2. **Take the builds from the subject's own sheets and places.** What does the work happen on: a form, a map, a timetable, a shelf, a score, a cross-section? Where are its edge, its columns, its heading, its empty corner? There the title, the evidence and the words stand: in the margin of a field notebook, on the tab of a folder, at the foot of a poster, in the empty corner of a cloud of points. An exhibit may fill the stage, run off it or stand as a column.
+3. **Draw them all as grey boxes on one sheet** and look from a distance. Can you tell the comparing page from the deciding page with the words covered? If the sheet looks like the frame above, like an example or like an earlier deck, draw it again.
+4. **Then keep to them.** Pages that do the same job share a build to the pixel, and an exhibit that grows keeps its place. A build changes because the job changes, never for variety. In every one the title is found at once, and the eye goes from title to picture to finding.
+
+Write one function per build. The source and the page number stand where this subject would put them; a deck that will be discussed needs numbers people can call out.
 
 ## 5. Pages that answer back
 
@@ -101,25 +113,26 @@ Two or three in a talk, one for each main question in a report. Build the most i
 
 ```js
 figure('curve', (n) => p.svg(p.axes(), p.dots([[n.lost, n.gain]], { r: 20 })));       // drawn from numbers, so it glides
-page('price', 'What can we do?', { values: { price: 25, lost: 10 },                    // the setting it opens on
-  head: (v) => [`At ${v.price}%, losing ${v.lost}% of orders, we ${money(gain(v))}`],  // the headline follows
+beats.push({ id: 'price', chapter: 'What can we do?', say: '…', values: { price: 25, lost: 10 },  // the setting it opens on
   cast: { curve: { x: 1340, y: 620, draw: (v) => ({ lost: v.lost, gain: gain(v) }) } },
-  text: [{ k: 'price', at: at(110, 360, 640), html: slider({ name: 'price', label: 'Surcharge', min: 15, max: 35, unit: '%', low: 'today' }) },
-    { k: 'lost', at: at(110, 620, 640), html: slider({ name: 'lost', label: 'Orders lost', min: 0, max: 30, unit: '%' }) }] });
+  text: [title('Surcharge and lost orders', at(…)),                                      // the title stays
+    finding((v) => `At ${v.price}%, losing ${v.lost}% of orders, we ${money(gain(v))}`, at(…)),  // the finding follows
+    { k: 'price', at: at(…), html: slider({ name: 'price', label: 'Surcharge', min: 15, max: 35, unit: '%', low: 'today' }) },
+    { k: 'lost', at: at(…), html: slider({ name: 'lost', label: 'Orders lost', min: 0, max: 30, unit: '%' }) }] });
 ```
 
 `choices({ name, options: [[value, 'words'], …] })` puts two to five answers in a row. Any mark becomes a control with `data-set="shop=North"` (in a figure's markup, with a transparent hit area of 56px or more). Data points follow too: `groups: { dots: (i, n, v) => … }`. A figure that runs for a while (`from`, `over`) starts again when a value changes; `<button data-run>` plays it once more, `data-run="4"` four times as fast. Everything else is in stage-contract §8.
 
 What makes it a page and not a toy:
 
-- **It opens on the finding.** Printed, or in the hands of a speaker who never touches it, it works like every other page. Start with the case the headline needs.
-- **The headline follows,** and says in a sentence what this setting means. A number that changes under a fixed headline is half a page.
+- **It opens on the finding.** Printed, or in the hands of a speaker who never touches it, it works like every other page. Start with the case the finding needs.
+- **The finding follows,** and says in a sentence what this setting means; the title stays, because it still names the page. A number that changes under a fixed sentence is half a page.
 - **The model is the one from your analysis, and its range ends where the data end.** Name the assumption on the page. If nobody knows how many customers a price rise costs, say so: that is why it is a slider.
 - **One or two controls,** large, beside the exhibit and clear of its marks, named in words. Where a picture can be touched, say so on it ("touch your town").
 - **`say` tells the speaker what to do with it:** "Give me a number. Fifteen? Here."
 - Every control changes the answer to something people would ask. No quizzes, no switches that only recolour, no filters because the data has a column.
 
-Lint sets every control to both ends of its range and reports what breaks there; `snapshot.mjs` photographs those settings. Look at them: that is where headlines overflow and lines leave the chart.
+Lint sets every control to both ends of its range and reports what breaks there; `snapshot.mjs` photographs those settings. Look at them: that is where sentences overflow and lines leave the chart.
 
 **Movement.** Let the main exhibit live through several pages instead of cutting to a new chart each time: its numbers change and the figure glides (`draw`), an axis widens, one series is added per click, the dots of one page gather into the bars of the next (up to about 500 as actors; text lies above actors, so their axes are an actor too). A process can run to scale with its clock: `from: { t: 0 }, over: 25`. Keep the still parts (a map, the axes) in another actor underneath.
 
@@ -154,7 +167,7 @@ Lint sets every control to both ends of its range and reports what breaks there;
 
 - **Every number again.** Recompute what stands on the pages from the raw files with fresh code, and compare one by one. The same quantity has the same value everywhere, and parts add up to their total.
 - **Every sentence against the data,** not only the figures in it: one unit and one period per page, "highest since" with its year, "all" only when it is all. A number check passes sentences that are wrong.
-- **Cover the headline and read the exhibit.** Would you write the same headline, as strongly? If not, one of them is wrong.
-- **Look at the contact sheet as someone in the back row,** three seconds a page. What is the point? Which number will be gone in a minute? Take it out. Do three pages in a row look the same? Rebuild one.
+- **Cover the finding and read the exhibit.** Would you write the same sentence, as strongly? If not, one of them is wrong.
+- **Look at the contact sheet as someone in the back row,** three seconds a page. What is the point? Which number will be gone in a minute? Take it out. Do most pages have one frame? Go back to the builds (§4).
 - **The three hardest questions** this audience will ask each have a page, a line on a page, an appendix page, or an honest "we do not know".
 - **Motion:** record the whole deck once with `realtime.mjs`; open the sheets it warns about and the changes where data travels.

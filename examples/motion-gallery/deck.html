@@ -94,6 +94,7 @@
   .scene .h { position: absolute; left: 120px; top: 140px; margin: 0; font: 700 74px/1.2 var(--font-display); letter-spacing: 0; color: var(--ink); white-space: nowrap; }
   .scene .use { position: absolute; left: 120px; bottom: 92px; margin: 0; font: 400 28px/1.4 var(--font-body); color: var(--muted); white-space: nowrap; }
   .scene .use b { color: var(--ink); font-weight: 600; }
+  .scene .says { font-size: 40px; color: var(--ink); margin-right: 44px; } /* what the page shows, in one sentence */
 
   /* 01 same-move */
   .s1-grid { position: absolute; left: 120px; top: 470px; display: grid; grid-template-columns: repeat(6, 200px); gap: 26px 24px; }
@@ -196,16 +197,16 @@
     <div id="world">
       <section class="scene" data-beat="same-move">
         <p class="tag">01　開場　<b>splitText + spring</b></p>
-        <h1 class="h" data-expected-lines="2">十二頁都用同一種淡入，<br>觀眾第三頁就猜到下一步</h1>
+        <h1 class="h" data-title data-expected-lines="1">換頁與動作目錄</h1>
         <div class="s1-grid">
           <div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div>
           <div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb odd"></div>
         </div>
-        <p class="use" data-expected-lines="1">接下來每一頁示範<b>一種換頁</b>和<b>一個動作</b>，以及它適合的時機。</p>
+        <p class="use" data-expected-lines="1"><span class="says">十二頁都用同一種淡入，觀眾第三頁就猜到下一步。這裡一頁示範一種換頁和一個動作</span></p>
       </section>
       <section class="scene" data-beat="verdict">
         <p class="tag">02　換頁 <b>cut</b>　動作 <b>stamp + shake</b></p>
-        <h1 class="h" data-expected-lines="3">故事轉折的地方<br>直接硬切，<br>再蓋一個章</h1>
+        <h1 class="h" data-title data-expected-lines="1">硬切與蓋章</h1>
         <div class="s2-paper">
           <p class="ph">提案審查單</p>
           <div class="s2-row" style="top:96px"><span>編號</span>BD-0412</div>
@@ -214,16 +215,16 @@
           <div class="s2-row" style="top:312px"><span>結果</span></div>
           <div class="s2-stamp" data-lint-allow="edge-drift">通過</div>
         </div>
-        <p class="use" data-expected-lines="1">適合：<b>判決、拍板、公布結果</b></p>
+        <p class="use" data-expected-lines="1"><span class="says">故事轉折的地方直接硬切，再蓋一個章</span>適合：<b>判決、拍板、公布結果</b></p>
       </section>
       <section class="scene" data-beat="rewrite">
         <p class="tag">03　換頁 <b>wipe-left</b>　動作 <b>strike + wipe</b></p>
-        <h1 class="h" data-expected-lines="1">舊說法劃掉，新說法從旁邊擦進來</h1>
+        <h1 class="h" data-title data-expected-lines="1">擦除與劃線</h1>
         <p class="s3-old" data-expected-lines="1">我們下週再看看</p>
         <p class="s3-mark" style="top:500px">原本</p>
         <p class="s3-new" data-expected-lines="1">週四<i>下午三點</i>前回覆</p>
         <p class="s3-mark" style="top:690px">改成</p>
-        <p class="use" data-expected-lines="1">適合：<b>前後對照、修正、改版</b></p>
+        <p class="use" data-expected-lines="1"><span class="says">舊說法劃掉，新說法從旁邊擦進來</span>適合：<b>前後對照、修正、改版</b></p>
       </section>
       <section class="scene" data-beat="route">
         <svg class="s4-map" viewBox="0 0 1920 1080" aria-hidden="true">
@@ -233,25 +234,25 @@
           <g id="b4-marker" data-match="marker"><circle r="20" fill="#c8402a"/><path d="M 6 -9 L 18 0 L 6 9 Z" fill="#fbf8f1"/></g>
         </svg>
         <p class="tag">04　換頁 <b>iris</b>　動作 <b>draw + followPath</b></p>
-        <h1 class="h" data-expected-lines="2">路線先畫出來，<br>再讓標記沿著走</h1>
-        <p class="use" data-expected-lines="1">適合：<b>流程、旅程、時間軸</b></p>
+        <h1 class="h" data-title data-expected-lines="1">光圈與沿線移動</h1>
+        <p class="use" data-expected-lines="1"><span class="says">路線先畫出來，再讓標記沿著走</span>適合：<b>流程、旅程、時間軸</b></p>
       </section>
       <section class="scene" data-beat="hand-off">
         <p class="tag">05　換頁 <b>match</b>　動作 <b>countUp</b></p>
-        <h1 class="h" data-expected-lines="2">上一頁的主角<br>直接走進這一頁</h1>
+        <h1 class="h" data-title data-expected-lines="1">共用元素換頁</h1>
         <div class="s5-disc" data-match="marker" data-lint-allow="edge-drift"><span id="b5-num">12</span></div>
         <p class="s5-cap" data-expected-lines="1">這份目錄的頁數</p>
-        <p class="use" data-expected-lines="1">適合：<b>同一個物件換角度、放大細看</b></p>
+        <p class="use" data-expected-lines="1"><span class="says">上一頁的主角直接走進這一頁</span>適合：<b>同一個物件換角度、放大細看</b></p>
       </section>
       <section class="scene" data-beat="scatter">
         <p class="tag">06　換頁 <b>push-up</b>　動作 <b>stagger random + spring</b></p>
-        <h1 class="h" data-expected-lines="2">一大群東西進場，<br>用隨機順序錯開</h1>
+        <h1 class="h" data-title data-expected-lines="1">隨機錯開進場</h1>
         <div class="s6-table" id="b6-table"></div>
-        <p class="use" data-expected-lines="1">適合：<b>數量感、累積、人潮</b></p>
+        <p class="use" data-expected-lines="1"><span class="says">一大群東西進場，用隨機順序錯開</span>適合：<b>數量感、累積、人潮</b></p>
       </section>
       <section class="scene" data-beat="reshape">
         <p class="tag">07　換頁 <b>zoom</b>　動作 <b>morph</b></p>
-        <h1 class="h" data-expected-lines="2">同一條線換形狀，<br>比換一張圖好跟</h1>
+        <h1 class="h" data-title data-expected-lines="1">線條變形</h1>
         <div class="s7-plot" id="b7-plot">
           <svg viewBox="0 0 600 560" aria-hidden="true">
             <line class="target" x1="0" y1="140" x2="600" y2="140"/>
@@ -264,11 +265,11 @@
           <p class="s7-name" id="b7-name-a" data-expected-lines="1">等速</p>
           <p class="s7-name" id="b7-name-b" data-expected-lines="1">彈簧</p>
         </div>
-        <p class="use" data-expected-lines="1">適合：<b>圖表前後狀態、趨勢改變</b></p>
+        <p class="use" data-expected-lines="1"><span class="says">同一條線換形狀，比換一張圖好跟</span>適合：<b>圖表前後狀態、趨勢改變</b></p>
       </section>
       <section class="scene" data-beat="click">
         <p class="tag">08　換頁 <b>blur</b>　動作 <b>cursor</b></p>
-        <h1 class="h" data-expected-lines="2">游標示範，<br>一按就有反應</h1>
+        <h1 class="h" data-title data-expected-lines="1">游標示範操作</h1>
         <div class="s8-win">
           <h3>匯出</h3>
           <div class="s8-opt is-default" id="b8-o1"><span class="dot"></span>投影片 PDF</div>
@@ -278,7 +279,7 @@
         </div>
         <div class="s8-bar" id="b8-bar"></div>
         <svg class="s8-pointer" id="b8-pointer" viewBox="0 0 44 56" aria-hidden="true"><path d="M 4 2 L 4 44 L 15 34 L 23 52 L 31 48 L 23 31 L 38 31 Z" fill="#1c1a17" stroke="#fbf8f1" stroke-width="3" stroke-linejoin="round"/></svg>
-        <p class="use" data-expected-lines="1">適合：<b>產品操作、步驟教學</b></p>
+        <p class="use" data-expected-lines="1"><span class="says">游標示範，一按就有反應</span>適合：<b>產品操作、步驟教學</b></p>
       </section>
       <section class="scene" data-beat="depth" style="left:1920px">
         <div class="s9-layer s9-far" data-depth="0.3"><svg viewBox="0 0 5200 650" preserveAspectRatio="none" aria-hidden="true"><path d="M0 420 L300 300 L520 380 L800 210 L1060 340 L1320 240 L1600 360 L1880 190 L2160 320 L2420 230 L2700 350 L2980 200 L3260 330 L3540 250 L3820 370 L4100 220 L4380 330 L4660 260 L5200 380 L5200 650 L0 650 Z" fill="#ddd4c4"/></svg></div>
@@ -287,29 +288,29 @@
         <div class="s9-layer s9-front" data-depth="1.45"><svg viewBox="0 0 5200 520" preserveAspectRatio="none" aria-hidden="true">
           <g fill="#c8402a"><rect x="1980" y="120" width="10" height="400"/><path d="M1990 120 L2080 150 L1990 180 Z"/><rect x="2740" y="200" width="10" height="320"/><path d="M2750 200 L2830 226 L2750 252 Z"/><rect x="3420" y="90" width="10" height="430"/><path d="M3430 90 L3520 120 L3430 150 Z"/></g></svg></div>
         <p class="tag">09　換頁 <b>camera</b>　動作 <b>data-depth 景深</b></p>
-        <h1 class="h" data-expected-lines="1">鏡頭平移時，遠景走得慢，近景走得快</h1>
-        <p class="s9-use" data-expected-lines="1">適合：<b style="color:var(--ink)">場景轉換、空間感、地圖</b></p>
+        <h1 class="h" data-title data-expected-lines="1">鏡頭平移與景深</h1>
+        <p class="s9-use" data-expected-lines="1"><span class="says">遠景走得慢，近景走得快</span>適合：<b style="color:var(--ink)">場景轉換、空間感、地圖</b></p>
       </section>
       <section class="scene" data-beat="type" style="left:1920px">
         <p class="tag">10　換頁 <b>reveal-right</b>　動作 <b>typewriter + ambient</b></p>
-        <h1 class="h" data-expected-lines="2">打字效果，<br>只給真的在打字</h1>
+        <h1 class="h" data-title data-expected-lines="1">打字效果</h1>
         <div class="s10-box"><svg class="s10-glass" viewBox="0 0 40 40" aria-hidden="true"><circle cx="17" cy="17" r="11" fill="none" stroke="#1c1a17" stroke-width="4"/><path d="M 25 25 L 36 36" stroke="#1c1a17" stroke-width="4" stroke-linecap="round"/></svg><p class="s10-cmd" data-expected-lines="1"><span id="b10-typed">週末 台北 親子 展覽</span><span class="s10-caret" id="b10-caret"></span></p></div>
         <p class="s10-out" id="b10-o1" style="top:610px" data-expected-lines="1">兒童新樂園旁的科學展，週六上午人比較少</p>
         <p class="s10-out" id="b10-o2" style="top:668px" data-expected-lines="1">華山的繪本原畫展，有親子導覽場次</p>
         <p class="s10-out" id="b10-o3" style="top:726px" data-expected-lines="1">松菸的設計展，推車可以進場</p>
-        <p class="use" data-expected-lines="1">適合：<b>指令、搜尋框、對話</b></p>
+        <p class="use" data-expected-lines="1"><span class="says">只給真的在打字的東西</span>適合：<b>指令、搜尋框、對話</b></p>
       </section>
       <section class="scene" data-beat="springs" style="left:1920px">
         <p class="tag">11　換頁 <b>cover-left</b>　動作 <b>spring 參數</b></p>
-        <h1 class="h" data-expected-lines="1">回彈的個性要跟材質一致</h1>
+        <h1 class="h" data-title data-expected-lines="1">三種材質的回彈</h1>
         <div class="s11-row r-paper" style="top:360px"><p class="nm">紙</p><p class="pm">stiffness 120 · damping 26</p><div class="track"></div><div class="end"></div><div class="ball"></div></div>
         <div class="s11-row r-metal" style="top:520px"><p class="nm">金屬</p><p class="pm">stiffness 420 · damping 18</p><div class="track"></div><div class="end"></div><div class="ball"></div></div>
         <div class="s11-row r-rubber" style="top:680px"><p class="nm">橡膠</p><p class="pm">stiffness 140 · damping 6</p><div class="track"></div><div class="end"></div><div class="ball"></div></div>
-        <p class="use" data-expected-lines="1">適合：<b>決定整份簡報的動態手感</b></p>
+        <p class="use" data-expected-lines="1"><span class="says">回彈的個性要跟材質一致</span>適合：<b>決定整份簡報的動態手感</b></p>
       </section>
       <section class="scene" data-beat="pick" style="left:1920px">
         <p class="tag">12　換頁 <b>fade</b>　動作 <b>stagger + wipe</b></p>
-        <h1 class="h" data-expected-lines="2">每種關係，<br>一種換頁</h1>
+        <h1 class="h" data-title data-expected-lines="1">各種視覺世界的換頁與動作</h1>
         <div class="s12-table">
           <div class="s12-tr th"><span>視覺世界</span><span>換頁</span><span>招牌動作</span><i class="hair"></i></div>
           <div class="s12-tr"><b>紙本檔案</b><span>硬切、擦除</span><span>蓋章、劃線</span><i class="hair"></i></div>

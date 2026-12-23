@@ -48,6 +48,7 @@ body{font-family:var(--sans);-webkit-font-smoothing:antialiased}
 /* ---------- type ---------- */
 .h1{font:400 96px/1.08 var(--serif);letter-spacing:-.01em;color:var(--ink)}
 .h2{font:400 80px/1.14 var(--serif);letter-spacing:-.005em;color:var(--ink)}
+.says{font:500 44px/1.36 var(--sans);color:var(--ink);margin-top:26px}
 .body{font:400 40px/1.5 var(--sans);color:var(--muted)}
 .num{font:400 230px/1 var(--serif);letter-spacing:-.02em;color:var(--ink)}
 .fig{font:400 150px/1 var(--serif);letter-spacing:-.02em;color:var(--ink)}
@@ -109,7 +110,10 @@ const stagger = (i, step = 40, base = 0) => base + i * step;
 const LEFT = 'left:140px;top:190px;width:880px';
 const RIGHT = 'left:980px;top:290px;width:840px';
 const WIDE = 'left:140px;top:130px;width:1640px';
-const head = (html, at = LEFT, cls = 'h1') => ({ k: `head:${html}`, at, html: `<div class="${cls}" data-expected-lines="${html.length}">${lines(html)}</div>` });
+// The title names what the page holds; the sentence under it says what the picture shows.
+const title = (t) => `<div class="h2" data-title data-expected-lines="${t.length}">${lines(t)}</div>`;
+const page = (t, says, at = LEFT) => ({ k: `page:${t}:${says}`, at, html: `${title(t)}<div class="says">${says}</div>` });
+const LEFT_OVER = { k: 'left-over', at: LEFT, html: title(['Students left', 'after each step']) }; // one title for three clicks: only the number changes
 const stat = (n, unit) => ({ k: 'stat', at: 'left:140px;top:520px;width:760px', html: `<div class="num">${count(n)}</div><div class="unit">${unit}</div>` });
 const fig = (k, n, label) => ({ k: `f${k}`, at: `left:${140 + k * 420}px;top:690px;width:400px`, html: `<div class="fig">${count(n, { from: n })}</div><div class="unit">${label}</div>`, d: 300 + k * 120 });
 
@@ -125,44 +129,44 @@ const beats = [
   { id: 'friday', chapter: 'Friction',
     say: 'Friday, four fifty-eight in the afternoon. The room is booked for five.',
     groups: { slides: (i) => ({ ...sorter(i), d: stagger(i, 45, 200) }) },
-    text: [head(['Maya has twelve slides', 'and four minutes'])] },
+    text: [page(['Maya’s talk', 'on Friday'], 'Twelve slides, and four minutes to show them')] },
   { id: 'restart', chapter: 'Friction',
     say: 'She does what everyone does: click, next slide, click, next slide. The people in front of her keep finding their place again.',
     groups: { slides: (i) => ({ ...row(i), s: 0.62, cls: 'spent', d: stagger(i, 55) }) },
-    text: [head(['Every click throws the picture away,', 'so the room starts over twelve times'], WIDE)] },
+    text: [page(['Twelve slides, one after another'], 'Every click throws the picture away, so the room starts over twelve times', WIDE)] },
   { id: 'what-if', chapter: 'Friction',
     say: 'So we tried the opposite. Shrink the slides to what they are about, and leave them there.',
     groups: { slides: (i) => ({ ...dotRow(i), w: 26, h: 26, cls: 'dot', d: stagger(i, 40) }) },
-    text: [head(['Keep the picture,', 'and move only', 'what changed'], RIGHT, 'h2')] },
+    text: [page(['The same slides', 'as twelve dots'], 'Keep the picture, and move only what changed', RIGHT)] },
 
   // ---- One stage, one cast ----
   { id: 'cast', chapter: 'One stage, one cast',
     say: 'That is the whole idea of Beatdeck: a stage, and a cast that belongs to it.',
     groups: { slides: (i) => ({ ...dotRow(i), cls: 'dot soft' }) },
     cast: { hero: { x: 480, y: 600, s: 1.6, d: 300 } },
-    text: [head(['The same actors stay', 'for the whole talk'], RIGHT, 'h2')] },
+    text: [page(['A stage', 'and its cast'], 'The same actors stay for the whole talk', RIGHT)] },
   { id: 'positions', chapter: 'One stage, one cast',
     say: 'You never write the animation. You write where everyone stands, and the browser walks them there.',
     groups: { slides: (i) => ({ ...orbit(i), cls: 'dot soft', d: stagger(i, 30) }) },
     cast: { hero: { x: 500, y: 580, s: 3.4 } },
-    text: [head(['A click only tells them', 'where to stand next'], RIGHT, 'h2')] },
+    text: [page(['Positions', 'for each click'], 'A click only tells the actors where to stand next', RIGHT)] },
   { id: 'signups', chapter: 'One stage, one cast',
     say: 'Real numbers can be actors too. Here is a pilot, one dot for each person.',
     groups: { people: (i) => ({ ...people(i), d: stagger(i, 14, 150) }) },
     cast: { hero: { x: 1420, y: 590, s: 0.4, o: 0 } },
-    text: [head(['The pilot opened', 'with 43 students']), stat(43, 'signed up')] },
+    text: [LEFT_OVER, stat(43, 'students signed up for the pilot')] },
   { id: 'profiles', chapter: 'One stage, one cast', pdfSkip: true,
     say: 'You can watch the first ones go. The form asked for too much.',
     groups: { people: (i) => (i < 37 ? people(i) : { ...people(i), cls: 'gray', d: (i - 37) * 60 }) },
-    text: [head(['Six of them never', 'finished a profile']), stat(37, 'of 43 finished a profile')] },
+    text: [LEFT_OVER, stat(37, 'of the 43 finished their profile')] },
   { id: 'matched', chapter: 'One stage, one cast', pdfSkip: true,
     say: 'Then the matching ran, and most of the room went quiet.',
     groups: { people: (i) => (i < 14 ? people(i) : { ...people(i), cls: 'gray', d: (i % 9) * 25 }) },
-    text: [head(['Only a third of them', 'ever got a match']), stat(14, 'of 43 got a match')] },
+    text: [LEFT_OVER, stat(14, 'of the 43 ever got a match')] },
   { id: 'met', chapter: 'One stage, one cast',
     say: 'People forget the figures. What stays with them is the picture of it draining away.',
     groups: { people: (i) => (i < 1 ? { ...band(i), s: 2.2 } : { ...band(i), cls: 'gray', d: (i % 22) * 12 }) },
-    text: [head(['Of 43 students who signed up,', 'one pair actually met'], WIDE),
+    text: [page(['Students from sign-up to meeting'], 'Of 43 students who signed up, one pair actually met', WIDE),
       fig(0, 43, 'signed up'), fig(1, 37, 'finished a profile'), fig(2, 14, 'got a match'), fig(3, 1, 'pair met')] },
 
   // ---- One click, one point ----
@@ -170,29 +174,29 @@ const beats = [
     say: 'A beat is one click. Give it one thing to say, and write that thing where people can read it.',
     cast: { spine: { x: 960, y: 660, w: 1460, h: 2, d: 200 }, hero: { ...tick(0), w: 44, h: 44, d: 500 } },
     groups: { slides: (i) => ({ ...tick(i), w: 18, h: 18, cls: 'dot', d: stagger(i, 40, 300) }) },
-    text: [head(['One click makes one point,', 'and the page says it'], WIDE)] },
+    text: [page(['Beats and clicks'], 'One click makes one point, and the page says it', WIDE)] },
   { id: 'follow', chapter: 'One click, one point', pdfSkip: true,
     say: 'Press once, and the world moves once.',
     cast: { spine: { x: 960, y: 660, w: 1460, h: 2 }, hero: { ...tick(1), w: 44, h: 44 } },
     groups: { slides: (i) => ({ ...tick(i), w: 18, h: 18, cls: i < 1 ? 'dot hot' : 'dot' }) },
-    text: [head(['The room always knows', 'what just changed'], WIDE)] },
+    text: [page(['Beats and clicks'], 'The room always knows what just changed', WIDE)] },
   { id: 'slow', chapter: 'One click, one point',
     say: 'Give the move its time, and let it ease out.',
     cam: [470, 560, 2.2],
     cast: { spine: { x: 960, y: 660, w: 1460, h: 2 }, hero: { ...tick(1), w: 44, h: 44 } },
     groups: { slides: (i) => ({ ...tick(i), w: 18, h: 18, cls: i < 1 ? 'dot hot' : 'dot' }) },
-    text: [head(['A move takes about 1.4 seconds,', 'like a camera settling'], WIDE)] },
+    text: [page(['Length of a move'], 'About 1.4 seconds, like a camera settling', WIDE)] },
 
   // ---- The actor comes from your topic ----
   { id: 'phone', chapter: 'Your topic picks the actor',
     say: 'Who the actor is depends on what you are talking about.',
     cast: { hero: { x: 500, y: 560, w: 380, h: 780, cls: 'phone' } },
-    text: [head(['In a product talk,', 'the actor is the phone'], RIGHT, 'h2')] },
+    text: [page(['Actor for', 'a product talk'], 'The phone itself, with the product on its screen', RIGHT)] },
   { id: 'tiles', chapter: 'Your topic picks the actor',
     say: 'Lay the products out, the way you would on a table.',
     cast: { hero: { x: 500, y: 560, w: 380, h: 780, cls: 'phone', o: 0 } },
     groups: { slides: (i) => ({ ...tile(i), w: 170, h: 170, cls: 'tile', d: stagger(i, 35, 200) }) },
-    text: [head(['In a shopping guide,', 'twelve products', 'take the stage'])] },
+    text: [page(['Actors for', 'a shopping guide'], 'All twelve products take the stage')] },
   { id: 'narrow', chapter: 'Your topic picks the actor',
     say: 'Nobody needs a comparison table after seeing this.',
     groups: { slides: (i) => {
@@ -200,29 +204,29 @@ const beats = [
       return k >= 0 ? { x: 560 + k * 400, y: 670, w: 170, h: 170, s: 1.9, cls: 'tile pick', d: 300 + k * 120 }
         : { ...tile(i), w: 170, h: 170, s: 0.4, o: 0, cls: 'tile spent', d: (i % 4) * 30 };
     } },
-    text: [head(['Twelve become three,', 'and that is the advice'], WIDE)] },
+    text: [page(['Recommended products'], 'Twelve become three, and that is the advice', WIDE)] },
   { id: 'water', chapter: 'Your topic picks the actor',
     say: 'Cast the water itself, and nobody has to imagine the level.',
     cast: { hero: { x: 960, y: 960, w: 1920, h: 240, cls: 'water' } },
     // The products sink into the rising water, so something carries across the change.
     groups: { slides: (i) => ({ y: 1010, s: 0.55, o: 0, w: 170, h: 170, cls: 'tile', d: (i % 4) * 40 }) },
-    text: [head(['In a flood-risk pitch,', 'the water line is the actor'], WIDE)] },
+    text: [page(['Actor for a flood-risk pitch'], 'The water line, on the street people know', WIDE)] },
   { id: 'rise', chapter: 'Your topic picks the actor',
     say: 'This is the same street, eleven years later.',
     cast: { hero: { x: 960, y: 800, w: 1920, h: 560, cls: 'water' } },
-    text: [head(['The room can watch', 'the risk come up'], WIDE)] },
+    text: [page(['Water level after eleven years'], 'The room can watch the risk come up', WIDE)] },
 
   // ---- One file, five ways out ----
   { id: 'outputs', chapter: 'One file, five ways out',
     say: 'Because the whole talk lives in one place, nothing has to be made twice.',
     cast: { hero: { x: 960, y: 1080, w: 1920, h: 0, cls: 'water', o: 0 } }, // the water drains away
     groups: { slides: (i) => ({ ...cluster(i), w: 42, h: 42, cls: 'dot hot', d: stagger(i, 50, 250) }) },
-    text: [head(['One file becomes', 'five things you can hand over'], WIDE),
+    text: [page(['Outputs of one deck'], 'One file becomes five things you can hand over', WIDE),
       ...OUTS.map(([a, b], k) => ({ k: `out${k}`, at: `left:${outX(k) - 140}px;top:630px;width:280px`, html: `<div class="label">${a}<small>${b}</small></div>`, d: 700 + k * 120 }))] },
   { id: 'commands', chapter: 'One file, five ways out',
     say: 'Change a line in the deck, run it again, and they all agree.',
     keep: ['slides'],
-    text: [head(['Each one of them', 'is a single command'], WIDE),
+    text: [page(['Commands for the outputs'], 'Each one of them is a single command', WIDE),
       ...OUTS.map(([a, b], k) => ({ k: `out${k}`, at: `left:${outX(k) - 140}px;top:630px;width:280px`, html: `<div class="label">${a}<small>${b}</small></div>` })),
       { k: 'cmd', at: 'left:140px;top:850px;width:1640px', html: '<div class="code" id="cmd" data-lint-allow="internal-process"></div>' }],
     enter({ at, isStill }) {
@@ -240,12 +244,12 @@ const beats = [
     say: 'Friday, four fifty-eight again.',
     groups: { slides: (i) => ({ ...sorter(i), w: 220, h: 124, d: stagger(i, 35) }) },
     cast: { hero: { x: 1400, y: 580, w: 56, h: 56, o: 0 } }, // parked out of sight behind the chapter veil
-    text: [head(['Maya still has', 'the same twelve ideas'])] },
+    text: [page(['Maya’s talk,', 'made again'], 'She still has the same twelve ideas')] },
   { id: 'close', chapter: 'Friday again',
     say: 'And four minutes turn out to be plenty.',
     groups: { slides: (i) => ({ ...orbit(i, 1400), w: 26, h: 26, cls: 'dot', d: stagger(i, 45) }) },
     cast: { hero: { x: 1400, y: 580, w: 56, h: 56, s: 3, d: 500 } },
-    text: [head(['This time they never', 'leave the stage']),
+    text: [page(['Twelve ideas', 'on one stage'], 'This time they never leave it'),
       { k: 'wm', at: 'left:140px;top:760px', html: '<div class="wordmark small" data-expected-lines="1">beat<i>deck</i></div>', d: 700 }] },
 ];
 

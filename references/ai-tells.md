@@ -20,14 +20,16 @@ A lint pass is necessary, not sufficient. No rule list can guarantee a deck "doe
 | Frosted-glass panels floating on blurred blobs | Applied everywhere by default; signals no layout idea | One material that belongs to the world (paper, film, steel, signage) | `glassmorphism` |
 | Bordered or shadowed card grids; card inside card; same layout on consecutive beats | The default "slide shell"; every beat looks the same | Rotate the five card-free archetypes (see craft-and-direction.md §3) | `card-shell`, `nested-card`, `layout-repeat` |
 | Emoji as icons or bullets (🚀 ✅ 💡 📈) | The cheapest possible icon; renders differently on every platform | Crisp inline SVG from one consistent drawing system, or typographic marks | `emoji` |
-| Walls of text, 6+ bullets, every slide a checklist | Models default to completeness and cover everything | One point per beat, stated in the headline; the detail goes in `say` | `text-density`, `bullet-stack` |
-| Headline is a topic label: "Agenda", "Overview", "Thank you", "Q&A", 「議程」「謝謝聆聽」 | Template filler; it states no claim | Assertion headlines: the sentence you want remembered | `label-headline` |
+| Walls of text, 6+ bullets, every slide a checklist | Models default to completeness and cover everything | One point per beat, said in one sentence; the detail goes in `say` | `text-density`, `bullet-stack` |
+| Title written as a sentence with a verdict, page after page | Every assistant now writes headlines like a newspaper | A heading that names what the page holds, the finding inside the page (§2, Titles) | `sentence-title` |
+| Title that names nothing: "Agenda", "Overview", "Thank you", "Q&A", 「議程」「現況分析」「謝謝聆聽」 | Template filler; it fits any deck | The subject and what is looked at | `label-headline` |
+| The same frame on every page: small line top left, large title, grey line, one chart, source at the bottom | Only the chart and the colour change, so every deck looks alike | Builds worked out from the subject and from what people do on the page (deep-decks §4) | `same-build` |
 | Text colliding, orphaned CJK characters, overflow | Generated in one pass without looking | Lock breaks with `<br>` + `data-expected-lines`; snapshot and look | `text-collision`, `line-wrap`, `overflow` |
 | Cream background + italic serif flourish + colored bar beside every text box | The current "tasteful" AI slide default | Make the accent mean something (one highlight per beat, tied to the claim) | review |
 | Generic 3D blobs, isometric people, glossy stock illustrations | Interchangeable across any topic | Real captures (Route A) or a crafted hero asset that clears the 3-layer fidelity bar (Route B) | review (hero gate) |
 | Icon style or background treatment drifting from beat to beat | Each slide generated in isolation | One visual system, decided in step 3, applied everywhere | review (contact sheet) |
 | Decorative fake dashboards: meaningless progress bars, KPIs, sparklines | Looks "data-driven" without data | Show real numbers or nothing | review (fact lens) |
-| A big number over a small label, page after page | Fills a page without saying anything about the number | Make the headline say what the number means; set the numbers it is compared with beside it | `no-claim` |
+| A big number over a small label, page after page | Fills a page without saying anything about the number | Say in a sentence what the number means; set the numbers it is compared with beside it | `no-claim` |
 | Everything centered and symmetric, identical rhythm on every beat | No hierarchy decision was made | Asymmetry, scale contrast, intentional empty space | review (contact sheet) |
 
 ---
@@ -52,6 +54,29 @@ Motion gives a deck away faster than any colour. Today the usual failure is not 
 ---
 
 ## 2. Structure & Content Tells
+
+### Titles
+
+The headline that is a sentence, 「營運變好了，人卻更累」, is now the commonest tell of all: every page announces its verdict like a newspaper, before anybody has looked at the picture. It is awkward to read out, blunt towards people in the room, and useless for finding a page again. A title tells people what they are looking at. Write it like the heading of a section in a good report: a short phrase with the subject and what is looked at, plus the place or period when another page could be meant. The finding has its own place in the page (deep-decks §3).
+
+| Reads as AI | What is wrong | Write |
+| :--- | :--- | :--- |
+| 圖書館週末人多一倍，座位卻一樣多 | 一句話把結論和轉折講完，圖還沒看 | 平日與週末的到館人數和座位數 |
+| 改成線上報名，沒來的人少了一半 | 新聞標題 | 線上報名前後的缺席率 |
+| 三個原因，讓公車越來越慢 | 賣關子 | 公車平均車速與停等時間 |
+| 現在，輪到你選 | 沒說這頁是什麼，還在指揮人 | 三個方案的費用和工期 |
+| 數字會說話：滿意度大揭密 | 冒號加口號 | 2025 年住戶滿意度 |
+| 現況分析 | 放在哪一頁都可以 | 各里垃圾量與清運班次 |
+| Signups doubled, but nobody came back | a verdict with a twist | Signups and return visits, January to June |
+| The moment everything changed | a teaser | Ticket sales before and after the price change |
+
+- **Read the titles alone, as a contents list.** A stranger can say on which page the waiting times are. If a title could stand on another page of the deck, add what is missing.
+- **Name the matter neutrally.** Who lost money, who was late and what people must do now belong in the page and in the talk, not in the largest words of the screen.
+- **In Chinese:** a noun phrase, usually with 的、與 or 前後; no comma, colon, question mark or full stop; no 卻、竟、其實、原來, no opening 「讓…」「把…」「用…」. A bracket may hold the period or the unit.
+- **The cover** carries the talk's own name if it has one, or else subject, kind and period (「社區圖書館座位使用調查」), and no verdict either.
+- A deck maker who asks for sentence titles gets them; set `META.lintAllow: ['sentence-title']`.
+
+### Structure
 
 | Tell | Do instead | Lint |
 | :--- | :--- | :--- |
@@ -92,7 +117,7 @@ Lint type: `internal-process` (stage text and `say`; the presenter-only `note` f
 
 - **"Not X, but Y" framing** (`contrast-frame`, flagged on 2+ beats): *it's not just a tool, it's a partner*; *this isn't about X, it's about Y*; *…, not a Y*. The most persistent tell in current models. State the point directly.
 - **Metaphor equations** (`metaphor-frame`): *hiding is a gamble*, *growth is a journey*, *design is a dance*. They sound profound and carry no information. Say what actually happens: *if a monster sees you hide, it waits outside the door*.
-- **Slogan cadence** (`slogan-cadence`, deck-level: 4+ headlines and at least 40% of them): headlines built as two or three clipped sentences, e.g. *Three lenses. Zero broken frames.*, *Stop formatting slides. Start directing beats.* One can land; a deck full of them reads like ad copy. The tell is the clipped couplet closed with a full stop. Say the finding the way you would tell a friend: *The queue halved once people could order ahead*.
+- **Slogan cadence** (`slogan-cadence`, deck-level: 4+ headlines and at least 40% of them): titles built as two or three clipped sentences, e.g. *Three lenses. Zero broken frames.*, *Stop formatting slides. Start directing beats.* One can land; a deck full of them reads like ad copy. The tell is the clipped couplet closed with a full stop. A title names what the page holds; the finding is said the way you would tell a friend: *The queue halved once people could order ahead*.
 - **Em dashes** (`em-dash`, more than one per four beats): the em dash is a legitimate mark and its presence proves nothing, but density is a tell. Prefer periods, commas, colons.
 - **Exclamation marks** (`exclamation`): hype by punctuation. Let the content carry the energy.
 - **Review only:** "Here's the thing:" and other rhetorical-question openers; "X: The Y of Z" colon titles; Title Case On Every Line; parenthetical asides in every sentence; every sentence the same length.
@@ -106,7 +131,7 @@ Lint type: `internal-process` (stage text and `say`; the presenter-only `note` f
 **句型：**
 
 - **比喻等式** (`metaphor-frame`)：「躲起來，是一場賭」「設計是一門藝術」「成長是一段旅程」「就像一場冒險」。聽起來有深度，其實沒有資訊。改成講實際會發生什麼：「被怪看見躲進衣櫃，牠會守在門口等你出來」。
-- **標語節奏** (`slogan-cadence`，整份簡報層級：4 個以上、且占標題 40% 以上)：「死一次，只賠一夜。」「每條規矩，都驗過。」「今晚，換你上山。」這種「短句，短句。」的兩拍標題，加上句號製造戲劇停頓。偶爾一個無妨，整份都是就像廣告文案。問題在「對仗＋句號」的廣告腔。改成平常會說的一句話，直接講出發現，例如「中午改成先點餐，排隊時間少了一半」，結尾不加句號。
+- **標語節奏** (`slogan-cadence`，整份簡報層級：4 個以上、且占標題 40% 以上)：「死一次，只賠一夜。」「每條規矩，都驗過。」「今晚，換你上山。」這種「短句，短句。」的兩拍標題，加上句號製造戲劇停頓。偶爾一個無妨，整份都是就像廣告文案。問題在「對仗＋句號」的廣告腔。標題改成說明這頁是什麼（「先點餐前後的排隊時間」），發現寫在頁面裡，用平常會說的一句話（「中午改成先點餐，排隊時間少了一半」）。
 - **對比腔** (`contrast-frame`)：「不是…，而是…」「不僅…更…」「與其說…不如說…」。偶爾一次無妨，整份簡報反覆出現就是 AI 腔。直接講結論。
 - **制式轉折**（人工審查）：「首先、其次、最後」「從另一個角度來看」「更有意思的是」「老實說」。
 - **翻譯腔**（人工審查）：「進行…的動作」「做出…的決定」「對於…來說」「透過…的方式」「基於…」。改成直接的動詞。
@@ -169,7 +194,7 @@ Run this on the contact sheet (`snapshot.mjs`), the real-speed sheets (`realtime
 2. **Source test:** point at every number. Can you name where it came from? If not, remove it or mark it `[missing]` and ask.
 3. **Speaker test:** read every `say` aloud. Would *this* speaker say it, in this room? Cut any sentence that sounds like a press release.
 4. **Glance test:** look at the contact sheet for five seconds. Do beats share one visual system *and* differ in composition? Any beat that looks like a template default?
-5. **Claim test:** read only the `META.spine` claims in order, then only the headlines. Each reading must make the argument the deck maker agreed to as claims, without the body text, start where the audience is and end on the promise kept or the ask. A section that joins with "and also" is a list item (craft-and-direction §0.3).
+5. **Claim test:** read only the `META.spine` claims in order, then only the findings. Each reading must make the argument the deck maker agreed to as claims, start where the audience is and end on the promise kept or the ask. A section that joins with "and also" is a list item (craft-and-direction §0.3).
 6. **Motion test:** open every `change-*.png`. Does each motion help the audience read the beat in the right order, and would the beat be worse without it? Are there two or three moments where the content itself moves, and are they where the story turns? Does each beat change say how the two beats relate, without one effect repeating into a pattern? Does anything pass through a phone's bezel, a page's edge or another object mid-motion?
 7. **Need-to-know test:** for every fact on stage, ask whether this audience would understand or act differently without it. Revision history, review rounds, tooling, and submission notes almost never pass.
 

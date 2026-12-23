@@ -65,8 +65,8 @@ function main() {
   const PLACEHOLDERS = /"\{\{(TITLE|LANG|FORMAT)\}\}"|\{\{(TITLE|LANG|FORMAT|[A-Z]+_PX)\}\}/g;
   // Type sizes on the 1920 stage: large enough for the back row, or for a laptop at arm's length.
   const PX = format === 'read'
-    ? { TITLE_PX: 116, HEAD_PX: 54, SUB_PX: 30, BODY_PX: 30, LABEL_PX: 26 }
-    : { TITLE_PX: 132, HEAD_PX: 62, SUB_PX: 34, BODY_PX: 36, LABEL_PX: 30 };
+    ? { TITLE_PX: 116, HEAD_PX: 50, FIND_PX: 38, BODY_PX: 30, LABEL_PX: 26 }
+    : { TITLE_PX: 132, HEAD_PX: 60, FIND_PX: 48, BODY_PX: 36, LABEL_PX: 30 };
   const fill = (m, quoted, bare) => {
     const value = { TITLE: title, LANG: lang, FORMAT: format, ...PX }[quoted || bare];
     return quoted ? jsString(value) : escapeHtml(value);
@@ -94,23 +94,21 @@ function main() {
         return `  { id: ${jsString(id)}, chapter: "${String(i).padStart(2, '0')} · TODO chapter", say: "TODO: one speakable line for this beat.",
     cast: { hero: ${f.hero} },
     groups: { crowd: (i) => ({ ...${f.crowd}, cls: i < ${Math.max(1, 24 - i * 3)} ? '' : 'gray', d: i * 20 }) },
-    text: [head(["TODO: the point,", "in one plain sentence"], ${f.at})] },`;
+    text: [page(["TODO: what this", "page holds"], "TODO: the one sentence the picture shows", ${f.at})] },`;
       })
       .join('\n');
-    // Deep decks and reports: evidence pages with a finding, an exhibit and a source line (references/deep-decks.md).
+    // Deep decks and reports: every page starts as its outline (title, evidence, finding, source), without a layout.
+    // The builds are worked out for each deck (references/deep-decks.md §4).
     // What comes after `close`, or is called a-something, is an appendix page: outside the count, no chapter, nothing to say.
     const close = ids.indexOf('close');
     const isAppendix = (id, i) => /^(a-|appendix)/.test(id) || (close > 0 && i > close);
     const evidencePages = ids
       .map((id, i) => (i === 0
-        ? `beats.push({ id: ${jsString(id)}, ground: 'field', say: ${format === 'read' ? '""' : '"TODO: who is speaking and what this answers, in one line."'}, text: [
-  /* the material itself as the picture: every observation, drawn large behind or beside the title */
-  { k: 'title', at: at(110, 150, 1500), html: \`<div class="title">\${lines([${jsString(escapeHtml(title))}])}</div>\` },
-  { k: 'line', at: at(110, 480, 1300), html: '<div class="body">TODO: the question this answers, from what data, for whom</div>' }] });`
-        : id === 'contents' ? `page('contents', '', { head: ["TODO: what this report covers"] });`
-          : `page(${jsString(id)}, ${isAppendix(id, i) ? '"TODO label: Appendix", { appendix: true,' : `"TODO chapter", {${format === 'read' ? '' : ' say: "TODO: what the speaker adds to this page.",'}`}
-  head: ["TODO: the finding, in one sentence with its number"], sub: 'TODO: what the exhibit shows (measure, unit, period)', src: 'TODO: source, period, n',
-  text: [/* the exhibit, its notes, and what follows from it */] });`))
+        ? `beats.push({ id: ${jsString(id)}, ground: 'field', say: ${format === 'read' ? '""' : '"TODO: who is speaking and what this answers, in one line."'}, text: outline({
+  title: \`<span data-title>\${${jsString(escapeHtml(title))}}</span>\`, evidence: 'TODO: the material itself, every observation, large', line: 'TODO: what this is, from what data, for whom' }) });`
+        : id === 'contents' ? `beats.push({ id: 'contents', say: '', text: outline({ title: 'TODO: what this report covers', evidence: 'TODO: contents(at(…))' }) });`
+          : `beats.push({ id: ${jsString(id)}, ${isAppendix(id, i) ? 'appendix: true' : 'chapter: "TODO chapter"'}, say: ${format === 'read' || isAppendix(id, i) ? '""' : '"TODO: what the speaker adds to this page."'}, text: outline({
+  title: 'TODO: what this page holds, as a heading', evidence: 'TODO: the exhibit', finding: 'TODO: the one sentence it proves', source: 'TODO: source, period, n', build: 'TODO: which build, and why this page needs it' }) });`))
       .join('\n');
     const evidence = format !== 'talk';
     const html = fs
@@ -129,7 +127,7 @@ function main() {
     }
     console.log(`NEW DECK (${ids.length} beat(s), cast runtime) -> ${outPath}`);
     console.log(evidence
-      ? 'Next: work the data, fill meta.spine and N, write one finding and one exhibit per page (references/deep-decks.md), then run lint.mjs and realtime.mjs.'
+      ? 'Next: work the data, fill meta.spine and N, give every page a title, an exhibit and a finding, work out the builds for this subject (references/deep-decks.md §4), then run lint.mjs and realtime.mjs.'
       : 'Next: design the cast (actors in #world), fill META.spine, write each beat as actor states, then run lint.mjs and realtime.mjs.');
     return;
   }

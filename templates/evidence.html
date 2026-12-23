@@ -18,15 +18,16 @@
 [data-ground=field]{ --paper:var(--field); --ink:var(--on-field); --muted:color-mix(in srgb,var(--on-field) 78%,var(--field)); --rule:color-mix(in srgb,var(--on-field) 34%,var(--field)); --focus:#FFC94D; --other:#8C99A3 }
 [data-ground]{ --bd-accent:var(--focus); --fig-paper:var(--paper); --fig-ink:var(--ink); --fig-muted:var(--muted); --fig-rule:var(--rule); --bd-paper:var(--paper); --bd-ink:var(--ink) }
 #stage{font-family:var(--text)} .bd-tx{color:var(--ink)}
-.title{font:700 {{TITLE_PX}}px/1.12 var(--display)}
-.mark{font:600 30px/1.4 var(--text);color:var(--muted)} /* not a colour the exhibits use: one colour means one thing */
+/* The parts of a page. Sizes to start from; where each part stands is decided below, build by build. */
+.title{font:700 {{TITLE_PX}}px/1.12 var(--display)} /* the cover */
 .head{font:700 {{HEAD_PX}}px/1.22 var(--display)}
-.sub{font:400 {{SUB_PX}}px/1.4 var(--text);color:var(--muted)}
+.find{font:700 {{FIND_PX}}px/1.35 var(--text)}
 .big{font:700 120px/1.05 var(--display)}
 .body{font:400 {{BODY_PX}}px/1.55 var(--text)} .body p{margin:0 0 .6em} .body b{font-weight:700}
-.src{font:400 23px/1.4 var(--text);color:var(--muted)}
-.foot{font:500 23px/1.4 var(--text);color:var(--muted);text-align:right} [data-goto]:not(tr){text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.src,.folio{font:400 23px/1.4 var(--text);color:var(--muted)}
+[data-goto]:not(tr){text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .toc{width:100%;border-collapse:collapse;font:400 36px/1.35 var(--text)} .toc td{padding:20px 0;border-bottom:1.5px solid var(--rule);vertical-align:baseline} .toc td:last-child{text-align:right;color:var(--muted)} .toc b{display:block;font-weight:700} .toc span{color:var(--muted);font-size:30px}
+.outline{font:400 34px/1.5 var(--text);padding:90px 110px} .outline b{display:inline-block;width:230px;color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
@@ -51,41 +52,43 @@ const meta = {
 const N = {};
 const SIZE = {{LABEL_PX}}; // chart labels: plot({ size: SIZE, … })
 
-// ---------- pages ----------
-const beats = [];
+// ---------- the parts of a page, without a place ----------
 const at = (x, y, w) => `left:${x}px;top:${y}px${w ? `;width:${w}px` : ''}`;
-// chapter: the question this section answers, in the audience's words (it stands above the headline)
-// head: the finding, one string per line · sub: what the exhibit shows (measure, unit, period) · src: source, period, n
-// field: true fills the stage with the deck's own colour, for the few pages that carry the talk
-// appendix: true for a page that is only opened when somebody asks; give it a label instead of a chapter: page('table', 'Appendix', { appendix: true, … })
-// values: what people can change on this page, with the setting it opens on. Then head, sub, any html and a figure's draw
-//   may be functions of them: page('price', '…', { values: { rate: 5 }, head: (v) => [`At ${v.rate}% …`], … }) (deep-decks §5)
-const own = (t, wrap) => (typeof t === 'function' ? (v) => wrap(t(v)) : wrap(t));
-function page(id, chapter, { head, sub = '', src = '', text = [], field = false, appendix = false, ...rest }) {
-  const rows = typeof head === 'function' ? head(rest.values) : head;
-  const top = chapter ? 100 : 72; const under = top + rows.length * {{HEAD_PX}} * 1.22 + 12;
-  beats.push({ id, chapter: appendix ? undefined : chapter, appendix, say: '', ground: field ? 'field' : '', ...rest, text: [
-    chapter && { k: `mark:${chapter}`, at: at(110, 50, 1500), html: `<div class="mark">${chapter}</div>` },
-    { k: `head:${rows}`, at: at(110, top, 1700), html: own(head, (t) => `<div class="head" data-expected-lines="${t.length}">${lines(t)}</div>`) },
-    sub && { k: `sub:${id}:${sub}`, at: at(110, under, 1700), html: own(sub, (t) => `<div class="sub">${t}</div>`) },
-    ...text,
-    src && { k: `src:${src}`, at: at(110, 1012, 1380), html: `<div class="src">${src}</div>` },
-  ].filter(Boolean) });
-}
+const own = (t, wrap) => (typeof t === 'function' ? (v) => wrap(t(v)) : wrap(t)); // a part may follow what people set: (v) => …
+// title: what this page holds, as a heading in a good report. No sentence, no verdict (ai-tells §2). An array sets the lines.
+const title = (t, place) => ({ k: `title:${t}`, at: place, html: `<div class="head" data-title data-expected-lines="${[].concat(t).length}">${lines([].concat(t))}</div>` });
+// finding: the one sentence this page proves, beside the marks that show it.
+const finding = (t, place) => ({ k: `find:${typeof t === 'function' ? t.toString().length : t}`, at: place, html: own(t, (s) => `<div class="find">${s}</div>`) });
+const source = (t, place) => ({ k: `src:${t}`, at: place, html: `<div class="src">${t}</div>` }); // source, period, n
+const words = (k, t, place) => ({ k, at: place, html: own(t, (s) => `<div class="body">${s}</div>`) });
+
+// ---------- the builds: TODO, work them out for this subject (deep-decks §4) ----------
+// What do people do on each page: compare all, follow one, try a setting, decide? What sheet or place does this subject
+// happen on, and where would a title, the evidence, a sentence and the source stand there? Draw all builds as grey boxes on
+// one sheet first. Then one function per build, named after what it is, that takes the parts and returns the text of a page:
+//   const margin = ({ name, says, from }) => [title(name, at(…)), finding(says, at(…)), source(from, at(…))];
+const FOLIO = ''; // where this deck numbers its pages: at(x, y, w); '' shows no numbers
+
+// ---------- pages ----------
+// chapter: the section of META.spine this page belongs to; it is not printed on the page
+// ground: 'field' fills the stage with the deck's own colour, for the few pages that carry the talk
+// appendix: true for a page that is only opened when somebody asks; it needs no chapter
+// values: what people can change on this page, with the setting it opens on; finding, html and draw may then be functions (deep-decks §5)
+const beats = [];
+const outline = (o) => [{ k: 'outline', at: 'left:0;top:0;width:1920px', html: `<div class="outline" data-beatdeck-skeleton>${Object.entries(o).map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('')}</div>` }]; // a page before it has a build
 /*BEATDECK:BEATS*/
 
-// Page numbers everywhere but the cover; in a deck people read alone, a contents page and a way back to it.
-const toc = beats.find((b) => b.id === 'contents');
-if (toc) {
-  toc.text.push({ k: 'toc', at: at(110, 250, 1700), html: `<table class="toc">${meta.spine.sections.map((s) => {
+// A report people read alone may open with its contents: contents(place) lists the sections of the spine with links.
+function contents(place) {
+  return { k: 'toc', at: place, html: () => `<table class="toc">${meta.spine.sections.map((s) => {
     const i = beats.findIndex((b) => b.chapter === s.chapter);
     return `<tr data-goto="${i >= 0 ? beats[i].id : 'contents'}"><td><b>${s.chapter}</b><span>${s.claim}</span></td><td>${i + 1}</td></tr>`;
-  }).join('')}</table>` });
+  }).join('')}</table>` };
 }
-const talk = beats.filter((b) => !b.appendix); const extra = beats.filter((b) => b.appendix); // the appendix is counted by itself
-beats.forEach((b, i) => {
-  if (i) b.text.push({ k: 'foot', at: at(1510, 1012, 300), html: `<div class="foot">${toc && b !== toc ? '<span data-goto="contents">TODO contents</span>　' : ''}${b.appendix ? `A${extra.indexOf(b) + 1}` : `${talk.indexOf(b) + 1} / ${talk.length}`}</div>` });
-});
+if (FOLIO) {
+  const talk = beats.filter((b) => !b.appendix); const extra = beats.filter((b) => b.appendix); // the appendix is counted by itself
+  beats.slice(1).forEach((b) => b.text.push({ k: 'folio', at: FOLIO, html: `<div class="folio">${b.appendix ? `A${extra.indexOf(b) + 1}` : `${talk.indexOf(b) + 1} / ${talk.length}`}</div>` }));
+}
 
 Beatdeck.stage({ meta, beats });
 </script>

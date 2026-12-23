@@ -9,6 +9,7 @@ import {
   countExclamations,
   isLabelHeadline,
   isSloganHeadline,
+  isSentenceTitle,
   narrationOverlap,
 } from './lib/copy-rules.mjs';
 
@@ -557,18 +558,23 @@ async function inspectActiveBeat(page, format) {
     const textOf = (el) => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
     let headline = '';
     let headlineBox = null;
+    let titleBlock = null;
+    let titleAt = null; // where the page's title stands, for the check across pages
     const sr = stage.getBoundingClientRect();
     const k = sr.width / 1920 || 1;
     // The largest text may be the number that proves the point. The headline is the largest sentence in the top third.
     {
       const said = (t) => (t.match(/[㐀-鿿぀-ヿ]/g) || []).length >= 5 || (t.match(/[A-Za-z]{2,}/g) || []).length >= 3;
-      const top = sizedText.filter((q) => q.font >= 40 && (q.el.getBoundingClientRect().top - sr.top) / k < 360 && said(textOf(blockOf(q.el))));
+      const marked = sizedText.filter((q) => q.el.closest('[data-title]'));
+      const top = marked.length ? marked : sizedText.filter((q) => q.font >= 40 && (q.el.getBoundingClientRect().top - sr.top) / k < 360 && said(textOf(blockOf(q.el))));
       if (top.length) topEl = top.reduce((a, q) => (q.font > a.font ? q : a)).el;
     }
     if (topEl) {
       const block = blockOf(topEl);
       const text = textOf(block);
       if (!allows(block, 'label-headline')) headline = text;
+      titleBlock = topEl.closest('[data-title]') || block;
+      { const q = titleBlock.getBoundingClientRect(); titleAt = { x: Math.round((q.left - sr.left) / k), y: Math.round((q.top - sr.top) / k) }; }
       const br = block.getBoundingClientRect();
       const align = getComputedStyle(block).textAlign;
       // Only blocks set left (not centred titles) share a left edge with the rest of the deck.
@@ -576,11 +582,12 @@ async function inspectActiveBeat(page, format) {
         headlineBox = { left: Math.round((br.left - sr.left) / k), top: Math.round((br.top - sr.top) / k) };
       }
     }
-    // Does the page say something? A headline-size sentence, as opposed to a number, a unit or a topic label.
+    // Does the page say something? A sentence besides the title, as opposed to a number, a unit or a topic label.
     // Words of one size in one block read as one line; "平均", "6", "分鐘" and "排隊" at four sizes do not.
     const readTogether = new Map();
-    for (const t of sizedText.filter((x) => x.font >= 44)) {
+    for (const t of sizedText.filter((x) => x.font >= 29.5)) {
       const block = blockOf(t.el);
+      if (titleBlock && titleBlock.contains(t.el) && !allows(block, 'no-claim')) continue;
       if (allows(block, 'no-claim')) readTogether.set(block, 'allowed by the author, on purpose');
       const key = Array.from(readTogether.keys()).find((k) => k.block === block && Math.abs(k.font / t.font - 1) < 0.15) || { block, font: t.font };
       readTogether.set(key, `${readTogether.get(key) || ''} ${t.text}`);
@@ -671,7 +678,7 @@ async function inspectActiveBeat(page, format) {
     const numbers = (onStage.match(/\d[\d,.]*/g) || []).length;
     const hasSource = /來源|出處|出自|引自|資料[:：]|資料(?:取自|來自)|同(?:上|前)一?頁|\bsources?\b|\bdata(?::| from\b)|\bn\s*=\s*\d/i.test(onStage);
 
-    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineBox, hasClaim, anchors, fonts, numbers, hasSource, smallShare };
+    return { issues, warnings, fingerprint, boxedCount: boxed.length, segments, headline, headlineBox, titleAt, titleAllowed: !!titleBlock && allows(titleBlock, 'sentence-title'), hasClaim, anchors, fonts, numbers, hasSource, smallShare };
   }, format);
 }
 
@@ -1280,7 +1287,10 @@ async function main() {
         perBeat[i] = {
           headlineBox: inspected.headlineBox,
           anchors: inspected.anchors || [],
-          hasClaim: inspected.hasClaim,
+          // A title written as a sentence says it too, badly placed (sentence-title).
+          hasClaim: inspected.hasClaim || isSentenceTitle(inspected.headline),
+          title: inspected.titleAllowed ? '' : inspected.headline,
+          titleAt: inspected.titleAt,
           unsourced: i > 0 && inspected.numbers >= 4 && !inspected.hasSource,
           numbers: inspected.numbers,
           small: i > 0 && !apiInfo.beats[i].appendix && inspected.smallShare > 0.45,
@@ -1338,7 +1348,7 @@ async function main() {
         if (inspected.headline && isLabelHeadline(inspected.headline)) {
           pushOnce('stage', {
             type: 'label-headline',
-            message: `Headline "${inspected.headline}" is a topic label (agenda / thank-you style); state the beat's claim instead`,
+            message: `Headline "${inspected.headline}" names nothing on this page; write what it holds, the subject and what is looked at`,
           });
         }
         if (!sayAllowed('read-aloud')) {
@@ -1361,8 +1371,30 @@ async function main() {
         warnings.push({
           beat: 'deck',
           type: 'no-claim',
-          message: `${silent.length} of ${total} pages show a number or a label but no sentence that says what it means (beats ${silent.join(', ')}); put the point on the page as the headline and keep the number as its evidence`,
+          message: `${silent.length} of ${total} pages have no sentence that says what they show (beats ${silent.join(', ')}); the title names the page, so write the finding beside the picture, in the second-largest words, and keep the number as its evidence`,
         });
+      }
+
+      // A title names what the page holds; the verdict belongs in the page (ai-tells §2).
+      const spoken = perBeat.map((b, i) => (b && b.title && isSentenceTitle(b.title) && !(deckTally.slogans.length >= 4 && deckTally.slogans.includes(`${i + 1}`)) ? { i, t: b.title } : null)).filter(Boolean);
+      if (!sayAllowed('sentence-title') && !isSkeleton && spoken.length >= 3 && spoken.length >= deckTally.headlines / 3) {
+        warnings.push({
+          beat: 'deck',
+          type: 'sentence-title',
+          message: `${spoken.length} of ${deckTally.headlines} titles are sentences or verdicts (${spoken.slice(0, 3).map((q) => `beat ${q.i + 1} "${q.t.slice(0, 40)}"`).join(', ')}${spoken.length > 3 ? ', …' : ''}); let the title name what the page holds, like a heading in a report, and write the finding beside the picture`,
+        });
+      }
+      // One frame for a whole deck: only the chart and the colour change.
+      const framed = perBeat.map((b, i) => (i > 0 && b && b.titleAt && !apiInfo.beats[i].appendix ? { i, ...b.titleAt } : null)).filter(Boolean);
+      if (apiInfo.format !== 'talk' && !sayAllowed('same-build') && !isSkeleton && framed.length >= 7) {
+        const same = framed.map((a) => framed.filter((b) => Math.abs(a.x - b.x) <= 40 && Math.abs(a.y - b.y) <= 40).length);
+        if (Math.max(...same) > framed.length * 0.7) {
+          warnings.push({
+            beat: 'deck',
+            type: 'same-build',
+            message: `${Math.max(...same)} of ${framed.length} pages have their title in one place, so the deck is one frame with a changing chart; work out three to five builds from the subject and from what people do on each page (deep-decks §4)`,
+          });
+        }
       }
 
       // One composition held page after page reads as one slide with a changing caption.
@@ -1373,7 +1405,7 @@ async function main() {
           warnings.push({
             beat: 'deck',
             type: 'number-crowd',
-            message: `${crowded.length} of ${total} pages show more than ten numbers each (beats ${crowded.join(', ')}); keep those that prove the headline, draw the others as things that can be counted, or move them to the notes. If this audience has to compare or check them, say so with META.density: "dense"`,
+            message: `${crowded.length} of ${total} pages show more than ten numbers each (beats ${crowded.join(', ')}); keep those that prove the finding, draw the others as things that can be counted, or move them to the notes. If this audience has to compare or check them, say so with META.density: "dense"`,
           });
         }
       }

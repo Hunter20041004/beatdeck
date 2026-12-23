@@ -1533,6 +1533,17 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'zh-Hant' }, beats: [${beats}] });
     // A headline set as masked lines is read whole, not only its first line.
     cw = claimDeck('slogans', [cover, ...['一次點擊。|一個變化。', '一份檔案。|五種輸出。', '一個舞台。|一組演員。', '少一點字。|多一點戲。'].map((t, i) => `${i % 2 ? L : R}head('${t.split('|')[0]}', '${t.split('|')[1]}', ${i % 2 ? 140 : 960})] }`)].join(','));
     assert.ok(cw.some((x) => x.type === 'slogan-cadence' && /4 of 5/.test(x.message)), `two-line slogans on the cast runtime must be flagged (${JSON.stringify(cw)})`);
+    // A title names what the page holds. Sentences, verdicts and colon pairs are flagged; the same facts under headings pass.
+    const named = (t, says, x) => `{ say: 'x', cast: { a: { x: ${x === 140 ? 1400 : 440}, y: 560 } }, text: [{ k: 't', at: at(${x}), html: '<div class="head" data-title style="font-size:60px">${t}</div>${says ? `<div style="font-size:40px">${says}</div>` : ''}' }] }`;
+    const verdicts = ['週末人多一倍，座位卻一樣多', '缺席的人少了一半', '三個原因讓公車越來越慢', '滿意度大揭密：數字會說話'];
+    const headings = ['平日與週末的到館人數（2025 年）', '線上報名前後的缺席率', '公車平均車速與停等時間', '住戶滿意度，2025 年'];
+    cw = claimDeck('verdicts', [cover, ...verdicts.map((t, i) => named(t, '', i % 2 ? 960 : 140))].join(','));
+    assert.ok(cw.some((x) => x.type === 'sentence-title' && /4 of 5 titles/.test(x.message)), `titles written as verdicts must be flagged (${JSON.stringify(cw)})`);
+    assert.ok(!cw.some((x) => x.type === 'no-claim'), 'a verdict in the title is badly placed, not missing');
+    cw = claimDeck('headings', [cover, ...headings.map((t, i) => named(t, `${verdicts[i]}，這是這一頁要說的`, i % 2 ? 960 : 140))].join(','));
+    assert.deepEqual(cw.filter((x) => ['sentence-title', 'no-claim', 'label-headline'].includes(x.type)), [], 'headings with the finding on the page must pass');
+    cw = claimDeck('headings-only', [cover, ...headings.map((t, i) => named(t, '', i % 2 ? 960 : 140))].join(','));
+    assert.ok(cw.some((x) => x.type === 'no-claim' && /4 of 5 pages/.test(x.message)), `a heading alone does not say what the page shows (${JSON.stringify(cw)})`);
     // The recorder allows the runtime's own move time, and still flags a page that keeps assembling after it.
     claimDeck('late', [cover, `${L}head('第一句先到，', '方塊跟著到')] }`, "{ say: 'x', cast: { a: { x: 440, y: 560, d: 1800 } }, text: [head('第二句先到，', '方塊兩秒後才動', 960)] }"].join(','));
     const lateRun = runNode('scripts/realtime.mjs', [path.join(tmpDir, 'claims', 'late.html'), '--out', path.join(tmpDir, 'claims', 'late-rt')]);
@@ -1555,7 +1566,7 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'zh-Hant' }, beats: [${beats}] });
     }
     const back = path.join(deepDir, 'back', 'deck.html');
     assert.equal(runNode('scripts/new-deck.mjs', [back, '--format', 'deep', '--title', 'T', '--ids', 'cover,first,a-early,close,table']).status, 0);
-    assert.deepEqual([...fs.readFileSync(back, 'utf8').matchAll(/^page\("([^"]+)".*$/gm)].map((m) => [m[1], /appendix: true/.test(m[0])]), [['first', false], ['a-early', true], ['close', false], ['table', true]], 'what follows the close, or is called a-…, is an appendix page');
+    assert.deepEqual([...fs.readFileSync(back, 'utf8').matchAll(/^beats\.push\(\{ id: "([^"]+)".*$/gm)].slice(1).map((m) => [m[1], /appendix: true/.test(m[0])]), [['first', false], ['a-early', true], ['close', false], ['table', true]], 'what follows the close, or is called a-…, is an appendix page');
     assert.equal(lintOf(back).errors.length, 0);
     assert.notEqual(runNode('scripts/new-deck.mjs', [path.join(deepDir, 'x.html'), '--format', 'read', '--engine', 'scenes']).status, 0, 'reports run on the cast engine only');
     assert.notEqual(runNode('scripts/new-deck.mjs', [path.join(deepDir, 'y.html'), '--format', 'slides']).status, 0, 'an unknown format must be refused');
@@ -1587,6 +1598,10 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en', format: '${format}', lintAllow:
     assert.ok(typesOf(deepDeck('g-talk', 'talk', growing(6), '')).includes('layout-repeat'), 'six pages in one framing are too many for a short talk');
     assert.ok(!typesOf(deepDeck('g-deep', 'deep', growing(6), '')).includes('layout-repeat'), 'a deep deck may let one chart grow over six pages');
     assert.ok(typesOf(deepDeck('g-long', 'deep', growing(10), '')).includes('layout-repeat'), 'ten pages in one framing are too many for any deck');
+    // The template gives a deep deck no layout, and lint notices a deck that puts every title in one place.
+    assert.ok(!/\bat\(\d/.test(fs.readFileSync(back, 'utf8').split('// ---------- pages ----------')[1]), 'a fresh deep deck must not bring places for the parts of its pages');
+    assert.ok(typesOf(deepDeck('one-frame', 'deep', growing(10), "'layout-repeat'")).includes('same-build'), 'one frame for every page must be flagged');
+    assert.ok(!typesOf(deepDeck('one-frame-short', 'deep', growing(6), "'layout-repeat'")).includes('same-build'), 'a short deck may keep one frame');
     const numbers = (tail) => ['cover', 'b', 'c', 'd'].map((id, i) => `{ id: '${id}', say: 'x', text: [head('Rain fell on more days than before ${i}'), body('12 days in 1990, 19 in 2000, 31 in 2010${tail}', ${300 + i})] }`).join(',');
     assert.ok(typesOf(deepDeck('unsourced', 'deep', numbers(''))).includes('no-source'), 'number pages without a source line must be flagged');
     assert.ok(!typesOf(deepDeck('sourced', 'deep', numbers('. Source: weather service'))).includes('no-source'), 'a source line is enough');
