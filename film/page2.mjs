@@ -1,0 +1,3 @@
+import { open } from './browser.mjs';
+const [html,out,q='',dpr='1']=process.argv.slice(2), b=await open(), p=await b.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:+dpr}); p.on('pageerror',e=>console.log('ERR',e.message)); await p.goto('file://'+html+q); await p.evaluate(()=>document.fonts.ready); await p.waitForTimeout(300);
+console.log(JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('h1,p')].map(e=>{const r=document.createRange();r.selectNodeContents(e);const q=r.getBoundingClientRect();return [e.innerText.replace(/\s+/g,' ').slice(0,22),Math.round(q.left),Math.round(q.top),Math.round(q.right),Math.round(q.bottom)]})))); await p.screenshot({path:out}); await b.close();

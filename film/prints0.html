@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:H;src:url(fonts/huninn.ttf)}@font-face{font-family:D;src:url(fonts/dela3.ttf)}body{margin:0;background:transparent}svg{display:block;width:1400px;height:1400px}text{text-anchor:middle}</style>
+<body><script>
+const R=700,P=590,NS='';const wrap=(id,bg,inner)=>`<svg id="${id}" viewBox="-700 -700 1400 1400"><defs><clipPath id="c${id}"><circle r="${P}"/></clipPath></defs><path fill="#fff" fill-rule="evenodd" d="M-700 0a700 700 0 1 0 1400 0a700 700 0 1 0-1400 0M-664 0a664 664 0 1 0 1328 0a664 664 0 1 0-1328 0"/><g clip-path="url(#c${id})"><rect x="-700" y="-700" width="1400" height="1400" fill="${bg}"/>${inner}</g></svg>`;
+const T=(s,x,y,z,f,c,k=0,o='')=>`<text x="${x}" y="${y}" font-family="${f}" font-size="${z}" fill="${c}" stroke="${c}" stroke-width="${k}" stroke-linejoin="round" ${o}>${s}</text>`;
+const arcT=(id,r,a0,s,z,c,k)=>{const n=[...s];return n.map((ch,i)=>{const a=(a0+i*(z*1.12/r*57.3))*Math.PI/180;return `<text transform="translate(${r*Math.sin(a)} ${-r*Math.cos(a)}) rotate(${a*180/Math.PI})" font-family="H" font-size="${z}" fill="${c}" stroke="${c}" stroke-width="${k}" stroke-linejoin="round" y="${z*.36}">${ch}</text>`}).join('')};
+const rays=(c,n)=>Array.from({length:n},(_,i)=>`<path d="M0 0L${900*Math.cos(i*2*Math.PI/n)} ${900*Math.sin(i*2*Math.PI/n)}L${900*Math.cos((i+.5)*2*Math.PI/n)} ${900*Math.sin((i+.5)*2*Math.PI/n)}Z" fill="${c}"/>`).join('');
+const tear=(x,y)=>{const n=8,q=[];for(let i=0;i<n*2;i++){const a=i*Math.PI/n+.13,r=i%2?84+((i*37)%9):101+((i*53)%27);q.push([x+r*Math.cos(a),y+r*Math.sin(a)])}let s=`<path d="M${q.map(v=>v.join(' ')).join('L')}Z" fill="#3B1F10"/>`;for(let i=1;i<n*2;i+=2){const a=q[i-1],b=q[(i+1)%(n*2)],c=[x+(q[i][0]-x)*.62,y+(q[i][1]-y)*.62];s+=`<path d="M${q[i]}L${[(a[0]+q[i][0])/2,(a[1]+q[i][1])/2]}L${c}L${[(b[0]+q[i][0])/2,(b[1]+q[i][1])/2]}Z" fill="#FFFDF4"/>`}return s};const dots=(c)=>{let s='';for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++)s+=`<circle cx="${i*118+(j%2?59:0)}" cy="${j*102}" r="34" fill="${c}"/>`;return s};
+const stripes=(c,w)=>Array.from({length:14},(_,i)=>`<rect x="${-700+i*2*w}" y="-700" width="${w}" height="1400" fill="${c}"/>`).join('');
+document.body.innerHTML=[
+ wrap('main0','#FFF3D6',arcT('a',508,-86,'台灣人一年大概喝掉',100,'#07402F',2.5)+T('10',10,104,530,'D','#E4322B')+T('億杯',0,410,300,'D','#E4322B')),
+ wrap('left','#F7B500',T('少',250,-20,330,'D','#1B1B1B')+T('冰',250,330,330,'D','#1B1B1B')),
+ wrap('right','#0E7F5C',T('半',-250,-20,330,'D','#FFF3D6')+T('糖',-250,330,330,'D','#FFF3D6')),
+ wrap('rays','#E4322B',rays('#FFF3D6',18)), wrap('dots','#FFF3D6',dots('#5A2E17')), wrap('blue','#1E5BD6',stripes('#FFF3D6',58)), wrap('rings','#F26A8D',[560,440,320,200,80].map((r,i)=>`<circle r="${r}" fill="${i%2?'#F26A8D':'#FFF3D6'}"/>`).join(''))].join('');
+</script></body>

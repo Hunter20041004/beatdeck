@@ -1,0 +1,9 @@
+venv
+rough/
+out/
+prints/
+look1/
+rep/tex/
+rep/geo*.json
+rep/words.html
+__pycache__/
