@@ -100,6 +100,14 @@ function main() {
     // Deep decks and reports: every page starts as its outline (title, evidence, finding, source), without a layout.
     // The builds are worked out for each deck (references/deep-decks.md §4).
     // What comes after `close`, or is called a-something, is an appendix page: outside the count, no chapter, nothing to say.
+    // Pages every recommendation report has (deep-decks §6) start with what belongs on them.
+    const KNOWN = {
+      recommendation: ['what is recommended, as a heading', 'last year, this year and the forecast in a small table; two to four reasons, each with a number and a link to its page', 'the recommendation with its number and its date, in the largest words'],
+      compare: ['what is compared', 'every candidate in the same rows, the weak sides of the choice included: table({ pick })', 'we choose X because …'],
+      calculation: ['how the number was worked out', 'the calculation term by term: reported, forecast by somebody else or assumed by us; a second way to get near it; a slider for the term people will argue about', 'the result, following the slider'],
+      cases: ['the cases for next year', 'plot().forecast() and a table: what must happen in each case and what the number is then', 'how far off the number could be'],
+      risks: ['what would change the number', 'for each risk: how it stands today, the figure or date to watch, what it does to the number', 'the one that matters most, with its size'],
+    };
     const close = ids.indexOf('close');
     const isAppendix = (id, i) => /^(a-|appendix)/.test(id) || (close > 0 && i > close);
     const evidencePages = ids
@@ -108,7 +116,7 @@ function main() {
   title: \`<span data-title>\${${jsString(escapeHtml(title))}}</span>\`, evidence: 'TODO: the material itself, every observation, large', line: 'TODO: what this is, from what data, for whom' }) });`
         : id === 'contents' ? `beats.push({ id: 'contents', say: '', text: outline({ title: 'TODO: what this report covers', evidence: 'TODO: contents(at(…))' }) });`
           : `beats.push({ id: ${jsString(id)}, ${isAppendix(id, i) ? 'appendix: true' : 'chapter: "TODO chapter"'}, say: ${format === 'read' || isAppendix(id, i) ? '""' : '"TODO: what the speaker adds to this page."'}, text: outline({
-  title: 'TODO: what this page holds, as a heading', evidence: 'TODO: the exhibit', finding: 'TODO: the one sentence it proves', source: 'TODO: source, period, n', build: 'TODO: which build, and why this page needs it' }) });`))
+  title: 'TODO: ${(KNOWN[id] || ['what this page holds, as a heading'])[0]}', evidence: 'TODO: ${(KNOWN[id] || [0, 'the exhibit'])[1]}', finding: 'TODO: ${(KNOWN[id] || [0, 0, 'the one sentence it proves'])[2]}', source: 'TODO: source, period, n', build: 'TODO: which build, and why this page needs it' }) });`))
       .join('\n');
     const evidence = format !== 'talk';
     const html = fs

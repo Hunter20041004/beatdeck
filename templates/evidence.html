@@ -24,7 +24,8 @@
 .find{font:700 {{FIND_PX}}px/1.35 var(--text)}
 .big{font:700 120px/1.05 var(--display)}
 .body{font:400 {{BODY_PX}}px/1.55 var(--text)} .body p{margin:0 0 .6em} .body b{font-weight:700}
-.src,.folio{font:400 23px/1.4 var(--text);color:var(--muted)}
+.src,.folio,.sections{font:400 23px/1.4 var(--text);color:var(--muted)}
+.sections{display:flex;gap:36px} .sections [data-goto]{text-decoration:none} .sections [aria-current]{color:var(--ink);font-weight:700}
 [data-goto]:not(tr){text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .toc{width:100%;border-collapse:collapse;font:400 36px/1.35 var(--text)} .toc td{padding:20px 0;border-bottom:1.5px solid var(--rule);vertical-align:baseline} .toc td:last-child{text-align:right;color:var(--muted)} .toc b{display:block;font-weight:700} .toc span{color:var(--muted);font-size:30px}
 .outline{font:400 34px/1.5 var(--text);padding:90px 110px} .outline b{display:inline-block;width:230px;color:var(--muted);font-weight:600}
@@ -42,7 +43,7 @@
 <script src="beatdeck-figures.js"></script>
 <script>
 // Read references/deep-decks.md before filling this in.
-const { spawn, lines, plot, ranking, bridge, figure, slider, choices } = Beatdeck;
+const { spawn, lines, plot, ranking, bridge, table, rating, figure, slider, choices } = Beatdeck;
 const meta = {
   title: "{{TITLE}}", lang: "{{LANG}}", format: "{{FORMAT}}", speechRate: 3.6, targetMinutes: 0,
   spine: { promise: "TODO", protagonist: "", shape: "TODO", from: "TODO", to: "TODO", sections: [] },
@@ -68,6 +69,7 @@ const words = (k, t, place) => ({ k, at: place, html: own(t, (s) => `<div class=
 // one sheet first. Then one function per build, named after what it is, that takes the parts and returns the text of a page:
 //   const margin = ({ name, says, from }) => [title(name, at(…)), finding(says, at(…)), source(from, at(…))];
 const FOLIO = ''; // where this deck numbers its pages: at(x, y, w); '' shows no numbers
+const SECTIONS = ''; // where the names of the sections stand on every page, the present one marked: at(x, y, w); for a report people look things up in
 
 // ---------- pages ----------
 // chapter: the section of META.spine this page belongs to; it is not printed on the page
@@ -84,6 +86,10 @@ function contents(place) {
     const i = beats.findIndex((b) => b.chapter === s.chapter);
     return `<tr data-goto="${i >= 0 ? beats[i].id : 'contents'}"><td><b>${s.chapter}</b><span>${s.claim}</span></td><td>${i + 1}</td></tr>`;
   }).join('')}</table>` };
+}
+if (SECTIONS) {
+  const first = (s) => beats.find((b) => b.chapter === s.chapter);
+  beats.slice(1).filter((b) => !b.appendix).forEach((b) => b.text.push({ k: 'sections', at: SECTIONS, html: `<div class="sections">${meta.spine.sections.filter(first).map((s) => `<span ${s.chapter === b.chapter ? 'aria-current="page"' : `data-goto="${first(s).id}"`}>${s.chapter}</span>`).join('')}</div>` }));
 }
 if (FOLIO) {
   const talk = beats.filter((b) => !b.appendix); const extra = beats.filter((b) => b.appendix); // the appendix is counted by itself

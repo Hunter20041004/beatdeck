@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 年晶圓代工展望</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Type: Noto Sans TC, black for a page's name, IBM Plex Sans for the figures. Colour: blue is TSMC and nothing else, darker for a newer process;
+   grey is everybody else; orange is a risk. The pages are set like a chip's data sheet: a heading in the corner of its table, thin rules, few words. */
+:root{ --text:"IBM Plex Sans","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; --title:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; --bd-viewport:#05070D }
+[data-ground=paper]{ --paper:#FFFFFF; --ink:#0D1526; --muted:#55617A; --rule:#D4DAE4; --tsmc:#1F4FE0; --n2:#0A1D63; --n3:#1F4FE0; --n5:#A9C0F8; --n7:#D3DEFB; --old:#E9EDF4; --rest:#8A94A6; --risk:#CF4A12; --disc:#F1F4F9; --rim:#C3CBD8; --plan:none }
+[data-ground=field]{ --paper:#070B14; --ink:#FFFFFF; --muted:#AEB9CC; --rule:#2A3448; --tsmc:#8FB0FF; --rest:#7D8798; --risk:#FFA26B; --disc:#141C2C; --rim:#3A4968; --plan:var(--chip) }
+[data-ground]{ --bd-accent:var(--tsmc); --fig-paper:var(--paper); --fig-ink:var(--ink); --fig-muted:var(--muted); --fig-rule:var(--rule); --bd-paper:var(--paper); --bd-ink:var(--ink) }
+#stage{font-family:var(--text)} .bd-tx{color:var(--ink)}
+.title{font-family:var(--title);font-weight:900;font-size:124px;line-height:1.16}
+.head{font-family:var(--title);font-weight:900;font-size:54px;line-height:1.25}
+.find{font-weight:500;font-size:42px;line-height:1.4}
+.big{font-family:var(--title);font-weight:900;font-size:120px;line-height:1;color:var(--tsmc)}
+.body{font-weight:400;font-size:34px;line-height:1.5} .body b{font-weight:700}
+.quiet{color:var(--muted);font-size:30px;line-height:1.5}
+.src,.sections,.folio{font-size:23px;line-height:1.45;color:var(--muted)}
+.sections{display:flex;gap:36px} .sections [aria-current]{color:var(--ink);font-weight:700} .folio{text-align:right}
+[data-goto]{text-decoration:none} small [data-goto]{text-decoration:underline;text-underline-offset:6px}
+.fig-table .is-pick b{color:var(--tsmc)}
+/* One die is 200 million dollars of revenue in one quarter, on every page. On the dark pages it wears the plan of a chip. */
+.die{width:40px;height:40px;background-color:var(--c);background-image:var(--plan);clip-path:polygon(var(--q));box-shadow:inset 0 0 0 7px var(--edge,transparent)}
+.disc{border-radius:50%;background:var(--disc);box-shadow:inset 0 0 0 3px var(--rim)}
+.sheet{width:1920px;height:1080px}
+.key{font-size:27px} .key i{display:inline-block;width:20px;height:20px;margin-right:12px;box-sizing:border-box;background:var(--tsmc)} .key i.next{background:none;border:4px solid var(--tsmc)}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+  <div id="world">
+    <div class="disc" data-cast="disc"></div>
+    <div class="sheet" data-cast="columns"></div>
+    <div data-group="dies"></div>
+    <div class="sheet" data-cast="totals"></div>
+  </div>
+</div></div>
+<script src="beatdeck-stage.js"></script>
+<script src="beatdeck-figures.js"></script>
+<script>
+const { spawn, lines, plot, table, rating, figure, slider } = Beatdeck;
+
+// ---------- the numbers, in 100 million US dollars. Every page reads them from here ----------
+// TrendForce's ranking, quarter by quarter: TSMC's revenue and its share of all foundry revenue.
+const Q = [['2025', 'Q2', 302.4, 70.2], ['2025', 'Q3', 330.6, 71.0], ['2025', 'Q4', 337.3, 70.4], ['2026', 'Q1', 358.6, 72.3], ['2026', 'Q2', 402.0, 72.5], ['2026', 'Q3', 467.0, 74.0]]
+  .map(([y, q, tsmc, share]) => ({ y, q, tsmc, share, all: tsmc / share * 100 }));
+const NOW = Q[5]; const AGO = Q[1];
+// TSMC's own reports: revenue, gross margin, and what 2, 3, 5 and 7 nm bring in, in % of wafer revenue.
+const TSM = [['25Q1', 255.3, 58.8, [0, 22, 36, 15]], ['25Q2', 300.7, 58.6, [0, 24, 36, 14]], ['25Q3', 331.0, 59.5, [0, 23, 37, 14]], ['25Q4', 337.3, 62.3, [0, 28, 35, 14]], ['26Q1', 359.0, 66.2, [0, 25, 36, 13]], ['26Q2', 402.0, 67.7, [3, 30, 33, 11]], ['26Q3', 467.2, 66.4, [8, 33, 28, 10]]]
+  .map(([k, revenue, margin, nodes]) => ({ k, revenue, margin, nodes, newest: nodes[0] + nodes[1], advanced: nodes.reduce((a, b) => a + b, 0) }));
+const T_NOW = TSM[6]; const T_AGO = TSM[2];
+const GUIDE = 533; // TSMC's guidance for 2026 Q4, 523 to 543: the middle
+// 2026 is three quarters of results and one estimate: TSMC's guidance, and +5% for the others, as SMIC and GlobalFoundries guide.
+const Y25 = { tsmc: 1224, share: 69.9 }; Y25.all = Y25.tsmc / Y25.share * 100;
+const Y26 = { tsmc: Q[3].tsmc + Q[4].tsmc + Q[5].tsmc + GUIDE, rest: Q.slice(3).reduce((a, q) => a + q.all - q.tsmc, 0) + (NOW.all - NOW.tsmc) * 1.05 };
+Y26.all = Y26.tsmc + Y26.rest; Y26.share = Y26.tsmc / Y26.all * 100;
+const next = (up, others, lost = 0) => { const tsmc = Y26.tsmc * (1 + up / 100) * (1 - lost); const rest = Y26.rest * (1 + others / 100); return { up, tsmc, rest, all: tsmc + rest, share: tsmc / (tsmc + rest) * 100 }; };
+const BASE = { up: 34, rest: 20 }; const WORSE = 21; const BETTER = 44;
+const Y27 = next(BASE.up, BASE.rest); const CASES = [next(WORSE, BASE.rest), Y27, next(BETTER, BASE.rest)];
+const IDC = { all: 3030, share: 77 };
+const n0 = (v) => Math.round(v).toLocaleString('en-US'); const pc = (v, d = 1) => `${v.toFixed(d)}%`;
+
+// ---------- the dies: one is 200 million dollars ----------
+const count = (v) => Math.round(v / 2);
+const NOW_ALL = count(NOW.all); const NOW_TSMC = count(NOW.tsmc);
+const NEXT_ALL = count(Y27.all / 4); const MORE = count(Y27.tsmc / 4) - NOW_TSMC; // an average quarter of 2027
+spawn('[data-group="dies"]', NEXT_ALL, 'die');
+// Today's dies first, TSMC's before the others', then the ones 2027 adds around them, in the same order.
+const isTsmc = (i) => i < NOW_TSMC || (i >= NOW_ALL && i < NOW_ALL + MORE);
+const GRID = []; for (let x = -13.5; x < 14; x += 1) for (let y = -13.5; y < 14; y += 1) GRID.push({ x, y, d: Math.hypot(x, y) + (x * 7 + y) * 1e-4 });
+GRID.sort((a, b) => a.d - b.d);
+const across = (a, b) => (a.x * 1.15 - a.y) - (b.x * 1.15 - b.y); // from the lower left to the upper right
+const SEAT = [...GRID.slice(0, NOW_ALL).sort(across), ...GRID.slice(NOW_ALL, NEXT_ALL).sort(across)];
+// How a camera sees a point of the wafer: { x, y } its centre, p the width of a die, tilt 0 = facing us.
+const see = (u, v, o) => { const k = 34 / (34 - v * Math.sin(o.tilt || 0)); return [o.x + o.p * u * k, o.y + o.p * v * Math.cos(o.tilt || 0) * k]; };
+const box = (pts) => { const xs = pts.map((q) => q[0]); const ys = pts.map((q) => q[1]); const [a, b, c, d] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; return { x: (a + b) / 2, y: (c + d) / 2, w: b - a, h: d - c }; };
+const rim = (o, r) => { const b = box(Array.from({ length: 180 }, (_, i) => see(r * Math.cos(i * Math.PI / 90), r * Math.sin(i * Math.PI / 90), o))); return { x: b.x, y: b.y, w: b.w, h: b.h }; };
+const SQUARE = '0% 0%,100% 0%,100% 100%,0% 100%';
+const wafer = (o, n, paint) => (i) => {
+  if (i >= n) return null;
+  const c = SEAT[i]; const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => see(c.x + a * 0.46, c.y + b * 0.46, o)); const b = box(q);
+  return { x: b.x, y: b.y, s: b.w / 40, vars: { '--q': o.tilt ? q.map((r) => `${(50 + (r[0] - b.x) / b.w * 100).toFixed(1)}% ${(50 + (r[1] - b.y) / b.w * 100).toFixed(1)}%`).join(',') : SQUARE, ...paint(i, c) } };
+};
+// Light on a wafer splits into colours: from cyan at the near edge to violet at the far one. The other makers stay grey.
+const lit = (c, k = 1) => { const t = Math.hypot(c.x + 13, c.y - 15) * 0.028 + 0.5; const g = k * (0.8 + 0.15 * (1 + Math.sin(c.x * 0.32 + c.y * 0.18)));
+  return `rgb(${[[90, 70, 0.62], [120, 80, 0.3], [190, 55, 0.05]].map(([m, a, p]) => Math.min(255, Math.round((m + a * Math.cos(2 * Math.PI * (t + p))) * g))).join(' ')})`; };
+const ash = (c, k = 1) => `rgb(${[98, 106, 122].map((v) => Math.round(v * k * (1 - 0.018 * c.y))).join(' ')})`;
+document.documentElement.style.setProperty('--chip', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${[[0, 0, 40, 6, -0.45], [2, 8, 15, 11, 0.3], [19, 8, 9, 5, -0.25], [19, 14, 9, 5, 0.18], [30, 8, 8, 11, -0.35], [2, 21, 8, 8, -0.2], [11, 21, 17, 17, 0.14], [13, 23, 6, 6, -0.3], [21, 23, 5, 13, 0.25], [30, 21, 8, 8, 0.28], [2, 31, 8, 7, 0.2], [30, 31, 8, 7, -0.2]].map(([x, y, w, h, a]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${a > 0 ? '#fff' : '#000'}" fill-opacity="${Math.abs(a)}"/>`).join('')}</svg>`)}")`);
+
+// ---------- the parts of a page ----------
+const at = (x, y, w) => `left:${Math.round(x)}px;top:${Math.round(y)}px${w ? `;width:${Math.round(w)}px` : ''}`;
+const own = (t, wrap) => (typeof t === 'function' ? (v) => wrap(t(v)) : wrap(t));
+const name = (t) => `<div class="head" data-title data-expected-lines="${[].concat(t).length}">${lines([].concat(t))}</div>`;
+const title = (t, place = at(100, 76, 1300)) => ({ k: `title:${t}`, at: place, html: name(t) });
+const finding = (t, place = at(100, 156, 1600)) => ({ k: `find:${typeof t === 'function' ? 'set' : t}`, at: place, html: own(t, (s) => `<div class="find">${s}</div>`) });
+const words = (k, t, place, cls = 'body') => ({ k, at: place, html: own(t, (s) => `<div class="${cls}">${s}</div>`) });
+const source = (t) => ({ k: `src:${t}`, at: at(100, 962, 1720), html: `<div class="src">資料：${t}</div>` });
+const page = (ids, label) => `<small>${ids.map((id, i) => `<a data-goto="${id}">${label[i]}</a>`).join('、')}</small>`;
+
+// ---------- pages ----------
+const beats = [];
+const LYING = { x: 1190, y: 648, p: 51, tilt: 0.98 };
+const callout = (u, v, x, big, small, up) => { const [px, py] = see(u, v, LYING); const y = up || py; const end = x > px;
+  return `<path d="M${x} ${y}H${px}V${py}" style="fill:none;stroke:var(--ink);stroke-width:2.5"/><circle cx="${px}" cy="${py}" r="8" style="fill:var(--ink)"/><text x="${x}" y="${y - 16}" text-anchor="${end ? 'end' : 'start'}" style="fill:var(--ink)"><tspan font-size="34">${small} </tspan><tspan font-size="60" font-weight="700">${big}</tspan></text>`; };
+beats.push({ id: 'cover', ground: 'field', say: '這份報告看 2027 年的晶圓代工。這片晶圓是 2026 年第三季全球的代工營收，一格兩億美元。有顏色的是台積電，占 74%。',
+  cast: { disc: rim(LYING, 10.9) }, groups: { dies: wafer(LYING, NOW_ALL, (i, c) => ({ '--c': isTsmc(i) ? lit(c) : ash(c) })) },
+  text: [{ k: 'title', at: at(100, 84, 900), html: `<div class="title" data-title>${lines(['2027 年', '晶圓代工展望'])}</div>` },
+    { k: 'sub', at: at(104, 392, 700), html: '<div class="body" style="font-size:38px">產業報告，2026 年 12 月</div>' },
+    { k: 'shares', at: at(0, 0), html: `<svg class="fig" width="1920" height="1080">${callout(5.5, -7.5, 1820, pc(100 - NOW.share, 0), '其他公司', 262)}${callout(-8.5, 0.5, 104, pc(NOW.share, 0), '台積電')}</svg>` },
+    words('unit', '整片晶圓是 2026 年第三季<br>全球的代工營收，一格 2 億美元', at(104, 890, 620), 'body quiet')] });
+
+const SMALL = { x: 1610, y: 402, p: 17.4 };
+const chosen = (v) => rating(v, { w: 250, color: 'var(--ink)' });
+beats.push({ id: 'view', chapter: '結論', say: '先講結論。先進製程看好，8 吋偏看好，12 吋先觀望。台積電的市占今年大概 74%，我們估明年會到 76%。右邊這片晶圓，實心的是現在一季的營收，空心的是明年會多出來的，多數都是台積電的。',
+  cast: { disc: rim(SMALL, 11.9) }, groups: { dies: wafer(SMALL, NEXT_ALL, (i) => { const c = isTsmc(i) ? 'var(--tsmc)' : 'var(--rest)'; return i < NOW_ALL ? { '--c': c } : { '--c': 'var(--paper)', '--edge': c }; }) },
+  text: [title('2027 年的看法和估計'), finding('看好先進製程，台積電 2027 年的市占估計會到 76%'),
+    { k: 'views', at: at(100, 268), html: table({ w: 930, size: 34, names: 206, cols: ['市場', '理由', { label: rating(null, { labels: ['看淡', '中立', '看好'], w: 250, size: 28 }), w: 295 }], rows: [
+      ['先進製程<small>7 奈米以下</small>', `客戶要的遠比台積電現在做得出來的多${page(['nodes', 'roadmap'], ['第 4 頁', '第 5 頁'])}`, chosen(0.9)],
+      ['8 吋<small>成熟製程</small>', `產能用到接近九成，<br>上半年漲價 5% 到 15%${page(['mature'], ['第 6 頁'])}`, chosen(0.45)],
+      ['12 吋<small>成熟製程</small>', `聯電有幾座廠滿載，<br>但中國還在增加產能${page(['mature'], ['第 6 頁'])}`, chosen(0)]] }) },
+    { k: 'big', at: at(1120, 268, 280), html: `<div class="big">${pc(Y27.share, 0)}</div>` },
+    words('of', '台積電 2027 年<br>的市占（估計）', at(1120, 396, 280)),
+    words('key', '<i></i>2026 年第三季<br><i class="next"></i>2027 年平均一季多出來的', at(1120, 520, 370), 'body quiet key'),
+    { k: 'est', at: at(1120, 640), html: table({ w: 700, size: 32, names: 196, from: 2, pick: 3, align: 'right', cols: ['億美元', '2025', '2026 估', '2027 估'], rows: [
+      ['全球代工', n0(Y25.all), n0(Y26.all), n0(Y27.all)], ['台積電', n0(Y25.tsmc), n0(Y26.tsmc), n0(Y27.tsmc)], { cells: ['市占', pc(Y25.share), pc(Y26.share), pc(Y27.share)], strong: true }] }) },
+    source('TrendForce（2026/12/10、2026/11/5）、台積電和聯電 2026 年第三季法說會；估計和看法是本報告的。晶圓一格是 2 億美元')] });
+
+// Six quarters as columns of dies. The last one is made of the dies of the wafer.
+const COL = { per: 11, p: 20, w: 220, step: 262, base: 840 }; const colX = (k) => 100 + k * COL.step;
+const seat = (k, i) => ({ x: colX(k) + (i % COL.per) * COL.p + 10, y: COL.base - Math.floor(i / COL.per) * COL.p - 10 });
+const high = (v) => COL.base - v / 2 / COL.per * COL.p;
+document.querySelector('[data-cast="columns"]').innerHTML = `<svg class="fig" width="1920" height="1080">${Q.map((q, k) => {
+  const n = count(q.all); const mine = count(q.tsmc); const top = COL.base - Math.ceil(n / COL.per) * COL.p; const strong = q === AGO || q === NOW;
+  const dies = q === NOW ? '' : Array.from({ length: n }, (_, i) => { const s = seat(k, i); return `<rect x="${s.x - 9}" y="${s.y - 9}" width="18" height="18" style="fill:var(${i < mine ? '--tsmc' : '--rest'})"/>`; }).join('');
+  const t = (x, y, s, color) => `<text x="${x}" y="${y}" font-size="34" font-weight="${strong ? 700 : 400}" style="fill:var(${color})">${s}</text>`;
+  return `<g opacity="${strong ? 1 : 0.36}">${dies}</g>${t(colX(k), top - 16, `${n0(q.all)} 億`, strong ? '--ink' : '--muted')}${t(colX(k), COL.base + 44, `${q.y} ${q.q}`, strong ? '--ink' : '--muted')}${t(colX(k), COL.base + 88, pc(q.share), '--tsmc')}`;
+}).join('')}<path d="M${colX(1) + COL.w + 8} ${high(AGO.tsmc)}H${colX(5) - 8}" style="stroke:var(--tsmc);stroke-width:3;stroke-dasharray:10 8"/><path d="M${colX(5) + COL.w + 12} ${high(AGO.tsmc)}h14V${high(NOW.tsmc)}h-14" style="fill:none;stroke:var(--tsmc);stroke-width:4"/>
+<text x="${colX(5) + COL.w + 38}" y="${(high(AGO.tsmc) + high(NOW.tsmc)) / 2 - 8}" font-size="30" font-weight="700" style="fill:var(--tsmc)">比一年前多</text><text x="${colX(5) + COL.w + 38}" y="${(high(AGO.tsmc) + high(NOW.tsmc)) / 2 + 36}" font-size="40" font-weight="700" style="fill:var(--tsmc)">${n0(NOW.tsmc - AGO.tsmc)} 億</text></svg>`;
+beats.push({ id: 'share', chapter: '市占', say: '先看市場有多大。跟去年第三季比，一季多了 165 億美元，裡面有 136 億進了台積電。三星的營收也有增加，可是市占從 6.8% 掉到 5.4%，因為別人長得更快。',
+  cast: { columns: { x: 960, y: 540 } }, groups: { dies: (i) => (i < NOW_ALL ? { ...seat(5, i), s: 0.45, vars: { '--c': isTsmc(i) ? 'var(--tsmc)' : 'var(--rest)', '--q': SQUARE } } : null) },
+  text: [title('全球各季的代工營收'), finding(`一年多了 ${n0(NOW.all - AGO.all)} 億美元的生意，其中 ${n0(NOW.tsmc - AGO.tsmc)} 億是台積電的`, at(100, 156, 1250)),
+    words('legend', '一格是 2 億美元，<b style="color:var(--tsmc)">藍色是台積電</b>，灰色是其他公司。<br>百分比是台積電的市占', at(100, 236, 1100), 'body quiet'),
+    source('TrendForce 每季的晶圓代工營收排名，2025/9 到 2026/12；全球營收由台積電營收除以市占算回來')] });
+
+const mix = plot({ w: 1100, h: 850, size: 30, x: { bands: TSM.map((q) => q.k), format: (k) => `${k.slice(2)}${k.endsWith('Q1') ? `\n20${k.slice(0, 2)}` : ''}` }, y: { domain: [0, 100], ticks: [0, 50, 100], unit: '%' }, pad: { l: 94, r: 200, t: 16, b: 96 } });
+beats.push({ id: 'nodes', chapter: '先進製程', say: '台積電多出來的營收從哪裡來？3 奈米和 2 奈米。一年前占 23%，現在占 41%。買的主要是做 AI 和伺服器晶片的公司，這一塊現在占台積電營收的 68%。',
+  text: [title(['台積電各製程', '占營收的比例'], at(1250, 76, 570)), finding('3 奈米和 2 奈米<br>一年前占 23%，現在占 41%', at(1250, 232, 570)),
+    { k: 'mix', at: at(100, 72), html: mix.svg(mix.axes(), mix.stack(TSM.map((q) => [q.k, [...q.nodes, 100 - q.advanced]]), { share: 0.8, colors: ['var(--n2)', 'var(--n3)', 'var(--n5)', 'var(--n7)', 'var(--old)'], names: ['2 奈米 8%', '3 奈米 33%', '5 奈米 28%', '7 奈米 10%', '更早 21%'].map((label, k) => ({ label, color: k < 2 ? 'var(--ink)' : 'var(--muted)' })) }),
+      ...TSM.map((q) => { const strong = q === T_NOW || q === T_AGO; return mix.text(mix.X(q.k), mix.Y(q.newest) - 14, `${q.newest}%`, { size: strong ? 40 : 30, weight: strong ? 700 : 500, anchor: 'middle', color: strong ? 'var(--n2)' : 'var(--muted)', halo: false }); })) },
+    { k: 'then', at: at(1250, 452), html: table({ w: 570, names: 216, size: 32, align: 'right', cols: ['台積電', '2025 Q3', '2026 Q3'], rows: [['營收<small>億美元</small>', n0(T_AGO.revenue), `<b>${n0(T_NOW.revenue)}</b>`], ['高效能運算<small>AI、伺服器晶片占營收</small>', '57%', '<b>68%</b>'], ['毛利率', pc(T_AGO.margin), `<b>${pc(T_NOW.margin)}</b>`]] }) },
+    source('台積電 2025 年第一季到 2026 年第三季財報；各製程的比例以晶圓銷售金額計算')] });
+
+const YEARS = plot({ w: 1330, h: 660, size: 32, x: { domain: [2025.5, 2030], spans: [[2025.5, 2026, '2025'], [2026, 2027, '2026'], [2027, 2028, '2027'], [2028, 2029, '2028'], [2029, 2030, '2029']] }, pad: { l: 0, r: 0, t: 60, b: 0 } });
+const LANE = 200; const laneRule = (y, w, c) => `<line x1="-390" x2="1330" y1="${y}" y2="${y}" style="stroke:var(${c});stroke-width:${w}"/>`;
+const maker = (i, who, now, c = 'var(--ink)') => ({ k: `maker${i}`, at: at(100, 200 + LANE * i + 38, 350), html: `<div style="font-size:42px;font-weight:700;line-height:1.3;color:${c}">${who}</div><div class="quiet">${now}</div>` });
+beats.push({ id: 'roadmap', chapter: '先進製程', say: '再看下一代。現在三家都有 2 奈米這一代的晶片。到了 1.4 奈米，台積電排在 2028 年，三星原本說 2027 年，現在延到 2029 年。Intel 的 14A 也排在 2028 年，不過它說要有客戶才會蓋產能。',
+  text: [title(['三家公司的', '量產時程'], at(100, 54, 380)),
+    { k: 'lanes', at: at(490, 140), html: YEARS.svg(YEARS.axes({ y: false, above: true }), laneRule(60, 3, '--ink'), laneRule(60 + LANE, 1.5, '--rule'), laneRule(60 + LANE * 2, 1.5, '--rule'), laneRule(60 + LANE * 3, 1.5, '--rule'),
+      YEARS.lanes([
+        { label: '', color: 'var(--tsmc)', items: [{ at: 2025.88, label: 'N2' }, { at: 2026.7, label: 'N2P', plan: true }, { at: 2027.5, label: 'A16', plan: true }, { at: 2028.5, label: 'A14', plan: true }, { at: 2029.5, label: 'A13、A12', plan: true }] },
+        { label: '', color: 'var(--ink)', items: [{ at: 2025.88, label: 'SF2' }, { at: 2026.7, label: 'SF2P' }, { was: 2027.5, at: 2029.5, label: 'SF1.4', plan: true }] },
+        { label: '', color: 'var(--ink)', items: [{ at: 2025.8, label: '18A' }, { at: 2028.5, label: '14A', plan: true }] }],
+      { top: 70, row: LANE, joins: [{ at: [2025.88, 2025.88, 2025.8], label: '2 奈米', color: 'var(--ink)' }, { at: [2028.5, 2029.5, 2028.5], label: '1.4 奈米', color: 'var(--ink)' }] })) },
+    maker(0, '台積電', `2 奈米已經占營收 ${T_NOW.nodes[0]}%`, 'var(--tsmc)'), maker(1, '三星', '1.4 奈米原本排在 2027 年'), maker(2, 'Intel', '有客戶才會蓋 14A 的產能'),
+    finding('1.4 奈米這一代，台積電排在 2028 年，三星延到 2029 年', at(100, 856, 1600)),
+    source('台積電 2026 年技術論壇、三星 2026/8 公布的時程、Intel 財報說明。空心是還沒確認量產的，只知道年份的畫在年中')] });
+
+const both = (big, small) => rating([{ at: big, label: '12 吋', color: 'var(--rest)' }, { at: small, label: '8 吋', color: 'var(--ink)' }], { w: 520, size: 28 });
+const verdict = (t) => `<span style="font-size:1.2em">${t}</span>`;
+beats.push({ id: 'mature', chapter: '成熟製程', say: '成熟製程要分開看。8 吋是真的不夠，產能用到接近九成，上半年已經漲價。12 吋的廠現在也很滿，可是新產能還在開，手機和筆電的客戶又不太接受漲價，所以我們先觀望。',
+  text: [title('8 吋和 12 吋的供需'), finding('兩種廠現在都很滿，差別在 12 吋還有新產能要開出來'),
+    { k: 'supply', at: at(100, 262), html: table({ w: 1720, names: 140, size: 34, cols: ['', '12 吋成熟製程', { label: rating(null, { labels: ['不利', '中性', '有利'], w: 520, size: 28 }), w: 580 }, '8 吋'], rows: [
+      ['需求', '聯電有幾座廠已經滿載，<br>但手機和電腦的訂單偏弱', both(0.3, 0.75), '訂單比產能多，TrendForce 說 8 吋是最缺的'],
+      ['產能', '新產能還在增加，2027 年<br>中國估計會占全球 45%', both(-0.65, 0.6), '前十大廠平均用到接近九成'],
+      ['價格', '客戶不太接受漲價，<br>會漲多少還不確定', both(0, 0.7), '2026 年上半年<br>漲了 5% 到 15%'],
+      { cells: ['看法', verdict('先觀望'), both(0, 0.45), verdict('偏看好')], strong: true }] }) },
+    source('TrendForce 2026/11/5 論壇、聯電 2026 年第三季法說會；圓點的位置和看法是本報告的判斷')] });
+
+const D = (v, s) => `${v}<small>${s}</small>`;
+beats.push({ id: 'compare', chapter: '競爭', say: '把四家放在同樣的欄位裡比。能做 2 奈米的只有台積電和三星，三星的代工到第三季還在虧。中芯和聯電有賺錢，毛利率大概是台積電的一半。',
+  text: [{ k: 'cmp', at: at(100, 54), html: table({ w: 1720, names: 390, pick: 1, size: 31, cols: [name(['四家代工廠', '的比較']), '台積電', '三星', '中芯國際', '聯電'], rows: [
+      ['2026 Q3 市占', '<b>74.0%</b>', '5.4%', '5.1%', '3.7%'],
+      ['營收<small>比上一季</small>', D('467 億美元', '+16.2%'), D('34 億美元', '+5.2%'), D('32 億美元', '+6.1%'), D('23 億美元', '+8.0%')],
+      ['毛利率', '<b>66.4%</b>', '沒有公布，還在虧損', '29.9%', '34.0%'],
+      ['最先進的製程', '2 奈米', '2 奈米', '7 奈米等級，<br>從拆解看到的', '12 奈米，<br>2027 年才會量產'],
+      ['靠什麼成長', 'AI 晶片的訂單，<br>3 奈米和 5 奈米', 'HBM4 記憶體裡的<br>4 奈米晶片', '中國客戶的訂單，<br>產能用到 97%', '22 和 28 奈米，<br>占營收 35%'],
+      ['要注意的', '2 奈米剛量產，<br>毛利率會被拉低', '2 奈米的良率，<br>各家說法不一', '第四季毛利率估<br>26% 到 28%', '手機和筆電的客戶<br>不接受漲價']] }) },
+    finding('先進製程選台積電：做得出 2 奈米的兩家，只有它的代工在賺錢', at(100, 868, 1720)),
+    source('TrendForce 2026/12/10；各公司 2026 年第三季財報和法說會；中芯的製程是 TechInsights 的拆解。聯電的季增用台幣算')] });
+
+// The calculation, open to the room: both growth rates can be set, and the bar follows.
+const ROW = [656, 750, 844]; const K = 0.19; const X0 = 965;
+const total = (y, label, tsmc, rest, strong) => `<text x="${X0 - 24}" y="${y + 47}" text-anchor="end" font-size="32" font-weight="${strong ? 700 : 400}" style="fill:var(--ink)">${label}</text><rect x="${X0}" y="${y}" width="${tsmc * K}" height="68" style="fill:var(--tsmc);opacity:${strong ? 1 : 0.45}"/><rect x="${X0 + tsmc * K + 3}" y="${y}" width="${rest * K}" height="68" style="fill:var(--rest);opacity:${strong ? 1 : 0.45}"/><text x="${X0 + 18}" y="${y + 48}" font-size="38" font-weight="700" style="fill:var(${strong ? '--paper' : '--ink'})">${pc(tsmc / (tsmc + rest) * 100)}</text><text x="${X0 + (tsmc + rest) * K + 18}" y="${y + 47}" font-size="32" font-weight="${strong ? 700 : 400}" style="fill:var(--ink)">${n0(tsmc + rest)} 億</text>`;
+figure('totals', (n) => `<svg class="fig" width="1920" height="1080">${total(ROW[0], '2026 估', Y26.tsmc, Y26.rest)}${total(ROW[1], '2027 估', n.tsmc, n.rest, true)}${total(ROW[2], 'IDC 估 2027', IDC.all * IDC.share / 100, IDC.all * (1 - IDC.share / 100))}</svg>`);
+beats.push({ id: 'math', chapter: '估算', values: { up: BASE.up, rest: BASE.rest }, say: '76% 是這樣算的。台積電今年 1,761 億，其他公司加起來 626 億，各自乘上明年的成長率，再算一次市占。IDC 用自己的方法估，是 77%，跟我們差一個百分點。這兩個成長率可以現場改，你覺得其他公司會長更快，我們拉拉看。',
+  cast: { totals: { x: 960, y: 540, draw: (v) => { const m = next(v.up, v.rest); return { tsmc: m.tsmc, rest: m.rest }; } } },
+  text: [title('2027 年市占的算法'),
+    finding((v) => { const m = next(v.up, v.rest).share; return `台積電成長 ${v.up}%、其他公司成長 ${v.rest}%，市占${m >= Y26.share ? '會到' : '會降到'} ${pc(m)}`; }),
+    { k: 'up', at: at(100, 290, 540), html: slider({ name: 'up', label: '台積電成長', min: 0, max: 60, unit: '%' }) },
+    { k: 'rest', at: at(100, 490, 540), html: `<div style="--bd-accent:var(--rest)">${slider({ name: 'rest', label: '其他公司成長', min: 0, max: 60, unit: '%' })}</div>` },
+    { k: 'sum', at: at(760, 274), html: (v) => { const m = next(v.up, v.rest); return table({ w: 1060, names: 330, size: 34, align: 'right', from: 3, cols: ['億美元', '2026 估', '2027 年成長', '2027 估'], rows: [
+      ['<span style="color:var(--tsmc)">台積電</span>', n0(Y26.tsmc), `× ${(1 + v.up / 100).toFixed(2)}`, n0(m.tsmc)], ['<span style="color:var(--muted)">其他公司</span>', n0(Y26.rest), `× ${(1 + v.rest / 100).toFixed(2)}`, n0(m.rest)], { cells: ['全球代工', n0(Y26.all), '', n0(m.all)], strong: true }] }); } },
+    words('why', 'TrendForce 估 2027 年整體成長<br>約三成，台積電以外接近兩成，<br>推回去台積電大約是 34%', at(100, 700, 540), 'body quiet'),
+    source('TrendForce 2026/11/5、IDC 2026/12。2026 年是前三季的營收加第四季財測的中間值，其他公司第四季估季增 5%')] });
+
+const F = plot({ w: 830, h: 850, size: 32, x: { domain: [2024, 2027], ticks: [2024, 2025, 2026, 2027], format: (v) => (v >= 2026 ? `${v} 估` : String(v)) }, y: { domain: [60, 80], ticks: [60, 70, 80], unit: '%' }, pad: { l: 90, r: 220, t: 24, b: 64 } });
+const PAST = [[2024, 64.4], [2025, Y25.share], [2026, Y26.share]];
+beats.push({ id: 'cases', chapter: '估算', say: '成長率猜錯怎麼辦？我們算了三種情況。最差的是明年每一季都停在今年第四季的水準，市占還是 74%，跟今年差不多。最好的是跟今年長得一樣快，市占會到 77%。',
+  text: [title('2027 年的三種情況', at(990, 76, 830)), finding('最差的情況，市占也跟 2026 年差不多', at(990, 156, 830)),
+    { k: 'fan', at: at(90, 72), html: F.svg(F.axes(), F.line(PAST, { color: 'var(--tsmc)', width: 8 }), F.dots(PAST.slice(0, 2), { r: 12, color: 'var(--tsmc)', opacity: 1 }), F.forecast(PAST[2], [[2027, ...CASES.map((c) => c.share)]], { color: 'var(--tsmc)', opacity: 0.2, words: ['較差', '基本', '較好'], format: (v) => v.toFixed(1) }),
+      `<circle cx="${F.X(2026)}" cy="${F.Y(Y26.share)}" r="11" style="fill:var(--paper);stroke:var(--tsmc);stroke-width:6"/>`, ...PAST.map(([x, y]) => (x === 2026 ? F.text(F.X(x) - 22, F.Y(y) - 14, pc(y), { size: 34, weight: 500, anchor: 'end' }) : F.text(F.X(x) + 20, F.Y(y) + 50, pc(y), { size: 34, weight: 500 })))) },
+    { k: 'three', at: at(990, 270), html: table({ w: 830, names: 176, size: 32, pick: 2, cols: ['', '較差', '基本', '較好'], rows: [
+      ['怎麼發生', '停在 2026 年第四季的水準', 'TrendForce 的預測成真', '跟 2026 年長得一樣快'],
+      ['成長', ...CASES.map((c) => `${c.up}%`)], ['營收', ...CASES.map((c) => `${n0(c.tsmc)} 億`)], { cells: ['市占', ...CASES.map((c) => pc(c.share))], strong: true }] }) },
+    words('same', '成長和營收是台積電的。三種情況裡，其他公司都算成長 20%', at(990, 800, 830), 'body quiet'),
+    source('TrendForce；台積電 2026 年第三季法說會。估計是本報告的')] });
+
+const span = (v) => 16 + (v - 72) / 5 * 440;
+const drop = (v) => `<svg class="fig" width="480" height="104"><line x1="${span(72)}" x2="${span(77)}" y1="26" y2="26" style="stroke:var(--rule);stroke-width:6"/><path d="M${span(Y27.share)} 26H${span(v)}" style="stroke:var(--risk);stroke-width:12"/><circle cx="${span(Y27.share)}" cy="26" r="13" style="fill:var(--tsmc)"/><circle cx="${span(v)}" cy="26" r="16" style="fill:var(--risk)"/><text x="${span(v)}" y="92" font-size="42" font-weight="700" text-anchor="middle" style="fill:var(--risk)">${pc(v)}</text></svg>`;
+beats.push({ id: 'risks', chapter: '風險', say: '什麼事會讓我們改變看法？影響最大的是其他公司搶到大客戶。如果它們明年成長 40%，不是 20%，台積電的市占會降到 73%。Intel 說，14A 的客戶在明年上半年前會陸續決定，那是第一個要看的日子。',
+  text: [{ k: 'risk', at: at(100, 54), html: table({ w: 1720, names: 410, size: 34, cols: [name(['會讓估計', '改變的風險']), '現在的狀況', '看哪個數字', { label: `市占會從 ${pc(Y27.share)} 降到`, w: 500 }], rows: [
+      ['其他公司搶到大客戶<small>它們成長 40%，不是 20%</small>', '三星第三季接到雲端公司的 2 奈米訂單，Intel 說特斯拉會用 14A', 'Intel 14A 還有誰要用，<br>2027 年上半年前<br>會陸續決定', drop(next(BASE.up, 40).share)],
+      ['AI 訂單不再增加<small>台積電成長 21%，不是 34%</small>', '高效能運算占台積電<br>營收 68%，<br>一年前是 57%', '台積電 2027 年第一季的財測，有沒有低於 533 億美元', drop(CASES[0].share)],
+      ['手機和電腦賣不好<small>台積電的手機營收少兩成</small>', '零組件漲價，台積電說<br>消費性產品的客戶<br>受到影響', '手機占台積電營收的<br>比例，現在是 21%', drop(next(BASE.up, BASE.rest, 0.21 * 0.2).share)]] }) },
+    finding('影響最大的是其他公司搶到大客戶，市占會降到 73%', at(100, 856, 1600)),
+    source('三星、台積電 2026 年第三季法說會；Intel 2026/4 的說明。每一列只改一個條件，其他照基本情況')] });
+
+const FACING = { x: 1376, y: 540, p: 42 };
+beats.push({ id: 'close', ground: 'field', say: '回到這片晶圓。一格一樣是兩億美元，外面亮起來的一圈，是明年平均一季會多出來的，73 格裡有 61 格是台積電的。所以先進製程看好，8 吋偏看好，12 吋先觀望。一月法說會之後，我們會用第一季的財測再算一次。',
+  cast: { disc: rim(FACING, 11.9) }, groups: { dies: wafer(FACING, NEXT_ALL, (i, c) => { const k = i < NOW_ALL ? 0.5 : 1.12; return { '--edge': null, '--c': isTsmc(i) ? lit(c, k) : ash(c, i < NOW_ALL ? 0.6 : 1.6) }; }) },
+  text: [title(['2027 年平均', '一季的代工營收'], at(100, 130, 740)), finding('先進製程看好，8 吋偏看好，<br>12 吋先觀望', at(100, 286, 740)),
+    { k: 'big', at: at(100, 452, 420), html: `<div class="big">${pc(Y27.share, 0)}</div>` }, words('of', '台積電 2027 年的市占（估計）', at(100, 580, 700)),
+    words('grow', `整片晶圓從 ${NOW_ALL} 格變成 ${NEXT_ALL} 格，外圈多出來的 ${NEXT_ALL - NOW_ALL} 格裡有 ${MORE} 格是台積電的`, at(100, 648, 640), 'body quiet'),
+    words('when', '下次更新：2027 年 1 月台積電法說會之後，用第一季的財測再算一次', at(100, 794, 640)),
+    source('本報告的估計。這是示範用的報告，不是投資建議')] });
+
+const grow = (a, b) => `${a > b ? '+' : '−'}${Math.abs((a / b - 1) * 100).toFixed(1)}%`;
+const LAST = TSM.slice(2);
+beats.push({ id: 'a-tsmc', appendix: true, say: '',
+  text: [title('附錄：台積電各季的數字'),
+    { k: 'acc', at: at(100, 190), html: table({ w: 1720, names: 420, size: 34, align: 'right', from: 6, cols: ['', ...LAST.map((q) => `20${q.k.slice(0, 2)} ${q.k.slice(2)}`), { label: '2026 Q4 財測', w: 290 }], rows: [
+      ['營收（億美元）', ...LAST.map((q) => q.revenue.toFixed(1)), '523 到 543'], ['比上一季', ...LAST.map((q, i) => grow(q.revenue, TSM[i + 1].revenue)), `+${Math.round((GUIDE / T_NOW.revenue - 1) * 100)}%`], ['毛利率', ...LAST.map((q) => pc(q.margin)), '65% 到 67%'],
+      ['7 奈米以下占晶圓營收', ...LAST.map((q) => `${q.advanced}%`), ''], ['其中 3 奈米和 2 奈米', ...LAST.map((q) => `${q.newest}%`), ''], ['全球市占', ...Q.slice(1).map((q) => pc(q.share)), '']] }) },
+    source('台積電各季財報；市占是 TrendForce。財測的季增用中間值 533 億算')] });
+beats.push({ id: 'a-source', appendix: true, say: '',
+  text: [title('附錄：數字的來源'),
+    { k: 'from', at: at(100, 190), html: table({ w: 1720, names: 620, size: 31, cols: ['數字', '來源', { label: '日期', w: 360 }], rows: [
+      ['各季營收、市占和排名', 'TrendForce 全球前十大晶圓代工營收', '2025/9 到 2026/12'],
+      ['台積電的營收、毛利率、製程和財測', '台積公司新聞稿和法人說明會', '2025/4 到 2026/10'],
+      ['2027 年整體約三成，台積電以外近兩成', 'TrendForce 論壇，科技新報報導', '2026/11/5'],
+      ['8 吋和 12 吋的產能、漲價', 'TrendForce 論壇，科技新報報導', '2026/11/5'],
+      ['2027 年台積電市占 77%', 'IDC 對純晶圓代工市場的預測', '2026/12'],
+      ['中芯、聯電的毛利率和製程', '各公司財報和股東會，中芯的製程是 TechInsights 拆解', '2025/12 到 2026/11'],
+      ['三家公司的量產時程', '台積電、三星、Intel 公布的時程，Tom’s Hardware 整理', '2026/4 到 2026/11']] }) },
+    source('數字取自公開報導和公司新聞稿')] });
+
+// ---------- where in the report this page is, and its number ----------
+const meta = { title: '2027 年晶圓代工展望', lang: 'zh-Hant', format: 'deep', speechRate: 4.2, targetMinutes: 8,
+  spine: { promise: '看完知道 2027 年晶圓代工該看好哪一塊，還有台積電的市占是怎麼估出來的', protagonist: '', shape: 'decision → recommendation',
+    from: '知道台積電很大，不知道明年還會不會更大', to: '先進製程看好，市占用 76% 來想，一月再更新一次',
+    sections: [
+      { chapter: '結論', claim: '先進製程看好，台積電 2027 年市占估計會到 76%。', why: '聽的人要先知道我們建議什麼' },
+      { chapter: '市占', claim: '一年多出來的生意，八成是台積電的。', why: 'because' },
+      { chapter: '先進製程', claim: '多出來的營收來自 3 奈米和 2 奈米，下一代的時程台積電也排在前面。', why: 'because' },
+      { chapter: '成熟製程', claim: '8 吋偏看好；12 吋還有新產能要開出來，先觀望。', why: 'but' },
+      { chapter: '競爭', claim: '做得出 2 奈米的兩家，只有台積電的代工在賺錢。', why: 'compared with' },
+      { chapter: '估算', claim: '照 TrendForce 的成長率推算，2027 年市占是 76%。', why: 'so' },
+      { chapter: '風險', claim: '影響最大的是其他公司搶到大客戶。', why: 'but' }] } };
+const talk = beats.filter((b) => !b.appendix); const extra = beats.filter((b) => b.appendix);
+beats.slice(1).forEach((b) => {
+  if (!b.appendix) b.text.push({ k: 'sections', at: at(100, 1018, 1400), html: `<div class="sections">${meta.spine.sections.map((s) => `<span ${s.chapter === b.chapter ? 'aria-current="page"' : `data-goto="${beats.find((q) => q.chapter === s.chapter).id}"`}>${s.chapter}</span>`).join('')}</div>` });
+  b.text.push({ k: 'folio', at: at(1620, 1018, 200), html: `<div class="folio">${b.appendix ? `附錄 ${extra.indexOf(b) + 1}` : `${talk.indexOf(b) + 1} / ${talk.length}`}</div>` });
+});
+Beatdeck.stage({ meta, beats });
+</script>
+</body>
+</html>

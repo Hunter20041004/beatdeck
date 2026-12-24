@@ -299,7 +299,8 @@ export function isSentenceTitle(title) {
     if (body.split(/[，,]/).slice(1).some((p) => !/^\s*(單位|每|以|\d{2,4}\s*年|\d+\s*月|第.{1,2}季|民國)/.test(p))) return true;
     if (/卻|竟|其實|原來|反而|只剩|不是|並非|越來越|沒有|才是|才會|就會|就是|也會|都是|都在/.test(body)) return true;
     if (/(多|少|升|降|漲|跌|掉|賠|賺|剩|超過|增加|減少|成長|下降|變)(了|到|成|得)/.test(body)) return true;
-    if (/^(讓|把|請|先|別|不要|如何|為什麼|怎麼|我們|你)/.test(body)) return true;
+    // Opens like an order or a question. 先進製程, 請假天數, 別墅, 把手 and 讓分 only look like one.
+    if (/^(讓(?![利渡分球位])|把(?![手握關戲柄])|請(?![假款求願])|先(?![進天期例驅鋒民])|別(?![墅館稱名人])|不要|如何|為什麼|怎麼|我們|你)/.test(body)) return true;
     return Array.from(body).length > 24;
   }
   const words = body.split(/\s+/);

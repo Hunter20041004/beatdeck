@@ -1,8 +1,8 @@
-# Deep Decks: Research, Lectures, Reviews and Reports to Read
+# Deep Decks: Research, Lectures, Reviews, Recommendations and Reports to Read
 
 Read this when the material is data, a mechanism or a set of metrics, when the talk runs past about eight minutes, or when people will read the deck on their own. Where it differs from the other files, this one wins.
 
-Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in ten pages, two of which can be operated; copy its method, not its look. Read this file, ai-tells §3 to §6 (wording, and the checklist for the end) and, before drawing, "A picture drawn from numbers" and "Pages people can operate" in stage-contract §8; the spine is in craft-and-direction §0.3. In SKILL.md, what is said about heroes, props and scenes is for talks. Of workflow step 5, build the one or two hardest exhibits first and leave the rest; run every check of steps 7 and 8.
+Set `META.format`: `"deep"` when someone presents the deck, `"read"` when nobody does. Scaffold with `new-deck.mjs --format deep|read`. `examples/evidence/deck.html` shows the approach in ten pages, two of which can be operated, and `examples/foundry-report/deck.html` a report that recommends something (§6); copy their method, not their look. Read this file, ai-tells §3 to §6 (wording, and the checklist for the end) and, before drawing, "A picture drawn from numbers" and "Pages people can operate" in stage-contract §8; the spine is in craft-and-direction §0.3. In SKILL.md, what is said about heroes, props and scenes is for talks. Of workflow step 5, build the one or two hardest exhibits first and leave the rest; run every check of steps 7 and 8.
 
 **Depth is the work behind a page, not the amount on it.** Small print, seventeen pages in twelve minutes and five pages of figures where one picture would do make a deck deep and hard to follow. Do the work in §1 in full, then show the shortest chain that convinces this audience, large.
 
@@ -54,8 +54,15 @@ Choose the form from the question, and change it when the question changes:
 | Could it be something else? What does a setting cost? | the same panel two or three times with one thing changed |
 | Is it the same everywhere? | small multiples on one scale · map |
 | How does it work? | one diagram built up step by step · cross-section · timeline drawn to scale |
+| What is the total made of, and how did that change? | stacked columns, the part the page is about at the base |
+| Which one do we choose? | every candidate in the same rows, the choice marked |
+| Which way does it push, and how hard? | each factor on one scale from against to in favour, two candidates on the same scale |
+| Who gets there first? | one lane each on one time axis, the same step tied together |
+| What will it be, and how far off could we be? | what is known, then dashes inside a range that opens up |
+| Where does that number come from? | the calculation, term by term, beside a second way to get near it |
+| What if it goes better or worse? | the cases side by side, with what must happen in each |
 
-`beatdeck-figures.js` draws the common ones with readable labels (`plot`, `ranking`, `bridge`); write the rest as SVG or canvas.
+`beatdeck-figures.js` draws the common ones with readable labels (`plot` with `stack`, `forecast` and `lanes`, `ranking`, `bridge`, `table`, `rating`; stage-contract §8); write the rest as SVG or canvas.
 
 ## 4. The look
 
@@ -136,7 +143,7 @@ Lint sets every control to both ends of its range and reports what breaks there;
 
 **Movement.** Let the main exhibit live through several pages instead of cutting to a new chart each time: its numbers change and the figure glides (`draw`), an axis widens, one series is added per click, the dots of one page gather into the bars of the next (up to about 500 as actors; text lies above actors, so their axes are an actor too). A process can run to scale with its clock: `from: { t: 0 }, over: 25`. Keep the still parts (a map, the axes) in another actor underneath.
 
-## 6. Four kinds
+## 6. Five kinds
 
 **Research talk or report.** The question → what changed, in the audience's terms, with every observation on the page → what was measured, where and when, and what was wrong with it, on one page → what is inside the change (groups, places, periods) → the strongest rival explanation and the comparison that decides → how sure, and what it does not show → the questions again, each with its one-line answer. Appendix: the other definitions side by side, the second method, the cleaning.
 
@@ -155,6 +162,19 @@ Lint sets every control to both ends of its range and reports what breaks there;
 - **The measure the deck opens on is the one it closes on.** If page 2 says which target was missed, the last page says when it will be met.
 - **The decisions, in money.** Each one gets a page or a clear part of one, and then all stand in one table: its effect on the result as a single figure, negative ones included, so that the column adds up, for next quarter and, where the money comes later, for the quarter in which it does; the date it is checked, the number that would make you reverse it, who owns it. Give a low, middle and high case next to "if we do nothing", and put the assumption that carries most of the money beside the figure it carries; the one people will argue about is a slider. Say what fixing the problem is worth, not only what the fix costs, and keep a unit out as a comparison where you can.
 - Appendix: every unit, the accounts, the sensitivity table, how each measure is defined.
+
+**Recommendation report:** a stock, an industry or a raw material, a marketing plan, a business case, a competition. Somebody decides after it and will question every number. `examples/foundry-report/deck.html` is one, in eleven pages and two of appendix. Scaffold it with `--ids cover,recommendation,<one for each reason>,compare,calculation,cases,risks,close,a-accounts,a-sources`.
+- Right after the cover, **the recommendation on one page:** what you recommend, with its number and its date, in the largest words; last year, this year and the forecast in a small table; two to four reasons, each with a number and a link to its page. Somebody who reads only this page knows what you think and why.
+- **A page for each reason: one conclusion, two or three pieces of evidence lined up.** The share of each product over seven quarters, and beside it the accounts of the first and the last one. One chart alone leaves out why; five leave the reader to find the point.
+- **Cause and effect have a number at both ends:** "orders for AI chips went from 57% to 68% of revenue, and the two newest processes from 23% to 41%". An arrow between two boxes is not a reason.
+- **All candidates in the same rows,** the weak sides of your choice included, then one sentence: we choose X because …
+- **Show how the number was made.** Say of every term whether it was reported, forecast by somebody else or assumed by you, and put a second way to get near it beside the result. The term people will argue about is a slider that opens on the deck's own setting (§5).
+- **Three cases in one table,** with what must happen in each and the one you count on marked. A range that no event belongs to is not a case.
+- **A risk is something people can watch:** how it stands today, the figure or the date to look at, what it does to the number. "Competition may get stronger" is none.
+- **Estimates never look like facts,** on any page: dashes and hollow marks (`forecast`, `plan: true`), a column set apart (`table` with `from`), 「估」 or "E" after the year.
+- The names of the sections stand on one small line at the foot, the present one marked (`SECTIONS` in the template), not in a coloured band across every page.
+- Close on the recommendation, with the date it is looked at again. Appendix: the full accounts, reported and estimated columns told apart, and where each number comes from, with its date.
+- **The verdict is the deck maker's.** Work out the evidence and the range, propose one and say why; a rating, a target price or a budget that nobody gave or agreed to stays `[missing: …]`.
 
 **Report to read.** Nobody is there to explain, so the page does.
 - Right after the cover, the whole answer on one page that could be forwarded alone: four to eight findings in full sentences, each with a number and a link to its page. A contents page (`id: 'contents'` fills itself from the spine) only when the report is long enough to need one.

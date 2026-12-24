@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { allowLocalRoot, getBrowserExecutablePath, launchBrowser, parseCliArgs } from '../scripts/lib/browser.mjs';
-import { checkText, isSloganHeadline } from '../scripts/lib/copy-rules.mjs';
+import { checkText, isSentenceTitle, isSloganHeadline } from '../scripts/lib/copy-rules.mjs';
 import { namesProtagonist } from '../scripts/lib/spine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -15,6 +15,7 @@ const DEMO_DECK = path.join(ROOT, 'examples', 'beatdeck-intro', 'deck.html');
 const MOTION_DECK = path.join(ROOT, 'examples', 'motion-gallery', 'deck.html');
 const CAST_DECK = path.join(ROOT, 'examples', 'cast-intro', 'deck.html');
 const EVIDENCE_DECK = path.join(ROOT, 'examples', 'evidence', 'deck.html');
+const REPORT_DECK = path.join(ROOT, 'examples', 'foundry-report', 'deck.html');
 const RUNTIME = path.join(ROOT, 'runtime', 'beatdeck-stage.js');
 
 // Same clock as record-video.mjs: timers and performance.now() slowed by `slow`, rAF on the clock.
@@ -1583,9 +1584,25 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'zh-Hant' }, beats: [${beats}] });
     assert.notEqual(runNode('scripts/new-deck.mjs', [path.join(deepDir, 'x.html'), '--format', 'read', '--engine', 'scenes']).status, 0, 'reports run on the cast engine only');
     assert.notEqual(runNode('scripts/new-deck.mjs', [path.join(deepDir, 'y.html'), '--format', 'slides']).status, 0, 'an unknown format must be refused');
 
-    for (const f of ['beatdeck-stage.js', 'beatdeck-figures.js']) assert.equal(fs.readFileSync(path.join(path.dirname(EVIDENCE_DECK), f), 'utf8'), fs.readFileSync(path.join(ROOT, 'runtime', f), 'utf8'), `examples/evidence/${f} must match runtime/`);
-    const evidence = runNode('scripts/lint.mjs', [EVIDENCE_DECK, '--strict', '--motion=false']);
-    assert.equal(evidence.status, 0, `the evidence example must pass --strict:\n${evidence.stderr}`);
+    for (const example of [EVIDENCE_DECK, REPORT_DECK]) {
+      const name = path.basename(path.dirname(example));
+      for (const f of ['beatdeck-stage.js', 'beatdeck-figures.js']) assert.equal(fs.readFileSync(path.join(path.dirname(example), f), 'utf8'), fs.readFileSync(path.join(ROOT, 'runtime', f), 'utf8'), `examples/${name}/${f} must match runtime/`);
+      const strict = runNode('scripts/lint.mjs', [example, '--strict', '--motion=false']);
+      assert.equal(strict.status, 0, `the ${name} example must pass --strict:\n${strict.stderr}`);
+    }
+    // A report that recommends something: its usual pages start with what belongs on them, and the section names stand on every page.
+    const report = path.join(deepDir, 'report', 'deck.html');
+    assert.equal(runNode('scripts/new-deck.mjs', [report, '--format', 'deep', '--title', 'T', '--ids', 'cover,recommendation,demand,compare,calculation,cases,risks,close,a-accounts']).status, 0);
+    const outlines = [...fs.readFileSync(report, 'utf8').matchAll(/^ {2}title: '(TODO: [^']+)'/gm)].map((m) => m[1]);
+    assert.equal(new Set(outlines).size, 6, `recommendation, compare, calculation, cases and risks each have an outline of their own (${JSON.stringify(outlines)})`);
+    assert.equal(lintOf(report).errors.length, 0);
+    let filled = 0;
+    fs.writeFileSync(report, fs.readFileSync(report, 'utf8').replace("const SECTIONS = '';", 'const SECTIONS = at(100, 1018, 1400);').replace('sections: []', "sections: [{ chapter: 'Answer', claim: 'a' }, { chapter: 'Reasons', claim: 'b' }, { chapter: 'Not written yet', claim: 'c' }]")
+      .replace(/chapter: "TODO chapter"/g, () => `chapter: "${(filled += 1) === 1 ? 'Answer' : 'Reasons'}"`), 'utf8');
+
+    for (const [title, sentence] of [['先進製程的時程', false], ['請假天數和人數', false], ['別墅的成交價', false], ['把手的尺寸', false], ['先看市場有多大', true], ['請大家投票', true], ['別再等了', true], ['把錢花在客人身上', true], ['讓客人留下來', true]]) {
+      assert.equal(isSentenceTitle(title), sentence, `「${title}」 ${sentence ? 'opens like an order' : 'only begins like one'}`);
+    }
 
     for (const f of ['beatdeck-stage.js', 'beatdeck-figures.js']) fs.copyFileSync(path.join(ROOT, 'runtime', f), path.join(deepDir, f));
     const deepDeck = (name, format, beats, allow = "'layout-repeat'") => {
@@ -1622,9 +1639,50 @@ Beatdeck.stage({ meta: { title: 'T', lang: 'en', format: '${format}', lintAllow:
     const linked = deepDeck('links', 'read', `{ id: 'contents', say: '', text: [head('Where to find each part'), body('<span data-goto="last">to the last page</span>')] }, { id: 'mid', say: '', text: [head('The page in the middle')] },
       { id: 'last', say: 'The spoken line of the last page.', text: [head('Two series, named at their ends'), body('<span data-goto="contents">back to contents</span>', 900),
         { k: 'fig', at: 'left:110px;top:250px', html: p.svg(p.axes(), p.line([[2000, 10], [2010, null], [2020, 21]], {}), p.names([{ y: 21, label: 'North', color: '#125' }, { y: 20.5, label: 'South', color: '#512' }]), p.level({ y: 30, label: 'Target' }), p.note(2000, 10, 'start')) }] }`);
+    // A table grows with its words: what stood under it is reported once it lies on a filled cell. A title in the empty corner is where it belongs.
+    const grown = (top) => `{ id: 'a', say: 'x', text: [{ k: 'h', at: 'left:110px;top:70px;width:380px', html: '<div class="head">Two shops</div>' }, { k: 't', at: 'left:110px;top:60px', html: Beatdeck.table({ w: 1500, names: 400, size: 34, cols: ['', 'North', 'South'], rows: [['Rent', 12, 9], ['Staff', 30, 41], ['Open on', 'every day of the week', 'five days a week']] }) }, body('The southern shop pays less rent and more staff', ${top})] }`;
+    assert.ok(lintOf(deepDeck('table-over', 'deep', grown(255))).warnings.some((w) => w.type === 'text-collision' && /lies over a table/.test(w.message)), 'text on top of a table must be flagged');
+    assert.ok(!typesOf(deepDeck('table-clear', 'deep', grown(600))).includes('text-collision'), 'a table with room under it, and a title in its empty corner, are fine');
+    const kit = deepDeck('kit', 'deep', `{ id: 'a', say: 'x', text: [head('The parts of a report'),
+      { k: 'table', at: 'left:110px;top:200px', html: Beatdeck.table({ w: 700, cols: ['', 2025, '2026 E', { label: '2027 E', note: 'base case' }], from: 2, pick: 3, pickRow: 1, rows: [['Sales', 1200, 1400, 1700], { cells: ['Share', '69%', '73%', '75%'], strong: true }] }) },
+      { k: 'rating', at: 'left:900px;top:200px', html: Beatdeck.rating([{ at: -1, label: 'A' }, { at: 1, label: 'B' }], { w: 400 }) },
+      { k: 'fc', at: 'left:110px;top:560px', html: p.svg(p.axes(), p.line([[2000, 10], [2010, 20]]), p.forecast([2010, 20], [[2020, 15, 25, 38]], { words: ['worse', 'likely', 'better'] })) },
+      { k: 'st', at: 'left:1100px;top:560px', html: (() => { const q = Beatdeck.plot({ w: 500, h: 400, x: { bands: ['25Q3', '26Q3'], format: (b) => b.slice(2) }, y: { domain: [0, 100] } }); return q.svg(q.axes(), q.stack([['25Q3', [20, 80]], ['26Q3', [40, 60]]], { colors: ['#125', '#9ab'], names: ['new', 'old'] })); })() }] },
+      { id: 'b', say: 'x', text: [head('Two makers on one axis of years'), { k: 'ln', at: 'left:110px;top:260px', html: (() => { const q = Beatdeck.plot({ w: 1500, h: 500, x: { domain: [2025, 2028], spans: [[2025, 2026, '2025'], [2026, 2027, '2026'], [2027, 2028, '2027']] }, pad: { l: 200, t: 60 } });
+        return q.svg(q.axes({ y: false, above: true }), q.lanes([{ label: 'North', items: [{ at: 2025.5, label: 'first' }, { at: 2026.5, label: 'second', plan: true }] }, { label: 'South', items: [{ was: 2026.5, at: 2027.5, label: 'late', plan: true }] }], { joins: [{ at: [2026.5, 2027.5], label: 'same step' }] })); })() }] }`);
     const deepBrowser = await launchBrowser();
     try {
       const context = await deepBrowser.newContext({ viewport: { width: 1280, height: 720 } });
+      const kitPage = await context.newPage();
+      const said = [];
+      kitPage.on('console', (m) => { if (m.type() === 'error') said.push(m.text()); });
+      await kitPage.goto(pathToFileURL(kit).href);
+      await kitPage.waitForFunction(() => document.body.dataset.ready === '1');
+      const parts = await kitPage.evaluate(() => {
+        const all = (q) => [...document.querySelectorAll(`#bd-text ${q}`)]; const text = (q) => all(q).map((e) => e.textContent.trim()); const right = (t) => all('.fig text').find((e) => e.textContent === t).getBoundingClientRect();
+        const fig = (word) => all('svg.fig').find((e) => e.textContent.includes(word));
+        return { picked: text('td.is-pick'), est: text('td.is-est').length, first: text('th.is-from'), total: text('tr.is-total > *').length, row: text('tr.is-pick > *').length, plain: text('td')[0],
+          marks: [...fig('A').querySelectorAll('circle')].map((c) => Number(c.getAttribute('cx'))), ends: ['worse 15%', 'likely 25%', 'better 38%'].map((t) => right(t).top), hollow: fig('likely').querySelector('circle').style.fill, dashes: Boolean(fig('likely').querySelector('path[style*=dasharray]')),
+          old: right('old').top, fresh: right('new').top, bands: [...fig('old').querySelectorAll('rect')].length };
+      });
+      assert.deepEqual([parts.picked, parts.est, parts.first, parts.total, parts.row, parts.plain], [['1,700', '75%'], 4, ['2026 E'], 4, 4, '1,200'], `a table marks its chosen column, its estimates and its total (${JSON.stringify(parts)})`);
+      assert.ok(parts.marks.length === 2 && parts.marks[1] - parts.marks[0] > 300, 'two candidates stand at the two ends of one scale');
+      assert.ok(parts.ends[0] > parts.ends[1] && parts.ends[1] > parts.ends[2] && /paper/.test(parts.hollow) && parts.dashes, `a forecast is dashed, ends hollow and names its three ends (${JSON.stringify(parts)})`);
+      assert.ok(parts.bands === 4 && parts.old < parts.fresh, 'the first part of a stack stands at the base');
+      await kitPage.keyboard.press('ArrowRight');
+      const lanes = await kitPage.evaluate(() => { const svg = [...document.querySelectorAll('#bd-text svg.fig')].pop(); return { circles: svg.querySelectorAll('circle').length, hollow: [...svg.querySelectorAll('circle')].filter((c) => /paper/.test(c.style.fill)).length, words: [...svg.querySelectorAll('text')].map((t) => t.textContent), nan: /NaN|undefined/.test(svg.innerHTML) }; });
+      assert.deepEqual([lanes.circles, lanes.hollow, lanes.nan], [4, 3, false], `dates, plans and a date that moved (${JSON.stringify(lanes)})`);
+      assert.ok(['2025', '2026', '2027', 'North', 'South', 'same step', 'late'].every((w) => lanes.words.includes(w)));
+      assert.deepEqual(said, [], 'the report helpers draw without errors');
+      await kitPage.evaluate(() => { Beatdeck.plot({ w: 500, h: 400, x: { bands: ['Q3', 'Q3'] } }); });
+      assert.ok(said.length === 1 && /two bands of a plot have the same name/.test(said[0]), 'two bands with one name would stand in one place: say so');
+      await kitPage.goto(`${pathToFileURL(report).href}?p=4`);
+      await kitPage.waitForFunction(() => document.body.dataset.ready === '1');
+      const nav = () => kitPage.evaluate(() => [...document.querySelectorAll('#bd-text .sections span')].map((s) => [s.textContent, s.getAttribute('aria-current'), s.dataset.goto || null]));
+      assert.deepEqual(await nav(), [['Answer', null, 'recommendation'], ['Reasons', 'page', null]], 'the section line marks the present section and links to the others');
+      await kitPage.click('#bd-text .sections [data-goto]');
+      assert.equal(await kitPage.evaluate(() => window.__beatdeck.current()), 1);
+      await kitPage.close();
       const page = await context.newPage();
       const complaints = [];
       page.on('console', (m) => { if (m.type() === 'error') complaints.push(m.text()); });

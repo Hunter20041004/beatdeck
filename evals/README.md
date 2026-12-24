@@ -75,3 +75,12 @@ The deck maker asked for two things: titles that say what a page holds instead o
 - 86 figures and the daypart and member shares recomputed from the raw files: none differs. The four live pages were operated in the handed-over file. The projections for the coming quarters were not checked.
 - Weak spots: the page on two orders leaves its lower third empty, the small red line on the yellow cover is hard to read, and the shop picker looks much like the earlier one.
 - One run on one subject. Whether people like it better is for them to say.
+
+### 2026-12-24 · a fifth kind, the report that recommends something
+
+Not compared with anything yet. The deck maker found the professional decks not professional enough, and pointed to report decks that students had presented: a stock, an industry, a raw material, an investment contest.
+
+- What those decks have and the guide did not ask for: the recommendation and its number right after the cover, two or three pieces of evidence for one conclusion on a page, the candidates in one table, the calculation shown, three cases, risks with a figure to watch, estimated years marked in every table.
+- What was not taken over: small and crowded type, charts pasted in as pictures, a coloured band of section names on every page, bold and red wherever something matters.
+- What changed: deep-decks §6 has the new kind, the chart kit has tables, ratings, stacked columns, forecasts and schedules, and `examples/foundry-report/` was made with them. Its figures were worked out twice, with separate code. They come from search results about published reports, not from the original files.
+- That example covers chip foundries, so do not use them as a brief.

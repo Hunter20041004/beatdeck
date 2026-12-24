@@ -395,6 +395,14 @@ async function inspectActiveBeat(page, format) {
       }
     }
 
+    // A table grows with its words, and what stood under it then lies over its last row. The empty corner of a table may hold the page's title.
+    for (const tableEl of stage.querySelectorAll('table')) {
+      if (!isVisibleInStage(tableEl) || tableEl.closest('.bd-off,#bd-text-out') || allows(tableEl, 'text-collision')) continue;
+      const cells = Array.from(tableEl.querySelectorAll('td,th')).filter((c) => c.textContent.trim() || c.querySelector('svg,img')).map((c) => c.getBoundingClientRect());
+      const over = textBoxes.find((q) => !tableEl.contains(q.el) && cells.some((r) => Math.min(q.r, r.right) - Math.max(q.l, r.left) > 4 * scale && Math.min(inkOf(q)[1], r.bottom) - Math.max(inkOf(q)[0], r.top) > 6 * scale));
+      if (over) warnings.push({ type: 'text-collision', message: `Text lies over a table: ${describeEl(over.el)}; the table has grown with its words. Move the text, or shorten the longest cells` });
+    }
+
     // Controls: large enough for a finger, named, and with nothing printed underneath them
     const controls = Array.from(stage.querySelectorAll('[data-set],[data-run],[data-bind],button')).filter((el) => isVisibleInStage(el) && !el.closest('.bd-off,#bd-text-out'));
     const small = controls.filter((el) => { const r = el.getBoundingClientRect(); return Math.min(r.width, r.height) / scale < 56 && !allows(el, 'control-size'); });

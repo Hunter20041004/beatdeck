@@ -15,6 +15,14 @@
 | **單一資料來源** | 投影片與講稿分開寫，改完就不同步 | 只能輸出影片，無法直接上台簡報 | 同一份 HTML 同時產出現場簡報、備忘錄、講稿、PDF、分享檔與 MP4 |
 | **執行環境** | 辦公軟體或雲端簡報服務 | Node + 打包器 + React 生態系 | 純原生 HTML/CSS/JS ＋ Playwright Chromium（輸出 MP4 時另需 `ffmpeg`） |
 
+### v2.3 新增亮點：給建議的分析報告
+
+- **多了一種專業簡報。** 個股報告、產業報告、原物料報告、行銷提案、商業競賽，都是看完就要做決定的簡報。封面後面先用一頁把建議、數字和理由講完，接著每個理由一頁，再來是同業比較、數字怎麼算、好壞三種情況和風險。做法寫在 `references/deep-decks.md` 第 6 節，`new-deck.mjs` 認得這些頁，會先放好每一頁該有什麼。
+- **圖表工具多了五種。** `table` 做比較表和財務表，選中的那一欄和估計的年份會標出來；`rating` 是看壞到看好的量尺；`stack` 是堆疊長條；`forecast` 畫預測和可能的範圍；`lanes` 把幾家公司的時程放在同一條時間軸上。還沒發生的一律畫成虛線或空心，不會跟已經發生的混在一起。
+- **一份用真實資料做的示範：** `examples/foundry-report/deck.html`，2027 年晶圓代工展望，11 頁加 2 頁附錄，算市占的那頁可以自己拉成長率。
+- **報告的用字也有規則了**（`references/ai-tells.md` 第 4 節）：數字後面講發生了什麼，動詞用平常講話的，算法只留會影響結論的那一句。
+- **Lint 改了兩個地方。** 表格的字變多、往下長到蓋住別的字時會提醒；「先進製程」「請假天數」開頭的標題不再被當成句子。
+
 ### v2.2 新增亮點：動得更快、內容更深、頁面可以操作
 
 - **一按就到位。** 演員移動從 1.4 秒縮短到 0.6 秒，文字和數字直接站好，要離開的東西 0.15 秒就消失，屬於一起的東西一起出現。只有順序本身就是重點的那一頁，才讓東西一個接一個出來；如果整份簡報一直讓觀眾等，lint `motion-one-by-one` 會提醒。每份簡報都帶著自己的引擎，所以你手上的舊簡報不會變。
@@ -222,9 +230,10 @@ npx playwright install chromium
 直接用瀏覽器打開內附的示範簡報，或執行 CLI 工具實測：
 
 ```bash
-# macOS 直接開啟：一份 22 拍的演講，一份用公開資料做的 10 頁深度簡報
+# macOS 直接開啟：一份 22 拍的演講，一份用公開資料做的 10 頁深度簡報，一份產業報告
 open examples/cast-intro/deck.html
 open examples/evidence/deck.html
+open examples/foundry-report/deck.html
 
 # 或啟動本地靜態伺服器
 npx serve .
@@ -315,18 +324,19 @@ node ./scripts/bundle-share.mjs examples/cast-intro/deck.html --out /tmp/beatdec
 
 - `SKILL.md` — AI Agent Skill 核心指引與工作流程
 - `references/craft-and-direction.md` — 無卡片視覺構圖、主視覺精雕關卡、節拍敘事、字體斷行控制與三視角審查規範
-- `references/deep-decks.md` — 深度簡報與自己讀的報告專屬指引
+- `references/deep-decks.md` — 深度簡報、給建議的報告和自己讀的報告專屬指引
 - `references/ai-tells.md` — 視覺與用字的 AI 痕跡清單（英文＋繁體中文）、改寫範例與人工檢查清單
 - `references/stage-contract.md` — `window.__beatdeck` v1.0 執行期介面規範
 - `references/export-and-recording.md` — CLI 參數細節與自訂 `--plan` 時間表格式
 - `scripts/` — 骨架產生器、Chromium 檢查器、快照與總覽圖、實速錄影檢查、字型嵌入、講稿匯出、PDF 匯出、單檔打包與 60fps 錄影工具
 - `runtime/beatdeck-stage.js` — 演員引擎（演員常駐台上），`new-deck.mjs` 的預設
-- `runtime/beatdeck-figures.js` — 圖表工具：座標圖、排名、差額拆解
+- `runtime/beatdeck-figures.js` — 圖表工具：座標圖、堆疊長條、預測範圍、時程、排名、差額拆解、表格和看法量尺
 - `templates/cast.html` — `new-deck.mjs --engine cast` 使用的演員簡報骨架
 - `templates/evidence.html` — `--format deep` 和 `--format read` 使用的骨架
 - `templates/skeleton.html` — `new-deck.mjs --engine scenes` 使用的無風格場景骨架
 - `examples/cast-intro/deck.html` — 用演員引擎做的 22 拍示範簡報
 - `examples/evidence/deck.html` — 用公開資料做的 10 頁深度簡報，其中兩頁可以操作
+- `examples/foundry-report/deck.html` — 給建議的產業報告，11 頁加 2 頁附錄
 - `examples/beatdeck-intro/deck.html` — 早期做的簡報，測試還會用到，所以留著
 - `examples/motion-gallery/deck.html` — 動態目錄：每拍示範一種換頁和一個動作，以骨架製作
 - `tests/e2e.test.mjs` — 端對端測試套件（`npm test`）

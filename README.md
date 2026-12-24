@@ -15,6 +15,14 @@ An open-source Agent Skill and headless Chromium toolkit for crafting film-like,
 | **Single Source of Truth** | Separate speaker doc & slides drift quickly | Video-only output; no live talk mode | One HTML drives Live Talk, Notes, Script, PDF, Share HTML & MP4 |
 | **Dependencies** | Office / browser SaaS | Node + bundler + React ecosystem | Plain HTML/CSS/JS + Playwright Chromium (`ffmpeg` optional for MP4) |
 
+### What's New in v2.3: Reports That Recommend Something
+
+- **One more kind of professional deck.** A stock report, an industry or commodity report, a marketing plan, a case competition: decks somebody decides on. Right after the cover, one page says what is recommended, with its number and its reasons; then a page for each reason, the candidates in the same rows, how the number was made, three cases, and the risks. The guide is `references/deep-decks.md` §6, and `new-deck.mjs` knows these pages and starts each with what belongs on it.
+- **Five more forms in the chart kit.** `table` for comparisons and accounts, with the chosen column and the estimated years marked; `rating`, a scale from against to in favour; `stack` for columns made of parts; `forecast` with its range; `lanes` for the schedules of several companies on one time axis. What has not happened yet is always dashed or hollow.
+- **An example on real figures:** `examples/foundry-report/deck.html`, an outlook on chip foundries for 2027 (in Traditional Chinese), eleven pages and two of appendix, with a page where the growth rates can be changed.
+- **Wording for reports** (`references/ai-tells.md` §3 and §4): next to a number stands what happened, verbs are everyday ones, and of the method only the sentence that changes the answer stays on the page.
+- **Two fixes in lint.** It reports text that ends up under a table that has grown, and Chinese titles that only begin like an order (「先進製程」, 「請假天數」) are no longer taken for sentences.
+
 ### What's New in v2.2: Quicker, Deeper, and Pages People Can Operate
 
 - **Quick and whole.** A click is answered at once. Actors move in 0.6 s (1.4 s before), text and numbers stand in their place, what leaves is gone in 0.15 s, and what belongs together arrives together. One thing after another is kept for the page where the order is the point; lint `motion-one-by-one` reports a deck that makes people wait for it again and again. A deck carries its own copy of the runtime, so decks you already have do not change.
@@ -215,9 +223,10 @@ npx playwright install chromium
 Open an included deck directly in any modern browser, or run the CLI pipeline against it:
 
 ```bash
-# A talk of 22 beats, and a deep deck of 10 pages on public data (macOS)
+# A talk of 22 beats, a deep deck of 10 pages on public data, and an industry report (macOS)
 open examples/cast-intro/deck.html
 open examples/evidence/deck.html
+open examples/foundry-report/deck.html
 
 # Or serve locally
 npx serve .
@@ -308,18 +317,19 @@ A deck is a web page: opening, linting or exporting one runs its HTML and JavaSc
 
 - `SKILL.md` — Core Agent Skill instructions and ordered workflow
 - `references/craft-and-direction.md` — Card-free composition archetypes, hero asset craft pass, beat storytelling, typography & review gate
-- `references/deep-decks.md` — Guide for decks with depth and reports people read on their own
+- `references/deep-decks.md` — Guide for decks with depth, reports that recommend something, and reports people read on their own
 - `references/ai-tells.md` — Visual and wording AI tells (English + 繁體中文), rewrite recipes, human checklist
 - `references/stage-contract.md` — Exact `window.__beatdeck` v1.0 runtime specification
 - `references/export-and-recording.md` — CLI documentation and custom `--plan` schema
 - `scripts/` — Skeleton scaffolder, headless Chromium linter, snapshot/contact-sheet renderer, real-speed recorder, motion filmstrip, font embedder, script exporter, PDF exporter, share bundler, and 60fps recorder
 - `runtime/beatdeck-stage.js` — Cast runtime (persistent actors), the default for `new-deck.mjs`
-- `runtime/beatdeck-figures.js` — Chart kit: plots, rankings and bridges
+- `runtime/beatdeck-figures.js` — Chart kit: plots, stacked columns, forecasts, schedules, rankings, bridges, tables and ratings
 - `templates/cast.html` — Cast deck scaffold used by `new-deck.mjs --engine cast`
 - `templates/evidence.html` — Scaffold for `--format deep` and `--format read`
 - `templates/skeleton.html` — Style-free scene skeleton used by `new-deck.mjs --engine scenes`
 - `examples/cast-intro/deck.html` — 22-beat showcase on the cast runtime
 - `examples/evidence/deck.html` — Deep deck of ten pages on public data, two of them to operate
+- `examples/foundry-report/deck.html` — Industry report that recommends something, eleven pages and two of appendix
 - `examples/beatdeck-intro/deck.html` — An early deck, kept because the tests run on it
 - `examples/motion-gallery/deck.html` — Motion catalog: one beat change and one helper per beat, built on the skeleton
 - `tests/e2e.test.mjs` — End-to-end verification suite (`npm test`)

@@ -115,6 +115,7 @@ Lint type: `internal-process` (stage text and `say`; the presenter-only `note` f
 
 **Patterns:**
 
+- **Report language** (human review): *demonstrates robust momentum*, *exhibits an upward trend*, *is well positioned*. Say who did what and by how much: *foundries sold 16.5 billion dollars more than a year ago, and 13.6 of it went to TSMC*. Next to a number stands what happened, a term is explained in a few words where it first appears, and of the method only the sentence that changes the answer stays on the page.
 - **"Not X, but Y" framing** (`contrast-frame`, flagged on 2+ beats): *it's not just a tool, it's a partner*; *this isn't about X, it's about Y*; *…, not a Y*. The most persistent tell in current models. State the point directly.
 - **Metaphor equations** (`metaphor-frame`): *hiding is a gamble*, *growth is a journey*, *design is a dance*. They sound profound and carry no information. Say what actually happens: *if a monster sees you hide, it waits outside the door*.
 - **Slogan cadence** (`slogan-cadence`, deck-level: 4+ headlines and at least 40% of them): titles built as two or three clipped sentences, e.g. *Three lenses. Zero broken frames.*, *Stop formatting slides. Start directing beats.* One can land; a deck full of them reads like ad copy. The tell is the clipped couplet closed with a full stop. A title names what the page holds; the finding is said the way you would tell a friend: *The queue halved once people could order ahead*.
@@ -136,6 +137,13 @@ Lint type: `internal-process` (stage text and `say`; the presenter-only `note` f
 - **制式轉折**（人工審查）：「首先、其次、最後」「從另一個角度來看」「更有意思的是」「老實說」。
 - **翻譯腔**（人工審查）：「進行…的動作」「做出…的決定」「對於…來說」「透過…的方式」「基於…」。改成直接的動詞。
 - **破折號「——」過多** (`em-dash`)。
+- **報告腔**（人工審查）：看起來專業，是因為事情講得清楚，不是因為用字難。
+  - 數字後面接一句發生了什麼：「一年多了 165 億美元的生意，其中 136 億是台積電的」。只寫「+35%」或「成長動能強勁」，看的人還要自己猜。
+  - 動詞用平常講話的：漲、跌、多、少、接到、延到。「呈現上升趨勢」「實現顯著成長」「具備領先優勢」都換掉。
+  - 專有名詞第一次出現時，旁邊用幾個字說它是什麼：「高效能運算（AI、伺服器晶片）」。
+  - 算法和資料的說明，頁面上只留會影響結論的那一句，其他放附錄。
+  - 不替看的人下判斷：「您一定也遇過」「貴公司目前缺乏…」。要講對方的事，就寫得出是誰、在哪裡說的。
+  - 不用「三個重點」「幾件事」開頭，直接講第一件。
 
 **台灣讀者的在地化**（`lang` 設為 `zh-Hant` / `zh-TW` 時檢查）：
 
