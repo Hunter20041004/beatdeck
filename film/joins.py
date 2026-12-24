@@ -12,3 +12,16 @@ for i in still:
     if runs and runs[-1][1]==i-1: runs[-1][1]=i
     else: runs.append([i,i])
 print('still for 10 frames or more',[(a,b) for a,b in runs if b-a>=9])
+# read back at full size: a line of the table along the border, and a picture that goes bright or dark for a moment and comes back
+import numpy as np
+W,H=(int(x) for x in subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','stream=width,height','-of','csv=p=0',film],capture_output=True,text=True).stdout.strip().split(',')[:2])
+q=subprocess.Popen(['ffmpeg','-loglevel','error','-i',film,'-f','rawvideo','-pix_fmt','gray','-'],stdout=subprocess.PIPE); lum=[]; line=[]; flash=[]
+def note(l,i):
+    if l and l[-1][1]>=i-2: l[-1][1]=i
+    else: l.append([i,i])
+while len(b:=q.stdout.read(W*H))==W*H:
+    a=np.frombuffer(b,np.uint8).reshape(H,W).astype(float); lum.append(a.mean())
+    if max(abs(np.median(x-y)) for x,y in ((a[0],a[3]),(a[-1],a[-4]),(a[:,0],a[:,3]),(a[:,-1],a[:,-4])))>6: note(line,len(lum)-1)
+for j in range(1,len(lum)-1):
+    if any(abs(lum[j]-lum[i])>40 and abs(lum[j]-lum[k])>40 and (lum[j]>lum[i])==(lum[j]>lum[k]) for i in range(max(0,j-7),j) for k in range(j+1,min(len(lum),i+9))): note(flash,j)
+print('line along the border for 5 frames or more',[(a,b) for a,b in line if b-a>=4]); print('flashes',flash)

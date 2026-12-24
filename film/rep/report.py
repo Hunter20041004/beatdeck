@@ -149,12 +149,12 @@ for i,o in enumerate(D2):
     for f in range(fno(a)-1,fno(a+du)+2): t=f/FPS; k=eo(t,a,a+du,3); key(o,f,p0.lerp(p1,k),Q(ax,(5.5 if old else 0)*(1-k)),tuple(max(1e-4,q*min(1,6*lin01(t,a,a+du))) for q in (P2*.92,P2*.92,P2*.42)))
 
 # ---------- all the pages ----------
-rows=[['01','storm','03','cups'],['02','05','11','ball','07'],['record','04','08','06','eyes'],['09','10','12','13']]; o11=at(11,960,540); gc=o11-Vector((0,6.0,0)); WL=[]
+rows=[['01','storm','03','cups'],['02','05','11','ball','13'],['record','04','08','06','eyes'],['09','10','12','07']]; o11=at(11,960,540); gc=o11-Vector((0,6.0,0)); WL=[]
 for r,l in enumerate(rows):
     for c,n in enumerate(l): WL.append((n,gc+Vector(((c-(len(l)-1)/2)*20.3,(1.5-r)*12.0,0))))
 order=['storm','record','ball','eyes','cups','01','08','07','02','05','03','10','04','09','06','11','12','13']; NP=len(order); DZ=.17; sc=gc+Vector((11.4,.4,0)); FL=[b(51)+BT*j for j in range(9)]; FD=.52
 zrank=lambda r: .02+(NP-1-r)*DZ
-for n,slot in WL:
+for n,slot in WL[:8]+WL[17:]+WL[9:17]+WL[8:9]:                         # this order keeps every page's place in the stack
     o=sheet('w-'+n,paper('wall-'+n)); num=n.isdigit(); j=order.index(n); show(o,PILE+.3 if n=='11' else SWAP); s0=at(int(n),960,540) if num else slot+Vector((55*(1 if slot.x>gc.x else -1),30*(1 if n in('storm','cups') else -1),46)); a=WALL-.1+.052*((WL.index((n,slot))*7)%18)+(0 if num else .35); du=1.05 if num else 1.0; rz=0 if num else .7*(1 if slot.x>gc.x else -1); jit=(rng.uniform(-.16,.16),rng.uniform(-.12,.12),math.radians(rng.uniform(-1.6,1.6)))
     for f in range(fno(SWAP)-1,fno(b(46.2))+1):
         t=f/FPS; k=eo(t,a,a+du,4) if num else eo(t,a,a+du,3); p=s0.lerp(slot,k); p.z=(slot.z if num else s0.z*(1-k))+(.25+.35*(j%6))*(math.sin(math.pi*lin01(t,a,a+du))**.6 if num and t>a else 0); key(o,f,p,Q((0,0,1),rz*(1-k)))
@@ -181,7 +181,7 @@ for f in range(fno(NAME)-3,fno(NAME+.8)+2): k=eo(f/FPS,NAME-.05,NAME+.55,3); key
 # ---------- the camera ----------
 cam=camera((0,0,10),(0,0,0),40,1,10); cam.data.dof.use_dof=True; cam.rotation_mode='QUATERNION'
 V=lambda n,x,y,d,th,ph,z=0,lens=40,sx=0,sy=0,ap=.15: [*at(n,x,y,z),d,th,ph,lens,sx,sy,ap]      # what it looks at, from how far, tilt, side, lens, shift, how much is out of focus
-cov=[CAM.x,CAM.y,0,ZC,0,0,32.51,-230/1920,108/1920,.0]; G0=[gc.x,gc.y,0]
+cov=[CAM.x,CAM.y,0,ZC,0,0,32.61,-230/1920,108/1920,.0]; G0=[gc.x,gc.y,0]
 ST=[(0,FLY0,cov,cov),
     (LAND,UP3,V(2,1330,440,13.0,36,-12),V(2,830,455,17.6,30,-5)),
     (b(15.2),b(17.8),V(3,1010,500,19.0,34,9),V(3,1430,490,12.8,32,13)),
@@ -189,7 +189,7 @@ ST=[(0,FLY0,cov,cov),
     (b(23.4),b(25.8),V(7,840,500,19.4,36,-3),V(7,895,492,17.6,32,3)),
     (b(27.3),b(35),V(8,950,540,21.2,24,-7,ap=.10),V(8,920,556,19.7,19,-3,ap=.10)),
     (b(36.5),b(38.3),V(10,1130,420,17.0,38,10),V(10,1330,410,13.2,38,12)),
-    (b(40),WALL,V(11,960,540,21.33,0,0,ap=.03),V(11,960,540,21.33,0,0,ap=.03)),
+    (b(40),WALL,V(11,960,540,21.33,0,0,lens=40.12,ap=.03),V(11,960,540,21.33,0,0,lens=40.12,ap=.03)),
     (b(46.3),PILE+.2,[gc.x+1,gc.y-1.2,0,110,23,-5,40,0,0,.2],[gc.x+1,gc.y-1.2,0,105,24,-4,40,0,0,.2]),
     (b(50.2),DUR,[gc.x-.7,gc.y+.1,0,62.5,40,-7,40,0,0,.22],[gc.x-.7,gc.y+.1,0,59.0,35,-3,40,0,0,.22])]
 LIFT={3:3.0,4:2.0,6:3.5}                                                # rises on the way when pages are skipped
