@@ -7,3 +7,8 @@ rep/tex/
 rep/geo*.json
 rep/words.html
 __pycache__/
+box/fr/
+box/cards/
+box/sfx/
+box/o-*.png
+box/mix.wav

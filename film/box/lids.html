@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:D;src:url(../fonts/dela4.ttf)}@font-face{font-family:N;src:url(../fonts/ntc900.ttf)}body{margin:0;background:transparent}svg{display:block;width:700px;height:700px}text{text-anchor:middle;font-family:D}</style><body><script>
+const P=590, ring='<path fill="#fff" fill-rule="evenodd" d="M-700 0a700 700 0 1 0 1400 0a700 700 0 1 0-1400 0M-664 0a664 664 0 1 0 1328 0a664 664 0 1 0-1328 0"/>';
+const lid=(id,bg,s,c,z,y,o='')=>`<svg id="${id}" viewBox="-700 -700 1400 1400">${ring}<circle r="${P}" fill="${bg}"/>${o}<text y="${y}" font-size="${z}" fill="${c}">${s}</text></svg>`;
+const G='#07402F', R='#E4322B', C='#FFF3D6';
+document.body.innerHTML=[...'平均一個人喝'].map((s,i)=>lid('w'+i,C,s,G,800,300).replace('<text','<text style="font-family:N"')).join('')+lid('w6',R,'4',C,960,342)+lid('w7',R,'3',C,960,342)+lid('w8',C,'杯',G,800,300).replace('<text','<text style="font-family:N"')+lid('sun','#F7B500','',C,1,0)+lid('leaf','#0E7F5C','',C,1,0,`<circle r="330" fill="${C}"/>`)+lid('half','#1E5BD6','',C,1,0,`<path d="M-590 0a590 590 0 0 0 1180 0Z" fill="${C}"/>`);
+</script></body>

@@ -41,3 +41,24 @@ SCALE=1 ./make.sh pages
 ```
 
 聲音只有數拍子用的點擊聲（`click2.py`），配樂還沒加。字型的授權在 `fonts/LICENSE-fonts.txt`。
+
+## 新的樣片（`box/`）
+
+16 秒的樣片，試另一種拍法：整支片只有一個寫著「你要報告什麼？」的輸入框，打什麼題目，框就變成那個題目的樣子。
+
+| 檔案 | 秒數 | 內容 |
+|---|---|---|
+| `box/x1.py` | 0–6.5 | 手搖飲市場：吸管戳進框，框變成杯蓋，按一下拉遠到 43 杯 |
+| `box/x2.py` | 6.5–12.1 | 12 強冠軍賽：紅線把框縫一圈，拉緊變成棒球 |
+| `box/x4.py` | 12.1–16.6 | 頁面排在桌上，框裡打出 Beatdeck |
+
+先跑過上面的 `setup` 和 `textures`，再依序執行：
+
+```bash
+./box/make.sh pictures   # 杯蓋、頁角的小字、音效
+./box/make.sh pages      # 會變成卡片的那幾頁
+./box/make.sh shots      # 三段 3D
+./box/make.sh film       # 接起來，存成 out/box.mp4
+```
+
+1280×720 用 4 核心的電腦算，大約一個半小時。音效來自 npm 的 `@fastmotion/sfx`（CC0），執行 `pictures` 時才下載。手搖飲的數字是經濟部的統計，引自[數位時代 2021 年的報導](https://www.bnext.com.tw/article/64772/shaking-drinking-2021-market)：一年 10.2 億杯，平均每人 43.3 杯。
