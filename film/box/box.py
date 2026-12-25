@@ -14,7 +14,8 @@ from fontTools.ttLib import TTFont
 P=BALL+'prints/'; RC=4.75; cam=S.camera; cam.rotation_mode='QUATERNION'; cam.data.dof.use_dof=False
 for o in C.objects:
     if o.type=='LIGHT': o.visible_camera=False
-FONT=os.environ.get('FT','hun.ttf'); _tt=TTFont(F+FONT); _cm=_tt.getBestCmap(); _hm=_tt['hmtx']; adv_=lambda ch:_hm[_cm[ord(ch)]][0]/1000 if ch!=' ' else .30
+FONT=os.environ.get('FT','hun.ttf' if SHOT in ('x1','x2') else 'hun2.ttf');          # hun2 has more characters; Blender draws its letters a little smaller
+_tt=TTFont(F+FONT); _cm=_tt.getBestCmap(); _hm=_tt['hmtx']; adv_=lambda ch:_hm[_cm[ord(ch)]][0]/1000 if ch!=' ' else .30
 rnd=np.random.default_rng(7); f24=lambda n:n/24
 IVORY=os.environ.get('IVORY','#E9E2D3' if SHOT=='x1' else '#EAE2CD'); COL=dict(x1=os.environ['TC'],x2=os.environ.get('BL','#1F7BEA'),x3='#05080F').get(SHOT,'#E8643A')
 # ---- the table: ivory, and a colour that runs outwards when a topic takes over
