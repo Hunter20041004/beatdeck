@@ -5,8 +5,9 @@
 import sys,os,json,subprocess,wave
 D='box/'; REP='rough/rep/%04d.png'; small='small' in sys.argv
 SAME={s:json.load(open(D+'story/same_%s.json'%s)) for s in ('r1','x5') if os.path.exists(D+'story/same_%s.json'%s)}; P=lambda s:(lambda i:D+'fr/%s/%04d.png'%(s,SAME.get(s,{}).get(str(i),i)))          # identical frames were drawn once
-wafer=[min(96,round(1+k*1.22)) for k in range(79)]+[96]*7          # the wafer a little faster than it was drawn, then the finished cover stands still
-parts=[('r1',[P('r1')(i) for i in range(294)]),('x1',[P('x1')(min(i,148)) for i in range(157)]),('x2',[P('x2')(min(i,127)) for i in range(134)]),('x3',[P('x3')(i) for i in range(67)]),('w',[REP%i for i in wafer]),('talk',[P('x3c')(i) for i in range(104)]),('x5',[P('x5')(i) for i in range(272)])]
+wafer=[min(96,round(1+k*1.22)) for k in range(79)]+[96]*15          # the wafer a little faster than it was drawn, then the finished cover stands still
+hold=lambda n,at,more:list(range(at))+[at]*more+list(range(at,n))          # stand still a little longer where a line has to be read
+parts=[('r1',[P('r1')(i) for i in hold(294,210,10)]),('x1',[P('x1')(min(i,148)) for i in range(163)]),('x2',[P('x2')(min(i,127)) for i in range(134)]),('x3',[P('x3')(i) for i in range(67)]),('w',[REP%i for i in wafer]),('talk',[P('x3c')(i) for i in range(104)]),('x5',[P('x5')(i) for i in hold(272,146,10)])]
 at={}; n=0
 for k,l in parts: at[k]=n; n+=len(l)
 seq=[(k,j,f) for k,l in parts for j,f in enumerate(l)]; END=n
@@ -19,10 +20,10 @@ if sys.argv[1]=='join':
     for k,j,f in seq:
         g=f
         if small and k in ('r1','x3','x5'):          # the nearest quick picture that exists
-            d=D+'fr/t_%s/'%k; have=[int(q[:4]) for q in os.listdir(d)]; g=d+'%04d.png'%min(have,key=lambda q:abs(q-j))
+            d=D+'fr/t_%s/'%k; have=[int(q[:4]) for q in os.listdir(d)]; g=d+'%04d.png'%min(have,key=lambda q:abs(q-int(os.path.basename(f)[:4])))
         if not os.path.exists(g) or os.path.getsize(g)==0: missing+=1; im=last or Image.new('RGBA',(W,H))
         else: im=Image.open(g).convert('RGBA'); im=im if im.size==(W,H) else im.resize((W,H),Image.LANCZOS)
-        if k=='r1' and j>=290 and not small: im=Image.blend(im,first,(j-289)/5)                  # the same view drawn by two scenes: a short blend hides the join
+        if k=='r1' and j>=300 and not small: im=Image.blend(im,first,(j-299)/5)                  # the same view drawn by two scenes: a short blend hides the join
         if k in ov and j>=ov[k][1]: q=min(1,(j-ov[k][1]+1)/(ov[k][2]-ov[k][1])); o=ims[k].copy(); o.putalpha(o.getchannel('A').point(lambda v:round(v*q))); im.alpha_composite(o)
         last=im; ff.stdin.write(im.convert('RGB').tobytes())
     ff.stdin.close(); print('frames',len(seq),'missing',missing,'exit',ff.wait()); sys.exit()
@@ -53,8 +54,8 @@ for n,f in enumerate((77,89,102)): put('swish-soft',R+f-1,1,1.0+.05*n,(-.5,0,.5)
 put('whoosh-medium-soft',R+117,-1,1.1)
 f=126
 for n,(d,r) in enumerate(((12,5),(10,3),(8,2),(6,1),(5,1),(4,0))): put('swish-medium' if n<3 else 'swish-hard',R+f+d*.5,-1+n*.5,.95+.09*n,(-.4,.4,0,.4,-.4,0)[n]); put('foley-plastic-touch',R+f+d,3+.4*n,.78+.06*n,(-.4,.4,0,.4,-.4,0)[n]); put('impact-light-soft',R+f+d,-2+.6*n,.9+.05*n); f+=d+r
-words(R,185,7,.75,-6); words(R,221,16,.62)
-put('whoosh-medium-hard',R+243,2,.9,.6); put('impact-medium-firm',R+244.7,4,.95,.5); put('foley-card-touch',R+245.2,3,.9,0); put('foley-card-touch',R+245.7,3,1.,-.5); put('foley-card-slide',R+247,3,1.1,-.7); put('foley-plastic-slide',R+249,0,.8,.2); put('impact-light-soft',R+258,-2,.7); put('whoosh-slow-soft',R+276,-4,1.1)
+words(R,185,7,.75,-6); words(R+10,221,16,.62)
+put('whoosh-medium-hard',R+10+243,2,.9,.6); put('impact-medium-firm',R+10+244.7,4,.95,.5); put('foley-card-touch',R+10+245.2,3,.9,0); put('foley-card-touch',R+10+245.7,3,1.,-.5); put('foley-card-slide',R+10+247,3,1.1,-.7); put('foley-plastic-slide',R+10+249,0,.8,.2); put('impact-light-soft',R+10+258,-2,.7); put('whoosh-slow-soft',R+10+276,-4,1.1)
 # ---- the cups
 A1=at['x1']; typed(A1,(17,21,25,32,36),46)
 put('whoosh-fast-hard',A1+61,1,.85,.4); put('impact-medium-hard',A1+62,7,.8,.2); put('impact-deep-hard',A1+62,0,1.1); put('pop-large-bubble',A1+64,5,.8,.2); put('props-splash',A1+64.5,4,1.05)
@@ -86,7 +87,7 @@ for n,f in enumerate((56,68,80)): put('swish-soft',A5+f-1,1,1.0+.05*n,(-.5,0,.5)
 put('whoosh-medium-soft',A5+95,-1,1.1); put('swish-medium',A5+104,1,1.05,-.2); put('swish-medium',A5+109,0,1.15,.3)
 for n,f in enumerate((110,113.5,117)): put('click-latch-firm',A5+f,5,.9+.06*n,(-.6,0,.6)[n]); put('impact-light-hard',A5+f,0,.9+.08*n,(-.6,0,.6)[n]); put('tone-step-%d'%(n+1),A5+f,-9,1.,(-.6,0,.6)[n])
 words(A5,118,9,.8,-7)
-put('whoosh-medium-hard',A5+160,1,.95); put('impact-medium-firm',A5+162.8,3,.95); put('foley-card-slide',A5+164,3,.95)
-for n in range(6): put('foley-card-slide',A5+166+1.6*n,0,.95+.05*(n%4),(-.7,.7,-.6,-.2,.2,.6)[n]); put('foley-card-touch',A5+175+1.6*n,-1,.85+.05*(n%4),(-.7,.7,-.6,-.2,.2,.6)[n])
-words(A5,177,8,.8,-4); words(A5,187,19,.5,-11); put('notification-success-soft',A5+190,-11,1.)
+put('whoosh-medium-hard',A5+10+160,1,.95); put('impact-medium-firm',A5+10+162.8,3,.95); put('foley-card-slide',A5+10+164,3,.95)
+for n in range(6): put('foley-card-slide',A5+10+166+1.6*n,0,.95+.05*(n%4),(-.7,.7,-.6,-.2,.2,.6)[n]); put('foley-card-touch',A5+10+175+1.6*n,-1,.85+.05*(n%4),(-.7,.7,-.6,-.2,.2,.6)[n])
+words(A5+10,177,8,.8,-4); words(A5+10,187,24,.5,-11); put('notification-success-soft',A5+10+190,-11,1.)
 pk=np.abs(out).max(); out=np.tanh(out/max(1e-9,pk)*2.0)/np.tanh(2.0)*10**(-1.0/20); w=wave.open(sys.argv[2],'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out*32767).astype('<i2').tobytes()); w.close(); print('seconds',round(N/SR,2),'peak before',round(pk,2),'sounds',len(cache))
