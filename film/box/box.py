@@ -1,5 +1,6 @@
 # One prompt box on an ivory table. What is typed into it takes the box over. Units: cm
-# SHOT=x1 straw and cups | x2 needle, thread and ball | x4 the name.   from the film folder: python box/box.py W H SPP x   (FR=a,b,step for some frames, AGAIN=1 to redo)
+# SHOT=r1 three decks, titles in the wrong place | x1 straw and cups | x2 needle, thread and ball | x3 for the boss | x5 the same test again, and the name.
+# from the film folder: python box/box.py W H SPP x   (FR=a,b,step or LIST=1,2,3 for some frames, AGAIN=1 to redo, SAME=1 only finds identical frames)
 import os; os.environ['HOLD']='1'; SHOT=os.environ.get('SHOT','x1'); BALL=os.getcwd()+'/'; BOXD=BALL+'box/'
 os.environ.setdefault('TC','#0E7A5A'); os.environ.setdefault('HF','ball600.ttf'); os.environ.setdefault('NUM','.565'); os.environ.setdefault('NY','.225')
 if SHOT=='x1': exec(open(BALL+'tea.py').read())
@@ -13,9 +14,9 @@ from fontTools.ttLib import TTFont
 P=BALL+'prints/'; RC=4.75; cam=S.camera; cam.rotation_mode='QUATERNION'; cam.data.dof.use_dof=False
 for o in C.objects:
     if o.type=='LIGHT': o.visible_camera=False
-FONT='hun.ttf'; _tt=TTFont(F+FONT); _cm=_tt.getBestCmap(); _hm=_tt['hmtx']; adv_=lambda ch:_hm[_cm[ord(ch)]][0]/1000 if ch!=' ' else .30
+FONT=os.environ.get('FT','hun.ttf'); _tt=TTFont(F+FONT); _cm=_tt.getBestCmap(); _hm=_tt['hmtx']; adv_=lambda ch:_hm[_cm[ord(ch)]][0]/1000 if ch!=' ' else .30
 rnd=np.random.default_rng(7); f24=lambda n:n/24
-IVORY=os.environ.get('IVORY','#E9E2D3' if SHOT=='x1' else '#EAE2CD'); COL=dict(x1=os.environ['TC'],x2=os.environ.get('BL','#1F7BEA')).get(SHOT,'#E8643A')
+IVORY=os.environ.get('IVORY','#E9E2D3' if SHOT=='x1' else '#EAE2CD'); COL=dict(x1=os.environ['TC'],x2=os.environ.get('BL','#1F7BEA'),x3='#05080F').get(SHOT,'#E8643A')
 # ---- the table: ivory, and a colour that runs outwards when a topic takes over
 if 'table' in bpy.data.objects: bpy.data.objects['table'].hide_render=True
 stage=mat('stage',IVORY,.62); N,L,p=nodes(stage)
@@ -56,7 +57,7 @@ def srgb2lin(c): return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 LIGHT=[float(v) for v in os.environ.get('LIGHT','1.401,1.338,1.348').split(',')]      # what the light on this table does to a flat white card
 CARDS=[]
 def card(path,w,loc,rot=0,thick=.22,name='card'):
-    src=bpy.data.images.load(path); src.colorspace_settings.name='Non-Color'; iw,ih=src.size; px=np.empty(iw*ih*4,np.float32); src.pixels.foreach_get(px); px=px.reshape(ih,iw,4); a=neutral_inverse(srgb2lin(px[...,:3]))/np.array(LIGHT); out=bpy.data.images.new(name,iw,ih,float_buffer=True); out.colorspace_settings.name='Linear Rec.709'; px[...,:3]=a; px[...,3]=1; out.pixels.foreach_set(px.ravel()); out.pack()
+    src=bpy.data.images.load(path); src.colorspace_settings.name='Non-Color'; iw,ih=src.size; px=np.empty(iw*ih*4,np.float32); src.pixels.foreach_get(px); px=px.reshape(ih,iw,4); seen=px[...,:3].copy(); a=neutral_inverse(srgb2lin(px[...,:3]))/np.array(LIGHT); out=bpy.data.images.new(name,iw,ih,float_buffer=True); out.colorspace_settings.name='Linear Rec.709'; px[...,:3]=a; px[...,3]=1; out.pixels.foreach_set(px.ravel()); out.pack()
     m=bpy.data.materials.new(name); m.node_tree is None and setattr(m,'use_nodes',True); N,L=m.node_tree.nodes,m.node_tree.links; p=next(n for n in N if n.type=='BSDF_PRINCIPLED'); N.remove(p); df=N.new('ShaderNodeBsdfDiffuse'); ti=N.new('ShaderNodeTexImage'); ti.image=out; ti.extension='EXTEND'; uv=N.new('ShaderNodeUVMap'); uv.uv_map='uv'; L.new(uv.outputs[0],ti.inputs[0]); L.new(ti.outputs[0],df.inputs[0]); L.new(df.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0])
     h=w*ih/iw; r=w*.018; ring=[]
     for cx_,cy_,a0_ in ((w/2-r,h/2-r,0),(-w/2+r,h/2-r,90),(-w/2+r,-h/2+r,180),(w/2-r,-h/2+r,270)): ring+=[(cx_+r*math.cos(math.radians(a0_+k*15)),cy_+r*math.sin(math.radians(a0_+k*15))) for k in range(7)]
@@ -65,7 +66,16 @@ def card(path,w,loc,rot=0,thick=.22,name='card'):
     ul=o.data.uv_layers.new(name='uv')
     for pl in o.data.polygons:
         for li in pl.loop_indices: q=o.data.vertices[o.data.loops[li].vertex_index].co; ul.data[li].uv=(q.x/w+.5,q.y/h+.5)
-    o.location=loc; o.rotation_euler=(0,0,math.radians(rot)); o['w']=w; o['thick']=thick; CARDS.append(o); return o
+    o.location=loc; o.rotation_euler=(0,0,math.radians(rot)); o['w']=w; o['thick']=thick; CARDS.append(o); SIZES[o.name]=(o,ti,iw,ih,seen,{iw:out}); return o
+# a page that is far away is drawn from a smaller copy of its picture, near the size it has on the screen: small words stay whole, and fewer samples are needed
+SIZES={}
+def fitcards():
+    from PIL import Image as PI
+    for o,ti,iw,ih,seen,have in SIZES.values():
+        d=max(.1,(o.matrix_world.translation-cam.matrix_world.translation).length); need=1.1*o['w']*cam.data.lens/36*S.render.resolution_x/d; W=next((q for q in (400,480,560,640,800,960,1120,1280,1600) if q>=need and q<iw),iw)
+        if W not in have:
+            H=round(ih*W/iw); im=bpy.data.images.new('%s_%d'%(o.name,W),W,H,float_buffer=True); im.colorspace_settings.name='Linear Rec.709'; q=np.ones((H,W,4),np.float32); q[...,:3]=neutral_inverse(srgb2lin(np.clip(np.stack([np.asarray(PI.fromarray(np.ascontiguousarray(seen[...,c])).resize((W,H),PI.Resampling.LANCZOS)) for c in range(3)],-1),0,1)))/np.array(LIGHT); im.pixels.foreach_set(q.ravel()); im.pack(); have[W]=im
+        if ti.image is not have[W]: ti.image=have[W]
 def over(o,lens): d=o['w']*lens/36; return Vector((o.location.x,o.location.y,o.location.z+o['thick']+d))          # from here the card fills the picture
 # ---- camera with a steady up direction
 def look(loc,at,up=(0,1,0),roll=0,lens=None):
@@ -78,9 +88,18 @@ def shootmb(name,dur,pose,movers,shutter=.5):
     movers=list({o.name:o for o in movers}.values())
     for o in movers: o.rotation_mode='QUATERNION'
     todo=[int(x) for x in os.environ['LIST'].split(',')] if os.environ.get('LIST') else range(a,b,st)
+    import json; sf=BOXD+'story/same_%s.json'%name
+    if os.environ.get('SAME'):          # only look: which frames show exactly the same picture as an earlier one (nothing moved by a tenth of a pixel)
+        seen,same={},{}
+        for i in range(round(dur*FPS)):
+            sig=[]
+            for dt in (-1/FPS,1/FPS,0): pose(max(0,i/FPS+dt)); bpy.context.view_layer.update(); sig+=[(round(v,3 if c==3 else 5 if o is cam else 4)+0.) for o in movers for row in o.matrix_world[:3] for c,v in enumerate(row)]+[o.hide_render for o in movers]
+            k=hash(tuple(sig)); same.update({str(i):seen[k]}) if k in seen else seen.update({k:i})
+        json.dump(same,open(sf,'w')); print('SAME',name,len(same),'of',round(dur*FPS)); return
+    skip=json.load(open(sf)) if os.path.exists(sf) and not os.environ.get('LIST') else {}
     for i in todo:
         f=d+'%04d.png'%i
-        if os.path.exists(f) and not os.environ.get('AGAIN'): continue
+        if (os.path.exists(f) and not os.environ.get('AGAIN')) or str(i) in skip: continue
         if not os.environ.get('AGAIN'): open(f,'w').close()          # taken: several of these can share the work
         for o in movers: o.animation_data_clear()
         last={}
@@ -91,7 +110,7 @@ def shootmb(name,dur,pose,movers,shutter=.5):
                 q=o.rotation_quaternion.copy()
                 if o.name in last and last[o.name].dot(q)<0: o.rotation_quaternion=-q
                 last[o.name]=o.rotation_quaternion.copy(); [o.keyframe_insert(k,frame=fn) for k in ('location','rotation_quaternion','scale')]
-        S.frame_set(1); r.filepath=f; bpy.ops.render.render(write_still=True); n+=1
+        S.frame_set(1); [fitcards() for _ in '1' if not os.environ.get('NOFIT')]; r.filepath=f; bpy.ops.render.render(write_still=True); n+=1
     print('SHOT',name,'frames',n,'seconds',round(time.time()-t1,1),flush=True)
 def bounce(t,k=13,w=34): return math.exp(-k*t)*math.sin(w*t) if t>0 else 0.
 X0=-A+1.35

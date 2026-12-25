@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><!-- three pages in the look of common templates, drawn for this film --><style>
+@font-face{font-family:P;font-weight:600;src:url(../fonts/old600.ttf)}@font-face{font-family:P;font-weight:400;src:url(../fonts/old400.ttf)}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;font-family:P;color:#1E2235;position:relative;background:#fff}
+.bl{position:absolute;border-radius:50%;filter:blur(110px)}h1{position:absolute;left:0;right:0;top:112px;text-align:center;font-size:178px;line-height:1.15;font-weight:600;letter-spacing:-.01em;background:linear-gradient(100deg,var(--a),var(--b));-webkit-background-clip:text;color:transparent}
+.sub{position:absolute;left:0;right:0;top:338px;text-align:center;font-size:50px;color:#7A8099}.row{position:absolute;left:96px;right:96px;top:466px;display:flex;gap:44px}
+.c{flex:1;height:518px;border-radius:44px;background:rgba(255,255,255,.86);box-shadow:0 2px 0 rgba(255,255,255,.9) inset,0 24px 60px rgba(60,60,120,.16);padding:50px 48px;text-align:center}
+.i{width:176px;height:176px;border-radius:48px;margin:0 auto 34px;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center}.i svg{width:104px;height:104px;fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+h2{font-size:70px;line-height:1.2;font-weight:600;margin-bottom:18px}p{font-size:41px;line-height:1.45;color:#6B7086}
+</style><div class="bl" style="left:-260px;top:-320px;width:980px;height:900px;background:color-mix(in srgb,var(--a) 26%,white)"></div><div class="bl" style="right:-300px;bottom:-360px;width:1150px;height:980px;background:color-mix(in srgb,var(--b) 26%,white)"></div>
+<h1></h1><div class="sub">全面了解現況、趨勢與未來發展</div><div class="row">
+<div class="c"><div class="i"><svg viewBox="0 0 100 100"><path d="M50 10c18 12 25 32 20 56H30C25 42 32 22 50 10zM30 52L14 68v16l18-10M70 52l16 16v16L68 74M50 66v24"/><circle cx="50" cy="38" r="8"/></svg></div><h2>背景介紹</h2><p>深入了解<br>發展脈絡與現況</p></div>
+<div class="c"><div class="i"><svg viewBox="0 0 100 100"><path d="M14 88h74M24 88V60M44 88V44M64 88V52M84 88V24M16 40l22-18 18 10 30-22"/></svg></div><h2>關鍵數據</h2><p>掌握重點指標<br>與最新趨勢</p></div>
+<div class="c"><div class="i"><svg viewBox="0 0 100 100"><path d="M50 10a29 29 0 0 0-17 52c5 4 7 8 7 14h20c0-6 2-10 7-14A29 29 0 0 0 50 10zM40 88h20"/></svg></div><h2>未來展望</h2><p>探索無限可能<br>與發展機會</p></div></div>
+<script>const q=new URLSearchParams(location.search);document.body.style.cssText=`--a:${q.get('a')};--b:${q.get('b')}`;document.querySelector('h1').textContent=q.get('t')</script>

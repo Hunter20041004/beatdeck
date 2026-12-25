@@ -6,5 +6,5 @@ for a,o,n in (('x1/0148','o-cups','cups'),('x2/0127','o-ball','ball'),('x1/0095'
     im=Image.open(D+'fr/'+a+'.png').convert('RGBA')
     if o: im.alpha_composite(Image.open(D+o+'.png').convert('RGBA').resize(im.size))
     im.convert('RGB').save(D+'cards/'+n+'.png')
-for n in ('storm','eyes'): Image.open(D+n+'.jpg').save(D+'cards/'+n+'.png')
-for k in (1,3,7,8,11): Image.open('rep/tex/full-%02d.png'%k).convert('RGB').resize((1280,720),Image.LANCZOS).save(D+'cards/rep%02d.png'%k)
+for n,f in (('storm',D+'storm.jpg'),('eyes',D+'eyes.jpg'),('record','pages/record.jpg')): Image.open(f).convert('RGB').resize((1280,720),Image.LANCZOS).save(D+'cards/'+n+'.png')
+for k in (1,4,11): Image.open('rep/tex/full-%02d.png'%k).convert('RGB').resize((1280,720),Image.LANCZOS).save(D+'cards/rep%02d.png'%k)
